@@ -342,7 +342,8 @@ LOGICAL_W: 320, LOGICAL_H: 240, TANK_H: 156,
 CHAR_W: { baby: 104, child: 128, adult: 148 }, // 水槽内表示幅(px)。おとなで画面幅の半分弱
 SPEED_MS: { normal: 30000, fast: 5000, super: 1000 },
 DEFAULT_SPEED: "normal",
-DECAY: { belly: 25, water: 25, energyAwake: 7, energySleep: 25, moodCenter: 45, moodNeglectPerHour: 3, neglectAfterHours: 3 }, // belly/water は -25/実時間1時間: 満腹・清潔100から現実の4時間で0になる（実時間ルール。速度設定の影響を受けない）
+DECAY: { belly: 25, water: 100/48, energyAwake: 7, energySleep: 25, moodCenter: 45, moodNeglectPerHour: 3, neglectAfterHours: 3 }, // belly は -25/実時間1時間（満腹100から現実の4時間で0）。water は -(100/48)/実時間1時間（清潔100から、掃除しないで現実の48時間経つと0＝最大まで汚れる）。どちらも実時間ルールで速度設定の影響を受けない
+STARVE: { moodPerHour: 6, riskAfterHours: 48, baseChancePerHour: 0.02, chanceGrowthPerHour: 0.008, maxChancePerHour: 0.30 }, // おなか0の継続ルール: 0の間は きげんが -moodPerHour/ゲーム内1時間ずつ悪化する。0になってから実時間 riskAfterHours（48時間）を過ぎたら、ゲーム内1時間ごとに星になる抽選を行い、当選確率は baseChancePerHour から超過1時間ごとに chanceGrowthPerHour ずつ上がっていく（上限 maxChancePerHour）。即死ではない
 HEALTH: { badOne: -10, badMany: -16, good: 8, goodBelly: 40, goodWater: 50, sickUnder: 45, dangerUnder: 15, dieHoursAtZero: 2 },
 CARE: {
 feed: { belly: 20, favBelly: 20, favMood: 15, pt: 2, waterCost: 2, sickHalf: true }, // belly/favBelly: 満腹の回復は餌1回で一律+20まで。好物でも満腹量は増やさず、満タンまで一気に回復させない（好物の差は きげん favMood のみ） // waterCost: 餌やり1回で清潔度が少し下がる（食べ残し・フンのイメージ）。汚れ（清潔度の低下）の発生源は「餌やり」と「時間経過（実時間減衰）」の2つだけ。それ以外の操作・要因では汚れない
@@ -623,18 +624,31 @@ function checkNeglectDeath(){
   if(lastInteractAt && Date.now() - lastInteractAt >= CONFIG.NEGLECT_DEATH_MS){ die("neglect"); return true; }
   return false;
 }
-/* おなか・水の減衰は実時間（現実の時計）: 満タン100から現実の4時間で0（-25/実時間1時間）。
+/* おなか・水の減衰は実時間（現実の時計）: おなかは満タン100から現実の4時間で0
+   （-25/実時間1時間）、水は清潔100から掃除しないで現実の48時間で0（最大まで汚れる）。
    速度セレクタの影響を受けない。ページを閉じている間も進むよう、実時間タイムスタンプ
    （lastDecayAt）との差分で適用する。昼夜・げんき・成長など他はゲーム内時間のまま。 */
 let lastShownBW = "";
+/* おなかが0のまま続いている実時間（時間単位）。0でない間・未記録なら0を返す */
+function bellyZeroHours(){ return (S && S.bellyZeroSince) ? Math.max(0, (Date.now() - S.bellyZeroSince) / 3600000) : 0; }
 function applyRealDecay(){
   if(!S) return;
   const now = Date.now();
-  if(!lastDecayAt){ lastDecayAt = now; return; }
+  if(!lastDecayAt){ lastDecayAt = now; if(S.stats.belly <= 0 && !S.bellyZeroSince) S.bellyZeroSince = now; return; }
   const elapsedH = (now - lastDecayAt) / 3600000; // 実時間（時間単位）
   if(elapsedH <= 0) return;
+  const intervalStart = lastDecayAt;
   lastDecayAt = now;
+  const prevBelly = S.stats.belly;
   S.stats.belly = clamp(S.stats.belly - CONFIG.DECAY.belly * elapsedH);
+  /* おなか0の継続時間の記録（S.bellyZeroSince = おなかが0になった実時刻。S の中なので
+     ローカル／共有セーブの両方にそのまま保存される）。この区間の途中で0に到達した
+     場合は減衰ペースから到達時刻を逆算する（ページを閉じている間に0になった分も
+     正しく数えるため）。餌を食べて0でなくなったらリセットされる */
+  if(S.stats.belly > 0){ if(S.bellyZeroSince) S.bellyZeroSince = 0; }
+  else if(!S.bellyZeroSince){
+    S.bellyZeroSince = prevBelly > 0 ? Math.round(intervalStart + (prevBelly / CONFIG.DECAY.belly) * 3600000) : now;
+  }
   const poopN = (S.poops && S.poops.length) || 0;
   S.stats.water = clamp(S.stats.water - (CONFIG.DECAY.water + poopN * CONFIG.POOP.waterPerHour) * elapsedH); // 汚れの発生源その1: 時間経過。その2は餌やり（doFeed の waterCost）。その3は残っている うんち（1個につき追加で -waterPerHour/実時間1時間）
   // 苔の発生: 実時間1時間に1つずつ、1個ずつ増える。うんちが残っている間は
@@ -1307,7 +1321,7 @@ function hatch(){
     pt:0, days:1, hour:8, careCount:0, feedCount:0, growthAppliedFeedCount:0, sleeping:false, sick:false, sulking:false,
     poops: [], poopDue: [], // うんち: poops=残っている うんち（{x, y} の配列。位置は帯に重ならない範囲でランダム）、poopDue=出る予定の時刻（ms）の配列。どちらも S 内なのでローカル／共有セーブにそのまま保存される
     mossSpots: [], mossAcc: 0, // 苔: mossSpots=生えている苔（1個ずつの斑点データ {x,y,r,sh,sd}）、mossAcc=次の1個までの「時間の貯まり」（実時間・時間単位）。誕生時は水槽が綺麗なので苔はゼロから
-    bornNote: new Date().toLocaleDateString("ja-JP") };
+    bornNote: new Date().toLocaleDateString("ja-JP"), bellyZeroSince: 0 }; // bellyZeroSince: おなかが0になった実時刻（ms）。0でない間は0。48時間ルール（STARVE）の起点で、セーブに保存される
   sulkHours=0; zeroHealthHours=0; neglectHours=0; wasSick=false; recentLines=[];
   dispDirt = 0; // 前の子の汚れ表示を引き継がない（誕生直後から水槽は綺麗に見える）
   selectedFood = personality.food; mode = "normal";
@@ -1343,6 +1357,7 @@ function gameHour(){
   st.mood += (CONFIG.DECAY.moodCenter - st.mood)*0.12;
   neglectHours++;
   if(neglectHours > CONFIG.DECAY.neglectAfterHours) st.mood = clamp(st.mood - CONFIG.DECAY.moodNeglectPerHour * p.moodRate/100);
+  if(st.belly <= 0) st.mood = clamp(st.mood - CONFIG.STARVE.moodPerHour * p.moodRate/100); // おなかが0の間は きげんが悪化し続ける（48時間経つまでは、まず きげんと体調が悪くなる）
   st.mood = clamp(st.mood);
   let bad = 0;
   if(st.belly<=0) bad++;
@@ -1358,6 +1373,15 @@ function gameHour(){
   S.sick = nowSick; wasSick = nowSick;
   if(st.health<=0){ zeroHealthHours++; if(zeroHealthHours>=CONFIG.HEALTH.dieHoursAtZero) return die(); }
   else zeroHealthHours = 0;
+  /* おなか0が実時間48時間を超えたら、星になる確率が時間とともに上がっていく
+     （即死ではない。ゲーム内1時間ごとに抽選し、超過時間が長いほど当選確率が
+     上がる。餌を食べて0でなくなれば bellyZeroSince がリセットされ抽選も止まる） */
+  const starveH = bellyZeroHours();
+  if(starveH >= CONFIG.STARVE.riskAfterHours){
+    const overH = starveH - CONFIG.STARVE.riskAfterHours;
+    const starveChance = Math.min(CONFIG.STARVE.maxChancePerHour, CONFIG.STARVE.baseChancePerHour + overH * CONFIG.STARVE.chanceGrowthPerHour);
+    if(Math.random() < starveChance){ log("🍂 おなかが すいたまま " + Math.floor(starveH) + "時間… 星になってしまった"); return die("starve"); }
+  }
   if(st.mood < CONFIG.SULK_MOOD_UNDER){ sulkHours++; if(sulkHours>=2 && !S.sulking){ S.sulking=true; say(pick(LINES.sulk)); log("😤 拗ねてしまった（世話で仲直り）"); } }
   else sulkHours = 0;
   // 遊びのお誘い（昼に出やすい、きげん中程度）
@@ -1389,6 +1413,7 @@ let ascending = false, ascendTimers = [], lastDeadName = "";
 function die(reason){
   sfx("bad");
   if(reason==="neglect") log("😢 1日、だれも こなかった…");
+  if(reason==="starve") log("🍂 おなかが すいたまま 長い時間が たってしまった…");
   const g = growth();
   lastDeadName = S.name;
   memories.unshift({ name:S.name, personality:S.personality.name, stage:g.stage, cm:displayCm(), days:S.days, care:S.careCount, species:S.speciesName||"さくらピンク" });
@@ -2004,7 +2029,7 @@ function renderMoss(){
    （applyRealDecay の MOSS.poopBoost）。掃除モードで擦ると苔と同じ扱いで
    消える（applyPoopErase）。
    有無・個数・位置・出る予定は S.poops / S.poopDue に入るので、ローカル／共有セーブに保存される。 */
-const POOP_IMG = assetImg("assets/poop.webp");
+const POOP_IMG = assetImg("assets/poop.webp"); // 小さい版（96×103・最初から小サイズ用に描かれたドット絵）。大きな絵を縮小すると粗くなるため差し替え済み
 /* うんちを出してよい論理y範囲: 上のセリフ帯と下のステータス帯・ボタン帯に
    かぶらない範囲（hideSafeBand の実測）。画面が覆われていて帯を測れない時でも
    帯の裏に出ないよう、CSS上の最小の高さぶんは必ず空ける */
@@ -2044,6 +2069,7 @@ function drawPoops(){
   // アスペクト比を保ったまま均等に縮小して見えるようにする（大きさはキャラの1/3のまま）
   const ky = Math.max(0.2, Math.min(1.5, (tankEl.clientWidth*156) / (Math.max(1,tankEl.clientHeight)*320)));
   const vh = s.h * ky;
+  tctx.imageSmoothingEnabled = false; // 小さい版はドット絵なので、補間を切って縮小してもドットがぼやけないようにする（この ctx で drawImage を使うのは うんちだけ）
   for(const p of S.poops){
     const cy = poopY(p, s);
     tctx.drawImage(POOP_IMG, p.x - s.w/2, cy - vh/2, s.w, vh);
@@ -2129,6 +2155,7 @@ function doFeed(food){
   let gain = fav ? c.favBelly : c.belly;
   if(S.sick) gain = Math.round(gain/2);
   st.belly = clamp(st.belly+gain);
+  if(st.belly > 0) S.bellyZeroSince = 0; // 食べて おなかが0でなくなったら、0の継続時間はリセット（48時間ルールの数え直し）
   if(fav) st.mood = clamp(st.mood + c.favMood);
   st.water = clamp(st.water - c.waterCost); // 汚れの発生源その2: 餌やり（食べ残し・フン）
   S.pt += c.pt; S.careCount++;
@@ -2560,6 +2587,7 @@ function refreshFromRemote(){
     if(S.feedCount===undefined) S.feedCount = 0; if(S.growthAppliedFeedCount===undefined) S.growthAppliedFeedCount = 0; // 旧セーブ互換: 餌の累計回数と朝反映済み回数
     if(!Array.isArray(S.poops)) S.poops = []; if(!Array.isArray(S.poopDue)) S.poopDue = []; // 旧セーブ互換: うんち
     if(!Array.isArray(S.mossSpots) || typeof S.mossAcc!=="number") ensureMoss(); // 旧セーブ互換: 苔（初回だけ今の清潔度に合わせて初期化）
+    if(S.bellyZeroSince===undefined) S.bellyZeroSince = 0; // 旧セーブ互換: おなか0の継続記録（未記録は0扱い。0のままなら次回の実時間減衰で記録が始まる）
     if(S.voice && !S.voice.type) S.voice.type = "normal";
     if(screen!=="dead"){ screen = "main"; checkGrowth._last = growth().stage; }
     pos = {x:160, y:82}; target = {x:160, y:82};
@@ -2834,6 +2862,7 @@ function finishBoot(){
     if(S.feedCount===undefined) S.feedCount = 0; if(S.growthAppliedFeedCount===undefined) S.growthAppliedFeedCount = 0; // 旧セーブ互換: 餌の累計回数と朝反映済み回数
     if(!Array.isArray(S.poops)) S.poops = []; if(!Array.isArray(S.poopDue)) S.poopDue = []; // 旧セーブ互換: うんち
     if(!Array.isArray(S.mossSpots) || typeof S.mossAcc!=="number") ensureMoss(); // 旧セーブ互換: 苔（初回だけ今の清潔度に合わせて初期化）
+    if(S.bellyZeroSince===undefined) S.bellyZeroSince = 0; // 旧セーブ互換: おなか0の継続記録（未記録は0扱い。0のままなら直後の実時間減衰で記録が始まる）
     if(S.voice && !S.voice.type) S.voice.type = "normal"; // 旧セーブの声は「ふつう」として読み替える
     if(!lastInteractAt) lastInteractAt = Date.now(); // 最終操作時刻が無い旧セーブは 読み込み時刻を起点にする（即死させない）
     if(!lastDecayAt) lastDecayAt = Date.now(); // 減衰の起点が無い旧セーブは 読み込み時刻を起点にする（遡って減らさない）
