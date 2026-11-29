@@ -74,6 +74,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
 #reaperCount{position:absolute;z-index:6;transform:translate(-50%,-100%);background:rgba(28,22,44,.88);color:#e9e2ff;font-size:3.6cqw;font-weight:700;line-height:1.3;padding:.6cqw 2.2cqw;border-radius:99px;pointer-events:none;display:none;white-space:nowrap}
 /* 体の大きさ表示（水槽の左上に小さく。値は JS の displayCm() が正で、renderStats で更新する） */
 #sizeTag{position:absolute;left:2.5cqw;top:calc(var(--sat) + max(40px,10.5cqw) + 8px);z-index:7;background:rgba(30,24,20,.55);color:#ffe9c9;font-size:3.6cqw;font-weight:700;line-height:1.3;padding:.5cqw 2cqw;border-radius:99px;pointer-events:none;white-space:nowrap}
+/* 一緒に過ごした日数表示（水槽の左下に小さく。ステータス帯・ボタン帯に重ならない高さ。値は S.days で、renderStats で更新する） */
+#daysTag{position:absolute;left:2.5cqw;bottom:calc(max(60px,15cqw) + max(44px,11.5cqw) + var(--sab) + 8px);z-index:7;background:rgba(30,24,20,.55);color:#ffe9c9;font-size:3.6cqw;font-weight:700;line-height:1.3;padding:.5cqw 2cqw;border-radius:99px;pointer-events:none;white-space:nowrap}
 /* モード中の操作ヒント */
 .modeHint{position:absolute;left:50%;top:calc(var(--sat) + max(40px,10.5cqw) + 10px);transform:translateX(-50%);z-index:7;max-width:92%;background:rgba(30,24,20,.78);color:#ffe9c9;font-size:4.4cqw;font-weight:700;line-height:1.45;text-align:center;padding:1.8cqw 3.4cqw;border-radius:99px;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* 餌やり: 飛んでいく餌（選んだ餌のイラスト） */
@@ -225,6 +227,24 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
 @media (prefers-reduced-motion: reduce){#deadImgWrap{transition-duration:.9s}.spark{animation-duration:1.2s}}
 /* バージョン表示（画面の右下に小さく。値は JS の APP_VERSION 定数が正） */
 #versionTag{position:fixed;right:10px;bottom:calc(6px + env(safe-area-inset-bottom));z-index:60;font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--sub);opacity:.75;pointer-events:none}
+/* お手紙ボタン（水槽画面の右下。バージョン表示と重ならないよう、その上に置く。
+   未読がある間は .unread が付いて「ぷるっと」震えるアニメーションを繰り返す） */
+#btnLetter{position:fixed;right:10px;bottom:calc(30px + env(safe-area-inset-bottom));z-index:60;width:54px;height:54px;padding:0;border:2px solid rgba(255,255,255,.85);border-radius:14px;overflow:hidden;background:#c13584;box-shadow:0 3px 10px rgba(120,30,80,.35);cursor:pointer}
+#btnLetter img{width:100%;height:100%;display:block;object-fit:cover;image-rendering:pixelated}
+#btnLetter .lBadge{position:absolute;top:2px;left:2px;min-width:22px;height:22px;line-height:22px;padding:0 5px;border-radius:99px;background:#e0483e;color:#fff;font-size:12px;font-weight:800;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+#btnLetter.unread{animation:letterWiggle 2.6s ease-in-out infinite}
+@keyframes letterWiggle{0%,72%,100%{transform:rotate(0deg) translateY(0)}76%{transform:rotate(-5deg) translateY(-2px)}80%{transform:rotate(5deg) translateY(0)}84%{transform:rotate(-4deg) translateY(-1px)}88%{transform:rotate(3deg) translateY(0)}92%{transform:rotate(-2deg)}}
+@media (prefers-reduced-motion: reduce){#btnLetter.unread{animation:none}}
+/* お手紙画面（設定画面と同じく縦スクロール可） */
+#letterScreen{z-index:40;overflow-y:auto;touch-action:pan-y}
+.letterItem{display:flex;gap:3cqw;padding:2.6cqw;border:1.5px solid var(--line);border-radius:14px;background:#fff;margin-bottom:2.4cqw}
+.letterItem.unreadItem{border-color:var(--accent);background:#fff5f8}
+.letterItem .lPhoto{width:22cqw;height:22cqw;max-width:96px;max-height:96px;object-fit:cover;border-radius:10px;flex:0 0 auto;background:#74c9de}
+.letterItem .lBody{flex:1 1 auto;min-width:0}
+.letterItem .lFrom{font-weight:800;font-size:4.4cqw;color:var(--ink)}
+.letterItem .lNew{display:inline-block;background:#e0483e;color:#fff;font-size:3.2cqw;font-weight:800;border-radius:99px;padding:.2cqw 2cqw;margin-left:1.6cqw;vertical-align:middle}
+.letterItem .lText{font-size:4.2cqw;line-height:1.5;color:var(--ink);word-break:break-word;white-space:pre-wrap;margin-top:.8cqw}
+.letterItem .lDate{font-size:3.4cqw;color:var(--sub);margin-top:.8cqw}
 /* カメラ動き検知の作業用要素（画面には出さない。設定画面のカメラON/OFFで使う） */
 .camHidden{position:absolute;left:-9999px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}
 .camHidden video{width:1px;height:1px}
@@ -248,6 +268,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
     <canvas id="mossCanvas" width="320" height="156"></canvas>
     <div id="zzz">Z z</div>
     <div id="sizeTag"></div>
+    <div id="daysTag"></div>
     <div class="modeHint hidden" id="modeHint"></div>
     <img id="foodProj" data-asset="assets/food-akamushi.png" alt="" draggable="false">
   </div>
@@ -365,9 +386,28 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
     <div class="setRow"><span class="lab">現在の子・セーブデータを 全て消して、新しい卵から 始めます。</span><button id="btnSetReset">リセット</button></div>
     <div id="setResetConfirm" class="hidden">
       <div class="setMsg" style="color:#c0392b">本当に 全て消しますか？ 元には 戻せません。</div>
+      <div id="resetOwnerBox" class="hidden">
+        <div class="setNote">この子を つくった人（卵を産んだ飼い主）の名前を 正確に 入れないと、消すことは できません。</div>
+        <input id="resetOwnerInput" type="text" placeholder="この子を つくった人の名前" autocomplete="off" lang="ja">
+        <div class="gateErr" id="resetOwnerErr"></div>
+      </div>
       <div class="row"><button id="btnSetResetNo">やめる</button><button id="btnSetResetYes">消去して リセット</button></div>
     </div>
     <div class="row"><button id="btnSettingsBack" class="primary">もどる</button></div>
+  </section>
+  <section class="screen hidden" id="letterScreen">
+    <h2>✉️ お手紙</h2>
+    <div class="setSec first">届いた お手紙</div>
+    <div id="letterList"></div>
+    <div class="setSec">お手紙を 送る</div>
+    <div class="setNote">送りたい相手の部屋の「合言葉」を 選ぶか、新しい合言葉を 入れてね。送ると、いまの この子の写真も 一緒に 届きます。</div>
+    <div class="setRow"><span class="lab">送ったことがある 相手</span><select id="msgToSel"><option value="">（新しい合言葉を入力）</option></select></div>
+    <input id="msgToInput" type="text" placeholder="相手の合言葉（4文字以上・日本語もOK）" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="ja">
+    <input id="msgBody" type="text" placeholder="メッセージ（100文字まで）" maxlength="100" autocomplete="off" lang="ja" style="margin-top:2cqw">
+    <div class="gateErr" id="msgErr"></div>
+    <div class="row" style="margin-top:2cqw"><button id="btnMsgSend" class="primary">この内容で 送る</button></div>
+    <div class="setMsg" id="msgSendMsg"></div>
+    <div class="row"><button id="btnLetterBack" class="primary">もどる</button></div>
   </section>
   <div id="failShade"></div>
   <div id="sleepShade"></div>
@@ -376,6 +416,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
 </div>
 
 <div id="versionTag">v1.0</div>
+<button id="btnLetter" class="hidden" aria-label="お手紙を 見る・送る"><img src="assets/letter-icon.webp" alt=""><span class="lBadge hidden" id="letterBadge"></span></button>
 <div class="camHidden" aria-hidden="true"><video id="camVideo" muted playsinline autoplay></video><canvas id="camCanvas" width="64" height="48"></canvas></div>
 </div>
 
@@ -419,7 +460,7 @@ CONFIG — 調整値はここに集約。表示は iPhone フルスクリーン�
 水槽ロジカル座標は 320×156 を画面いっぱいに引き伸ばして使う。
 ============================================================ */
 /* アプリのバージョン（画面右下に小さく表示する。上げる時はここだけ変える） */
-const APP_VERSION = "v1.1";
+const APP_VERSION = "v1.2";
 try{ document.getElementById("versionTag").textContent = APP_VERSION; }catch(e){}
 /* ---------- 起動時の自動アップデート確認 ----------
    ページを開いた時に、キャッシュを使わず自分のHTMLを取り直して
@@ -1144,10 +1185,10 @@ document.addEventListener("click", ensureAudio, {passive:true});
     lastTapEnd = now;
   }, {passive:false});
   // スクロール／バウンス: ゲーム画面内のドラッグではページを動かさない。
-  // 設定画面（#settingsScreen）と あそび選択画面（#playSelect）の中だけは
+  // 設定画面（#settingsScreen）と あそび選択画面（#playSelect）と お手紙画面（#letterScreen）の中だけは
   // 縦スクロールを許可する（どちらも CSS で touch-action:pan-y を指定済み）
   dev.addEventListener("touchmove", (e)=>{
-    if(e.target && e.target.closest && e.target.closest("#settingsScreen, #playSelect")) return;
+    if(e.target && e.target.closest && e.target.closest("#settingsScreen, #playSelect, #letterScreen")) return;
     e.preventDefault();
   }, {passive:false});
   // PCブラウザのトラックパッドピンチ／Ctrl+ホイール拡大もゲーム画面内では抑止
@@ -1703,11 +1744,34 @@ function drawTank(){
   else if(!hiding && !cupping && !mimicking && Math.random()<(playing?0.02:0.004*speedF) && Date.now()>=frontBoostUntil && !S.sleeping){ target.x = 70+Math.random()*180; target.y = 62+Math.random()*56; }
 }
 function growth(){ const days=S?S.days:1; let g=CONFIG.GROWTH[0]; for(const c of CONFIG.GROWTH){ if(S.pt>=c.pt && (!c.minDays||days>=c.minDays)) g=c; } return g; }
-/* ---------- 見た目の個体差（大きさのみ。色・形は種族シートで決まる） ---------- */
+/* ---------- 見た目の個体差（大きさ＋色味。形は種族シートで決まる） ---------- */
 function rollSize(){ const r = Math.random(); if(r < 0.25) return {name:"ちいさめ", mul:0.85}; if(r < 0.75) return {name:"ふつう", mul:1.0}; return {name:"おおきめ", mul:1.15}; }
+/* 色味の個体差: 誕生時に種族とは別に抽選し、その子専用の色として S.colorVar に保存する。
+   表示は CSS フィルタ（charFilter）で種族シートの絵に重ねるので、どの種族でも
+   その子だけの色合いになる。w は抽選の重み（ふつう が一番多い） */
+const COLOR_VARS = [
+  { id:"normal",   name:"ふつう",       css:"", w:34 },
+  { id:"ake",      name:"あかるい",     css:"brightness(1.13) saturate(1.05)", w:14 },
+  { id:"koi",      name:"こい",         css:"saturate(1.45) brightness(.98)", w:14 },
+  { id:"pastel",   name:"パステル",     css:"saturate(.62) brightness(1.12)", w:12 },
+  { id:"atataka",  name:"あたたかみ",   css:"hue-rotate(-18deg) saturate(1.15)", w:10 },
+  { id:"suzushii", name:"すずしげ",     css:"hue-rotate(24deg) saturate(1.1)", w:9 },
+  { id:"murasaki", name:"むらさきがち", css:"hue-rotate(45deg) saturate(1.05)", w:7 }
+];
+function rollColorVar(){
+  const total = COLOR_VARS.reduce((a,c)=>a+c.w, 0);
+  let r = Math.random() * total;
+  for(const c of COLOR_VARS){ r -= c.w; if(r < 0) return c; }
+  return COLOR_VARS[0];
+}
+function colorVarOf(s){ if(!s || !s.colorVar) return COLOR_VARS[0]; return COLOR_VARS.find(c=>c.id===s.colorVar) || COLOR_VARS[0]; }
+function colorVarCssOf(s){ return colorVarOf(s).css; }
 function charFilter(){
   if(!S) return "";
-  return S.sick ? "saturate(.5) brightness(1.08)" : "";
+  const parts = [];
+  const cv = colorVarCssOf(S); if(cv) parts.push(cv); // その子専用の色味を先に重ねる
+  if(S.sick) parts.push("saturate(.5) brightness(1.08)"); // 病気の時は従来通り くすませる
+  return parts.join(" ");
 }
 /* ---------- 大きさの成長（餌の累計回数 × 0.1mm、翌朝に反映） ----------
    餌を食べるたびに S.feedCount（餌をもらった累計回数）が増え、増分は
@@ -1755,10 +1819,12 @@ function hatch(){
   const personality = rnd(PERSONALITIES);
   const vtype = rnd(VOICE_TYPES);
   const voice = { pitch: Math.round(280+Math.random()*440), cps: Math.round(9+Math.random()*7), wave: vtype.wave, type: vtype.id };
-  const species = rollSpecies(), size = rollSize();
+  const species = rollSpecies(), size = rollSize(), colorVar = rollColorVar();
   S = { name, personality, voice,
     species: species.id, speciesName: species.name,
     sizeName: size.name, sizeMul: size.mul,
+    colorVar: colorVar.id, // 色味の個体差（誕生時に抽選。その子専用の色として保存し、表示は charFilter で反映）
+    ownerName: userName || "", // この子を つくった人（卵を産んだ飼い主）の名前。リセット時は この名前の正確な入力が必要
     stats: { belly:75, mood:75, energy:85, water:100, health:95 }, // 誕生時は水槽を綺麗に: 清潔度は満タン（100）から始める
     pt:0, days:1, hour:8, careCount:0, feedCount:0, growthAppliedFeedCount:0, sleeping:false, sick:false, sulking:false,
     poops: [], poopDue: [], // うんち: poops=残っている うんち（{x, y} の配列。位置は帯に重ならない範囲でランダム）、poopDue=出る予定の時刻（ms）の配列。どちらも S 内なのでローカル／共有セーブにそのまま保存される
@@ -1773,8 +1839,8 @@ function hatch(){
   lastDecayAt = Date.now(); // 誕生の瞬間を おなか・水の実時間減衰の起点にする
   screen="main"; showScreen(); sfx("fanfare"); renderStats();
   setTempAnim("dance", 3400); frontBoostUntil = Date.now()+3400;
-  say("うまれたよ！ " + name + "、" + personality.name + "。種族は " + species.name + "、大きさは " + size.name + "。声は " + vtype.name + "。すきなのは " + personality.food + "。" + (userName ? userName + "、" : "") + "よろしくね！");
-  log("🎂 " + name + " が うまれた（" + personality.name + "／種族：" + species.name + "／" + size.name + "／好きな餌：" + personality.food + "／声：" + voiceDesc() + "）");
+  say("うまれたよ！ " + name + "、" + personality.name + "。種族は " + species.name + "、大きさは " + size.name + "、色は " + colorVar.name + "。声は " + vtype.name + "。すきなのは " + personality.food + "。" + (userName ? userName + "、" : "") + "よろしくね！");
+  log("🎂 " + name + " が うまれた（" + personality.name + "／種族：" + species.name + "／" + size.name + "／色：" + colorVar.name + "／好きな餌：" + personality.food + "／声：" + voiceDesc() + "）");
   save();
 }
 
@@ -1869,7 +1935,7 @@ function die(reason){
     "いっしょに 過ごした日数：" + S.days + "日<br>世話回数：" + S.careCount + "回";
   const di = document.getElementById("deadImg");
   di.src = assetUrl(frameSrc(S.species||"sakura", "sleep", 0)); // その子の種族の寝顔で見送る
-  di.style.filter = "";
+  di.style.filter = colorVarCssOf(S); // お見送りの姿も その子専用の色味のまま
   // お見送り演出の状態を初期化（前回の昇天が残っていたら戻す）
   ascending = false; ascendTimers.forEach(clearTimeout); ascendTimers = [];
   const ds = document.getElementById("deadScreen");
@@ -2065,7 +2131,7 @@ function updateFoodUI(){
 }
 function setMode(next){
   if(mode===next){ // 同じボタンの再押しで通常モードへ戻る
-    if(mode==="play") finishPlay(false);
+    if(mode==="play"){ try{ finishPlay(false); }catch(e){ mode = "normal"; } }
     else {
       if(mode==="clean" && S && cleanGain>=12 && !cleanRewarded) rewardClean();
       if(mode==="feed"){ cancelProj(); feedPhase = "choose"; heldFood = null; }
@@ -2075,7 +2141,9 @@ function setMode(next){
     applyModeUI();
     return;
   }
-  if(mode==="play") finishPlay(false);
+  // あそぶの片付けで何かあっても、押したボタンのモードへは必ず切り替える
+  // （片付け側の不具合で モード切替そのものが止まってしまうのを防ぐ）
+  if(mode==="play"){ try{ finishPlay(false); }catch(e){ mode = "normal"; } }
   else if(mode==="clean" && S && cleanGain>=12 && !cleanRewarded) rewardClean();
   if(mode==="feed"){ cancelProj(); feedPhase = "choose"; heldFood = null; }
   mode = next;
@@ -2919,7 +2987,8 @@ document.querySelectorAll("#foodBand [data-food]").forEach(b=>{
   });
 });
 function onCleanBtn(){
-  ensureAudio(); if(!S || screen!=="main") return; touch(); if(wakeTap()) return;
+  ensureAudio(); if(!S || screen!=="main") return; touch();
+  wakeTap(); // 寝ていたら起こすだけにして、そうじモードへの切替は止めない（押したら必ず苔落としモードに入る）
   setMode("clean");
 }
 document.getElementById("btnClean").addEventListener("click", onCleanBtn);
@@ -3061,12 +3130,16 @@ function endTankPointer(e){
 }
 tankEl.addEventListener("pointerup", endTankPointer);
 tankEl.addEventListener("pointercancel", endTankPointer);
+tankEl.addEventListener("lostpointercapture", ()=>{ // 捕捉が外れたら指の記録を必ず消す（残ると次の擦り操作が「2本目の指」として無視され続けてしまうため）
+  activePtr = null; lastPt = null; feedSwipe = null;
+});
 
 /* ---------- 表示 ---------- */
 const STAT_DEFS = [["belly","おなか","#f59e4c"],["mood","きげん","#e85d8a"],["energy","げんき","#7bc950"],["water","みず","#2e9db4"],["health","たいちょう","#9b7ede"]];
 function renderStats(){
-  const box = document.getElementById("status"); if(!S){ box.innerHTML=""; const st0=document.getElementById("sizeTag"); if(st0) st0.textContent=""; return; }
-  const sizeTagEl = document.getElementById("sizeTag"); if(sizeTagEl) sizeTagEl.textContent = "からだ 約" + displayCm() + "cm";
+  const box = document.getElementById("status"); if(!S){ box.innerHTML=""; const st0=document.getElementById("sizeTag"); if(st0) st0.textContent=""; const dt0=document.getElementById("daysTag"); if(dt0) dt0.textContent=""; return; }
+  const sizeTagEl = document.getElementById("sizeTag"); if(sizeTagEl) sizeTagEl.textContent = "からだ 約" + displayCm() + "cm" + (S.personality && S.personality.name ? " ・ せいかく：" + S.personality.name : "");
+  const daysTagEl = document.getElementById("daysTag"); if(daysTagEl) daysTagEl.textContent = "いっしょに " + (S.days || 1) + "日目";
   box.innerHTML = STAT_DEFS.map(([k,label,col])=>{ const v=Math.round(S.stats[k]); const low = v<25; return '<div class="st"><span class="stLab">'+label+'</span><div class="stRow"><div class="bar"><i style="width:'+v+'%;background:'+(low ? "#e0483e" : col)+'"></i></div><b'+(low ? ' style="color:#d43a2f"' : '')+'>'+v+'</b></div></div>'; }).join("");
   syncMoss(); // 苔の表示も全モードで追従させる（掃除中は syncMoss 側で除外）
 }
@@ -3076,12 +3149,14 @@ function showScreen(){
   document.getElementById("gateScreen").classList.toggle("hidden", screen!=="gate");
   document.getElementById("nameScreen").classList.toggle("hidden", screen!=="name");
   document.getElementById("settingsScreen").classList.toggle("hidden", screen!=="settings");
+  document.getElementById("letterScreen").classList.toggle("hidden", screen!=="letters");
   document.getElementById("eggScreen").classList.toggle("hidden", screen!=="egg");
   document.getElementById("deadScreen").classList.toggle("hidden", screen!=="dead");
   document.getElementById("char").style.visibility = (screen==="main" && S) ? "visible" : "hidden";
   if(screen==="egg"){ drawEggStage(); }
   if(screen==="main" && S){ renderStats(); syncMoss(); }
   applyModeUI();
+  try{ updateLetterBtn(); }catch(e){} // お手紙ボタンは水槽画面＋共有中の時だけ出す
 }
 /* 声のON/OFF（設定画面のボタンから使う） */
 function toggleVoice(){
@@ -3214,6 +3289,8 @@ const FB_CONFIG = {
   appId: "1:900398186329:web:fdd8dd385df75be1605648"
 };
 const SHARE_COLLECTION = "upapet_shared", LEGACY_SHARE_DOC = "main"; // ドキュメントID = 合言葉のハッシュ。main は旧方式の移行元専用
+const MSG_COLLECTION = "upapet_messages"; // お手紙用コレクション（宛先＝相手の合言葉のハッシュ）
+const ROOM_STALE_MS = 30*24*60*60*1000; // 1ヶ月（30日）開かれていない水槽は、合言葉ごと削除して新規扱いにする
 const PASS_FLAG_KEY = "upapet_pass_hash";
 let shareMode = "booting"; // booting | shared | local
 let fbDb = null, shareDocRef = null, shareUnsub = null;
@@ -3266,7 +3343,7 @@ function flushShareSave(){
   const now = Math.max(Date.now(), sharedUpdatedAt + 1);
   sharedUpdatedAt = now; // 自分の書き込みのエコーは updatedAt 一致で取り込まない
   try{
-    shareDocRef.set({ passHash: sharePassHash, data: payloadString(), updatedAt: now })
+    shareDocRef.set({ passHash: sharePassHash, data: payloadString(), updatedAt: now, lastAccessAt: now }) // lastAccessAt も一緒に更新（1ヶ月ルールの起点）
       .then(()=>{ setShareState("共有中（家族と おなじ子）"); })
       .catch(()=>{ shareDirty = true; setShareState("共有中（送信まち…接続を待っています）"); });
   }catch(e){ shareDirty = true; }
@@ -3276,12 +3353,19 @@ setInterval(()=>{ // 定期保存: 共有モードでは30秒ごとに最新状�
 }, 30000);
 function refreshFromRemote(){
   // 家族の変更を取り込んだ後の画面の合わせ直し（世話・孵化・星になった等）
+  // ただし そうじ／ごはんモードの最中に 共有の反映が来ても、モードは解除しない:
+  // ゲーム直後は保存が集中して 反映が割り込みやすく、掃除中だった人が
+  // 「そうじボタンを押したのに 苔が落とせない」状態になっていたため。
+  // あそぶモードだけは遊びの状態がローカル前提なので、従来通り終了させる
+  const keepMode = (mode==="clean" || mode==="feed") ? mode : "normal";
   mode = "normal"; cancelProj(); tempAnim = null; animQueue = [];
   if(playTimer){ clearTimeout(playTimer); playTimer = null; } playCatches = 0;
   cleanupPlayGames(); stopPlayBgm();
   if(S){
     if(!S.species || S.species==="fluffy" || S.species==="stubby"){ S.species = "sakura"; S.speciesName = "さくらピンク"; }
     if(S.sizeMul===undefined){ S.sizeMul = 1.0; S.sizeName = "ふつう"; }
+    if(S.colorVar===undefined) S.colorVar = "normal"; // 旧セーブ互換: 色味の個体差（未記録は「ふつう」）
+    if(S.ownerName===undefined) S.ownerName = ""; // 旧セーブ互換: 飼い主の名前（未記録は空）
     if(S.feedCount===undefined) S.feedCount = 0; if(S.growthAppliedFeedCount===undefined) S.growthAppliedFeedCount = 0; // 旧セーブ互換: 餌の累計回数と朝反映済み回数
     if(!Array.isArray(S.poops)) S.poops = []; if(!Array.isArray(S.poopDue)) S.poopDue = []; // 旧セーブ互換: うんち
     if(!Array.isArray(S.mossSpots) || typeof S.mossAcc!=="number") ensureMoss(); // 旧セーブ互換: 苔（初回だけ今の清潔度に合わせて初期化）
@@ -3295,6 +3379,12 @@ function refreshFromRemote(){
   }
   lastShownBW = "";
   showScreen(); renderStats();
+  if(keepMode!=="normal" && S && screen==="main"){ // 掃除・餌やり中だったら、そのモードのまま続ける
+    mode = keepMode;
+    if(keepMode==="clean"){ beginCleanSession(); renderMoss(); } // 苔の見た目は新しい帳簿に合わせ直す（掃除そのものは続けられる）
+    if(keepMode==="feed"){ feedPhase = "choose"; heldFood = null; }
+    applyModeUI();
+  }
 }
 function subscribeShare(){
   if(shareUnsub || !shareDocRef) return;
@@ -3314,6 +3404,196 @@ function subscribeShare(){
     }catch(e){}
   }, ()=>{ setShareState("共有中（接続が 不安定です）"); });
 }
+/* ============================================================
+お手紙（別の合言葉の水槽あてのメッセージ）
+Firestore の upapet_messages コレクションを使う。1通 = 1ドキュメント:
+{ to: 宛先の合言葉ハッシュ, from: 差出人の端末のユーザー名, fromPet: 差出人の子の名前,
+  body: 本文, photo: 送信時のキャラ写真（小さいJPEGのデータURL。無い時は null）,
+  at: 送信時刻(ms), read: 既読かどうか }
+受信側は 自分の部屋（sharePassHash）宛てを購読する。届いたら（開いた時に
+未読が残っていたら）キャラが「○○が『…』って言ってたよ」と伝える。
+メッセージは確認しても消さず履歴として残り、消えるのは水槽ごと
+1ヶ月ルールで削除される時だけ。既読は部屋全体で共有される。
+============================================================ */
+let msgUnsub = null, letters = [], msgSeenIds = new Set(), msgFirstSnap = true;
+function unreadCount(){ return letters.filter(m=>!m.read).length; }
+function updateLetterBtn(){
+  const b = document.getElementById("btnLetter"); if(!b) return;
+  const show = (typeof screen!=="undefined" && screen==="main" && typeof shareMode!=="undefined" && shareMode==="shared");
+  b.classList.toggle("hidden", !show);
+  const n = unreadCount();
+  b.classList.toggle("unread", n > 0); // 未読がある間は ぷるっと震える
+  const badge = document.getElementById("letterBadge");
+  if(badge){ badge.textContent = n > 0 ? String(n) : ""; badge.classList.toggle("hidden", n <= 0); }
+  b.setAttribute("aria-label", n > 0 ? "お手紙（未読 " + n + "件）" : "お手紙を 見る・送る");
+}
+function subscribeMessages(){
+  if(msgUnsub || !fbDb || !sharePassHash) return;
+  letters = []; msgSeenIds = new Set(); msgFirstSnap = true;
+  try{
+    msgUnsub = fbDb.collection(MSG_COLLECTION).where("to","==",sharePassHash).onSnapshot(snap=>{
+      try{
+        const list = [];
+        snap.forEach(doc=>{ const d = doc.data() || {}; list.push({ id: doc.id, from: d.from || "だれか", fromPet: d.fromPet || "", body: d.body || "", photo: d.photo || null, at: d.at || 0, read: !!d.read }); });
+        list.sort((a,b)=>b.at - a.at); // 新しい順
+        letters = list;
+        const unread = list.filter(m=>!m.read);
+        if(unread.length){
+          if(msgFirstSnap){
+            // 開いた時に 未読が残っていたら、いちばん新しい未読を キャラが改めて伝える
+            const m = unread[0];
+            setTimeout(()=>{ try{ if(screen==="main" && S && !S.sleeping) say(m.from + "が『" + m.body + "』って言ってたよ"); }catch(e){} }, 2600);
+          } else {
+            // 開いている間に 新しい未読が届いたら、その場で伝える
+            const fresh = unread.filter(m=>!msgSeenIds.has(m.id));
+            if(fresh.length && screen==="main" && S && !S.sleeping) say(fresh[0].from + "が『" + fresh[0].body + "』って言ってたよ");
+          }
+        }
+        list.forEach(m=>msgSeenIds.add(m.id));
+        msgFirstSnap = false;
+        if(screen==="letters") renderLetters();
+        updateLetterBtn();
+      }catch(e){}
+    }, ()=>{});
+  }catch(e){}
+}
+function unsubscribeMessages(){
+  if(msgUnsub){ try{ msgUnsub(); }catch(e){} msgUnsub = null; }
+  letters = []; msgSeenIds = new Set(); msgFirstSnap = true;
+  updateLetterBtn();
+}
+/* その合言葉宛てのお手紙を全部消す（1ヶ月ルールで水槽を削除する時に使う） */
+async function deleteRoomMessages(hash){
+  if(!fbDb) return;
+  const qs = await fbDb.collection(MSG_COLLECTION).where("to","==",hash).get();
+  if(qs.empty) return;
+  const batch = fbDb.batch();
+  qs.forEach(doc=>{ batch.delete(doc.ref); });
+  await batch.commit();
+}
+function renderLetters(){
+  const box = document.getElementById("letterList"); if(!box) return;
+  box.innerHTML = "";
+  if(!letters.length){
+    const d = document.createElement("div"); d.className = "setNote"; d.textContent = "まだ お手紙は 届いていません。";
+    box.appendChild(d); return;
+  }
+  for(const m of letters){
+    const d = document.createElement("div");
+    d.className = "letterItem" + (m.read ? "" : " unreadItem");
+    if(m.photo){
+      const im = document.createElement("img"); im.className = "lPhoto"; im.src = m.photo;
+      im.alt = m.fromPet ? m.fromPet + "の写真" : "送ってくれた子の写真";
+      d.appendChild(im);
+    }
+    const b = document.createElement("div"); b.className = "lBody";
+    const f = document.createElement("div"); f.className = "lFrom";
+    f.textContent = m.from + (m.fromPet ? "（" + m.fromPet + "の おうちから）" : "");
+    if(!m.read){ const s = document.createElement("span"); s.className = "lNew"; s.textContent = "NEW"; f.appendChild(s); }
+    const t = document.createElement("div"); t.className = "lText"; t.textContent = m.body;
+    const dt = document.createElement("div"); dt.className = "lDate"; dt.textContent = m.at ? new Date(m.at).toLocaleString("ja-JP") : "";
+    b.appendChild(f); b.appendChild(t); b.appendChild(dt);
+    d.appendChild(b);
+    box.appendChild(d);
+  }
+}
+function openLetters(){
+  ensureAudio();
+  screen = "letters"; showScreen();
+  renderLetters();
+  refreshRecipientOptions();
+  document.getElementById("msgErr").textContent = "";
+  // 開いたら未読を既読にする（履歴としては残る。消えるのは1ヶ月ルールで水槽ごと消える時だけ）
+  const unread = letters.filter(m=>!m.read);
+  if(unread.length){
+    unread.forEach(m=>{ m.read = true; });
+    if(fbDb){
+      try{
+        const batch = fbDb.batch();
+        unread.forEach(m=>{ batch.update(fbDb.collection(MSG_COLLECTION).doc(m.id), { read: true }); });
+        batch.commit().catch(()=>{});
+      }catch(e){}
+    }
+    renderLetters(); updateLetterBtn();
+  }
+}
+/* ---------- お手紙を送る（宛先は過去に送った合言葉のドロップダウン＋直接入力） ---------- */
+const MSG_RECIPIENTS_KEY = "upapet_msg_recipients"; // 送った宛先の記録（この端末だけに保存）
+function loadRecipients(){ try{ const v = JSON.parse(localStorage.getItem(MSG_RECIPIENTS_KEY) || "[]"); return Array.isArray(v) ? v : []; }catch(e){ return []; } }
+function rememberRecipient(pass, hash){
+  if(!pass || !hash) return;
+  const list = loadRecipients().filter(r=>r.hash !== hash);
+  list.unshift({ pass: pass, hash: hash });
+  try{ localStorage.setItem(MSG_RECIPIENTS_KEY, JSON.stringify(list.slice(0, 20))); }catch(e){}
+  refreshRecipientOptions();
+}
+function refreshRecipientOptions(){
+  const sel = document.getElementById("msgToSel"); if(!sel) return;
+  const cur = sel.value;
+  sel.innerHTML = "";
+  const o0 = document.createElement("option"); o0.value = ""; o0.textContent = "（新しい合言葉を入力）"; sel.appendChild(o0);
+  for(const r of loadRecipients()){ const o = document.createElement("option"); o.value = r.hash; o.textContent = r.pass; sel.appendChild(o); }
+  if(cur) sel.value = cur;
+  syncMsgToInput();
+}
+function syncMsgToInput(){
+  const sel = document.getElementById("msgToSel"), inp = document.getElementById("msgToInput");
+  if(sel && inp) inp.style.display = sel.value ? "none" : ""; // 過去の宛先を選んだ時は入力欄を隠す
+}
+/* 送信時のキャラ写真: いま水槽に表示されているキャラの姿を小さい画像にする */
+function captureCharPhoto(){
+  try{
+    const img = document.getElementById("char");
+    if(!img || !img.naturalWidth) return null;
+    const cv = document.createElement("canvas"); cv.width = 120; cv.height = 120;
+    const cx = cv.getContext("2d");
+    cx.fillStyle = "#74c9de"; cx.fillRect(0,0,120,120); // 水槽の水色を背景に
+    cx.imageSmoothingEnabled = false; // ドット絵のまま写す
+    const sc = Math.min(120/img.naturalWidth, 120/img.naturalHeight);
+    const w = Math.round(img.naturalWidth*sc), h = Math.round(img.naturalHeight*sc);
+    cx.drawImage(img, Math.round((120-w)/2), Math.round((120-h)/2), w, h);
+    return cv.toDataURL("image/jpeg", 0.72);
+  }catch(e){ return null; }
+}
+let msgSending = false;
+async function sendLetter(){
+  const err = document.getElementById("msgErr"), msg = document.getElementById("msgSendMsg");
+  err.textContent = ""; msg.textContent = "";
+  if(msgSending) return;
+  if(!fbDb){ err.textContent = "共有に つながっていないので 送れません"; return; }
+  const body = document.getElementById("msgBody").value.trim();
+  if(!body){ err.textContent = "メッセージを 入れてね"; return; }
+  const sel = document.getElementById("msgToSel");
+  let toHash = sel.value || "", passText = "";
+  if(toHash){ passText = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].textContent : ""; }
+  else {
+    passText = document.getElementById("msgToInput").value;
+    if(!passText){ err.textContent = "相手の合言葉を 入れてね"; return; }
+    if(passLen(passText) < 4){ err.textContent = "合言葉は 4文字以上に してね"; return; }
+    toHash = await hashPass(passText);
+  }
+  if(sharePassHash && toHash === sharePassHash){ err.textContent = "それは 自分の部屋の 合言葉だよ（別の部屋の合言葉を 入れてね）"; return; }
+  msgSending = true;
+  try{
+    await fbDb.collection(MSG_COLLECTION).add({
+      to: toHash, from: userName || "だれか", fromPet: S ? S.name : "",
+      body: body, photo: captureCharPhoto(), at: Date.now(), read: false
+    });
+    rememberRecipient(passText, toHash);
+    document.getElementById("msgBody").value = "";
+    if(!sel.value) document.getElementById("msgToInput").value = "";
+    msg.textContent = "送ったよ！ 相手の水槽に 届きます";
+    log("✉️ お手紙を送った");
+  }catch(e){
+    err.textContent = "送れませんでした。接続を 確認して もう一度 試してね";
+  }
+  msgSending = false;
+}
+document.getElementById("btnLetter").addEventListener("click", ()=>{ if(screen==="main") openLetters(); });
+document.getElementById("btnLetterBack").addEventListener("click", ()=>{ ensureAudio(); closeToMain(); });
+document.getElementById("btnMsgSend").addEventListener("click", ()=>{ sendLetter(); });
+document.getElementById("msgToSel").addEventListener("change", syncMsgToInput);
+try{ refreshRecipientOptions(); }catch(e){}
 function shareDocRefFor(hash){ return fbDb.collection(SHARE_COLLECTION).doc(hash); }
 function resetToFreshPet(){
   // 別の合言葉の子が混ざらないよう、状態をまっさらな卵の状態に戻す
@@ -3349,6 +3629,23 @@ async function openPetForHash(hash){
   shareDocRef = shareDocRefFor(hash);
   const snap = await getWithTimeout(shareDocRef);
   if(snap.exists){
+    const d0 = snap.data() || {};
+    const lastAcc = typeof d0.lastAccessAt === "number" ? d0.lastAccessAt : 0;
+    if(lastAcc && Date.now() - lastAcc >= ROOM_STALE_MS){
+      // 1ヶ月（30日）開かれていない水槽は、合言葉ごと削除して新規扱いにする
+      // （ドキュメント本体と、その合言葉宛てのお手紙を消してから、新しい卵として作り直す）
+      try{ await shareDocRef.delete(); }catch(e){}
+      try{ await deleteRoomMessages(hash); }catch(e){}
+      log("🗑 1ヶ月 開かれていなかったので、その合言葉の水槽を 削除して 新しくはじめた");
+      resetToFreshPet();
+      const now = Date.now(); sharedUpdatedAt = now;
+      const fresh = { passHash: hash, data: payloadString(), updatedAt: now, lastAccessAt: now };
+      await shareDocRef.set(fresh);
+      try{ localStorage.setItem(PASS_FLAG_KEY, hash); }catch(e){}
+      acceptShared(fresh);
+      return;
+    }
+    try{ await shareDocRef.update({ lastAccessAt: Date.now() }); }catch(e){} // 開くたびに最終アクセス日時を更新する
     try{ localStorage.setItem(PASS_FLAG_KEY, hash); }catch(e){}
     acceptShared(snap.data());
     return;
@@ -3361,7 +3658,7 @@ async function openPetForHash(hash){
   }
   resetToFreshPet(); // 初めて使う合言葉: 新しい子（卵の状態）から
   const now = Date.now(); sharedUpdatedAt = now;
-  const fresh = { passHash: hash, data: payloadString(), updatedAt: now };
+  const fresh = { passHash: hash, data: payloadString(), updatedAt: now, lastAccessAt: now };
   await shareDocRef.set(fresh);
   try{ localStorage.setItem(PASS_FLAG_KEY, hash); }catch(e){}
   acceptShared(fresh);
@@ -3376,6 +3673,7 @@ function acceptShared(data){
   shareMode = "shared";
   setShareState("共有中（家族と おなじ子）");
   subscribeShare();
+  subscribeMessages(); // この部屋宛てのお手紙の購読も始める
   finishBoot();
 }
 async function initShare(){
@@ -3556,11 +3854,26 @@ document.getElementById("setSpeedSel").addEventListener("change", (e)=>{
 });
 document.getElementById("btnSetReset").addEventListener("click", ()=>{
   document.getElementById("setResetConfirm").classList.remove("hidden");
+  // 飼い主の名前が記録されている子は、名前の入力欄を出す（名前を知っている人だけが消せる）
+  const needOwner = !!(S && S.ownerName);
+  document.getElementById("resetOwnerBox").classList.toggle("hidden", !needOwner);
+  document.getElementById("resetOwnerInput").value = "";
+  document.getElementById("resetOwnerErr").textContent = "";
 });
 document.getElementById("btnSetResetNo").addEventListener("click", ()=>{
   document.getElementById("setResetConfirm").classList.add("hidden");
+  document.getElementById("resetOwnerInput").value = "";
+  document.getElementById("resetOwnerErr").textContent = "";
 });
 document.getElementById("btnSetResetYes").addEventListener("click", ()=>{
+  if(S && S.ownerName){ // この子を つくった人（卵を産んだ飼い主）の名前が正確に入らないと消せない
+    const v = document.getElementById("resetOwnerInput").value.trim().normalize("NFC");
+    if(!v || v !== String(S.ownerName).trim().normalize("NFC")){
+      document.getElementById("resetOwnerErr").textContent = "名前が ちがいます。この子を つくった人の名前を 正確に 入れてね";
+      return;
+    }
+  }
+  document.getElementById("setResetConfirm").classList.add("hidden");
   doReset(); // 全データを消去して卵の画面へ移る
 });
 /* ---------- 他の部屋に行く（別の合言葉の子へ移動） ----------
@@ -3585,6 +3898,7 @@ document.getElementById("btnGoRoom").addEventListener("click", async ()=>{
     try{ if(shareDirty) flushShareSave(); }catch(e){} // いまの子の最新状態を その合言葉の置き場へ送ってから離れる
     if(shareSaveTimer){ clearTimeout(shareSaveTimer); shareSaveTimer = null; }
     if(shareUnsub){ try{ shareUnsub(); }catch(e){} shareUnsub = null; }
+    unsubscribeMessages(); // お手紙の購読も いまの部屋の分は止める（新しい部屋で acceptShared が張り直す）
     shareMode = "booting"; sharePassHash = null; shareDocRef = null; pendingDocData = null; sharedUpdatedAt = 0; shareDirty = false;
     await openPetForHash(hash); // その合言葉の子を開く（端末の控えも その合言葉に切り替わる）。acceptShared→finishBoot で水槽／卵の画面へ移る
     document.getElementById("setRoomPass").value = "";
@@ -3608,6 +3922,8 @@ function finishBoot(){
     // 旧セーブ互換: 種族が無いデータ／廃止されたモフエラ・尾なしは さくらピンク として読み替える
     if(!S.species || S.species === "fluffy" || S.species === "stubby"){ S.species = "sakura"; S.speciesName = "さくらピンク"; }
     if(S.sizeMul===undefined){ S.sizeMul = 1.0; S.sizeName = "ふつう"; }
+    if(S.colorVar===undefined) S.colorVar = "normal"; // 旧セーブ互換: 色味の個体差（未記録は「ふつう」として今の見た目のまま）
+    if(S.ownerName===undefined) S.ownerName = ""; // 旧セーブ互換: 飼い主の名前（未記録は空＝リセット時の名前確認は無し）
     if(S.feedCount===undefined) S.feedCount = 0; if(S.growthAppliedFeedCount===undefined) S.growthAppliedFeedCount = 0; // 旧セーブ互換: 餌の累計回数と朝反映済み回数
     if(!Array.isArray(S.poops)) S.poops = []; if(!Array.isArray(S.poopDue)) S.poopDue = []; // 旧セーブ互換: うんち
     if(!Array.isArray(S.mossSpots) || typeof S.mossAcc!=="number") ensureMoss(); // 旧セーブ互換: 苔（初回だけ今の清潔度に合わせて初期化）
