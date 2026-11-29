@@ -881,7 +881,7 @@ CONFIG — 調整値はここに集約。表示は iPhone フルスクリーン�
 水槽ロジカル座標は 320×156 を画面いっぱいに引き伸ばして使う。
 ============================================================ */
 /* アプリのバージョン（画面右下に小さく表示する。上げる時はここだけ変える） */
-const APP_VERSION = "v2.3";
+const APP_VERSION = "v2.4";
 try{ document.getElementById("versionTag").textContent = APP_VERSION; }catch(e){}
 /* ---------- 起動時の自動アップデート確認 ----------
    ページを開いた時に、キャッシュを使わず自分のHTMLを取り直して
@@ -5130,6 +5130,7 @@ function showScreen(){
   applyModeUI();
   try{ syncPlaceBar(); }catch(e){} // 配置モードのバーはメイン画面＋配置モード中だけ出す
   try{ updateLetterBtn(); }catch(e){} // お手紙ボタンは水槽画面＋共有中の時だけ出す
+  try{ if(screen==="main") setTimeout(()=>{ try{ trySpeakReceipt(); }catch(e){} }, 500); }catch(e){} // メイン画面に戻ったら、たまっている既読通知があれば キャラに知らせてもらう
 }
 /* 声のON/OFF（設定画面のボタンから使う） */
 function toggleVoice(){
@@ -5476,6 +5477,12 @@ Firestore の upapet_messages コレクションを使う。1通 = 1ドキュメ
 メッセージは確認しても消さず履歴として残るが、お手紙画面で1通ずつ選んで
 消すこともできる（水槽ごと1ヶ月ルールで削除される時にも一緒に消える）。
 既読は部屋全体で共有される。
+既読通知: 受け取った側がお手紙画面を開いて既読にした時、読んだ人の名前
+（readBy＝その端末のユーザー名、readByPet＝その部屋の子の名前）と
+既読時刻（readAt）も一緒に記録する。送った側は fromHash＝自分の部屋 の
+手紙を購読し、既読になった手紙があれば キャラが「○○に送ったメッセージ、
+ちゃんと読んでくれたみたい！」と知らせる（1通につき1回だけ。
+知らせたら readNotified=true を書き込んで二重通知を防ぐ）。
 プレゼント: 送信時に餌（ケーキ・せんべい・ラーメン）を1つ添付でき（gift フィールド）、
 受信側は未受け取り（giftTaken でない）手紙の到着時に在庫 S.giftStock へ +1 する。
 受け取り済みは手紙ドキュメントの giftTaken とセッション内の giftGrantedIds で二重防止。
@@ -5501,7 +5508,7 @@ function subscribeMessages(){
     msgUnsub = fbDb.collection(MSG_COLLECTION).where("to","==",sharePassHash).onSnapshot(snap=>{
       try{
         const list = [];
-        snap.forEach(doc=>{ const d = doc.data() || {}; list.push({ id: doc.id, from: d.from || "だれか", fromPet: d.fromPet || "", fromHash: d.fromHash || null, body: d.body || "", photo: d.photo || null, at: d.at || 0, read: !!d.read, gift: d.gift || null, giftTaken: !!d.giftTaken }); });
+        snap.forEach(doc=>{ const d = doc.data() || {}; list.push({ id: doc.id, from: d.from || "だれか", fromPet: d.fromPet || "", fromHash: d.fromHash || null, body: d.body || "", photo: d.photo || null, at: d.at || 0, read: !!d.read, readBy: d.readBy || "", readByPet: d.readByPet || "", readAt: d.readAt || 0, readNotified: !!d.readNotified, gift: d.gift || null, giftTaken: !!d.giftTaken }); });
         list.sort((a,b)=>b.at - a.at); // 新しい順
         letters = list;
         // プレゼント付きの手紙は、届いた時点で在庫（S.giftStock）へ +1 する（1通につき1個だけ）
@@ -5558,6 +5565,84 @@ function unsubscribeMessages(){
   letters = []; msgSeenIds = new Set(); msgFirstSnap = true;
   updateLetterBtn();
 }
+/* ============================================================
+既読通知（送った側）: 自分の部屋から送った手紙（fromHash＝自分の部屋）が
+既読になったら、キャラが知らせてくれる。セリフの ○○ には 読んだ人の
+名前（readBy。無ければ readByPet＝相手の部屋の子の名前）が入る。
+名前がどちらも分からない手紙には、名前なしで成立する言い回しを使う。
+1通につき通知は1回だけ: 知らせたら その手紙に readNotified=true を
+書き込む（家族の別の端末でも二重に知らせない）。readAt が無い既読は
+この仕組みが入る前に読まれた手紙なので、通知の対象にしない。
+============================================================ */
+const READ_RECEIPT_LINES = [
+  n => n + "に送ったメッセージ、ちゃんと読んでくれたみたい！",
+  n => n + "が お手紙を 読んでくれたよ！ やったね！",
+  n => "ねえねえ、" + n + "に送った お手紙、読んでもらえたみたい！",
+  n => n + "、メッセージ 見てくれたって！ うれしいな！",
+  n => n + "に 届いた お手紙、ちゃんと 読んでくれたよ！"
+];
+const READ_RECEIPT_LINES_NONAME = [
+  "送ったメッセージ、ちゃんと読んでくれたみたい！",
+  "お手紙、読んでもらえたみたいだよ！",
+  "ねえねえ、送った お手紙 読んでもらえたよ！",
+  "メッセージ、ちゃんと 見てくれたみたい！ うれしいな！"
+];
+let sentUnsub = null, receiptPending = [], receiptSpokenIds = new Set(), receiptFirstSnap = true, receiptRetry = 0;
+function subscribeSentReceipts(){
+  if(sentUnsub || !fbDb || !sharePassHash) return;
+  receiptPending = []; receiptSpokenIds = new Set(); receiptFirstSnap = true; receiptRetry = 0;
+  try{
+    sentUnsub = fbDb.collection(MSG_COLLECTION).where("fromHash","==",sharePassHash).onSnapshot(snap=>{
+      try{
+        const fresh = [];
+        snap.forEach(doc=>{
+          const d = doc.data() || {};
+          if(d.read && d.readAt && !d.readNotified && !receiptSpokenIds.has(doc.id) && !receiptPending.some(p=>p.id===doc.id)){
+            fresh.push({ id: doc.id, readBy: d.readBy || "", readByPet: d.readByPet || "", readAt: d.readAt || 0 });
+          }
+        });
+        if(fresh.length){
+          for(const f of fresh) receiptPending.push(f);
+          receiptPending.sort((a,b)=>b.readAt - a.readAt); // いちばん最近 読まれた手紙から知らせる
+          // 起動直後は、届いた手紙の伝言（2.6秒後）と重ならないよう 少し遅らせる
+          setTimeout(()=>{ try{ trySpeakReceipt(); }catch(e){} }, receiptFirstSnap ? 5600 : 700);
+        }
+        receiptFirstSnap = false;
+      }catch(e){}
+    }, ()=>{});
+  }catch(e){}
+}
+function unsubscribeSentReceipts(){
+  if(sentUnsub){ try{ sentUnsub(); }catch(e){} sentUnsub = null; }
+  receiptPending = []; receiptSpokenIds = new Set(); receiptFirstSnap = true; receiptRetry = 0;
+}
+/* たまっている既読通知を キャラに言ってもらう。メイン画面で 子が起きている
+   時だけ言い、それ以外の時は少し待ってから また試す（言えなかった通知は
+   消えない）。言えたら まとめて readNotified を書き込み、セリフは
+   いちばん最近 読まれた手紙の分を 1つだけ言う（届いた手紙の伝言と同じ流儀） */
+function trySpeakReceipt(){
+  if(!receiptPending.length){ receiptRetry = 0; return; }
+  if(!(typeof screen!=="undefined" && screen==="main" && typeof S!=="undefined" && S && !S.sleeping)){
+    if(receiptRetry < 40){ receiptRetry++; setTimeout(()=>{ try{ trySpeakReceipt(); }catch(e){} }, 15000); }
+    return;
+  }
+  receiptRetry = 0;
+  const m = receiptPending[0];
+  const ids = receiptPending.map(p=>p.id);
+  receiptPending = [];
+  ids.forEach(id=>receiptSpokenIds.add(id));
+  if(fbDb){
+    try{
+      const batch = fbDb.batch();
+      ids.forEach(id=>{ batch.update(fbDb.collection(MSG_COLLECTION).doc(id), { readNotified: true }); });
+      batch.commit().catch(()=>{});
+    }catch(e){}
+  }
+  const name = m.readBy || m.readByPet || "";
+  const lines = name ? READ_RECEIPT_LINES.map(f=>f(name)) : READ_RECEIPT_LINES_NONAME.slice();
+  say(lines[Math.floor(Math.random()*lines.length)]);
+  log("✉️ 既読のお知らせ: " + (name || "あいて") + "が お手紙を 読んでくれた");
+}
 /* その合言葉宛てのお手紙を全部消す（1ヶ月ルールで水槽を削除する時に使う） */
 async function deleteRoomMessages(hash){
   if(!fbDb) return;
@@ -5590,7 +5675,7 @@ function renderLetters(){
     const t = document.createElement("div"); t.className = "lText"; t.textContent = m.body;
     const dt = document.createElement("div"); dt.className = "lDate"; dt.textContent = m.at ? new Date(m.at).toLocaleString("ja-JP") : "";
     b.appendChild(f); b.appendChild(t);
-    if(m.gift){ const g = document.createElement("div"); g.className = "lGift"; g.textContent = "🎁 プレゼント：" + m.gift + "（餌の在庫に 入ったよ）"; b.appendChild(g); }
+    if(m.gift){ const g = document.createElement("div"); g.className = "lGift"; g.textContent = "🎁 プレゼント：" + m.gift; b.appendChild(g); }
     b.appendChild(dt);
     if(isSel){
       // 選択中の手紙だけ、下に「消す」ボタンを出す（1回目は確認に変わる）
@@ -5647,13 +5732,19 @@ function openLetters(){
   renderLetters();
   document.getElementById("msgErr").textContent = "";
   // 開いたら未読を既読にする（履歴としては残る。消す時は手紙を選んで「消す」ボタンから）
+  // 既読にあわせて「読んだ人」も記録する: readBy＝この端末のユーザー名、
+  // readByPet＝この部屋の子の名前、readAt＝既読にした時刻。
+  // 送った側は この記録を見て、キャラが既読を教えてくれる
   const unread = letters.filter(m=>!m.read);
   if(unread.length){
-    unread.forEach(m=>{ m.read = true; });
+    const readerName = (typeof userName!=="undefined" && userName) ? userName : "";
+    const readerPet = S ? (S.name || "") : "";
+    const readAtNow = Date.now();
+    unread.forEach(m=>{ m.read = true; m.readBy = readerName; m.readByPet = readerPet; m.readAt = readAtNow; });
     if(fbDb){
       try{
         const batch = fbDb.batch();
-        unread.forEach(m=>{ batch.update(fbDb.collection(MSG_COLLECTION).doc(m.id), { read: true }); });
+        unread.forEach(m=>{ batch.update(fbDb.collection(MSG_COLLECTION).doc(m.id), { read: true, readBy: readerName, readByPet: readerPet, readAt: readAtNow }); });
         batch.commit().catch(()=>{});
       }catch(e){}
     }
@@ -5950,6 +6041,7 @@ function acceptShared(data){
   setShareState("共有中（家族と おなじ子）");
   subscribeShare();
   subscribeMessages(); // この部屋宛てのお手紙の購読も始める
+  subscribeSentReceipts(); // 送った手紙の既読通知の購読も始める
   finishBoot();
 }
 async function initShare(){
@@ -6224,6 +6316,7 @@ document.getElementById("btnGoRoom").addEventListener("click", async ()=>{
     if(shareSaveTimer){ clearTimeout(shareSaveTimer); shareSaveTimer = null; }
     if(shareUnsub){ try{ shareUnsub(); }catch(e){} shareUnsub = null; }
     unsubscribeMessages(); // お手紙の購読も いまの部屋の分は止める（新しい部屋で acceptShared が張り直す）
+    unsubscribeSentReceipts(); // 既読通知の購読も いまの部屋の分は止める
     shareMode = "booting"; sharePassHash = null; shareDocRef = null; pendingDocData = null; sharedUpdatedAt = 0; shareDirty = false;
     pendingRoomPass = p; // 開けたら acceptShared が この端末に覚える（表示も新しい部屋の合言葉に切り替わる）
     await openPetForHash(hash); // その合言葉の子を開く（端末の控えも その合言葉に切り替わる）。acceptShared→finishBoot で水槽／卵の画面へ移る
