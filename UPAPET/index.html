@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:,">
-<title>UPER LIFE（うーぱーらいふ）</title>
+<title>UPAPET</title>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <style>
@@ -134,6 +134,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
 .foodChips button img{width:10.5cqw;height:10.5cqw;max-width:46px;max-height:46px;object-fit:contain;image-rendering:pixelated;pointer-events:none}
 .foodChips button#btnFoodCancel{flex-direction:row;align-self:center;border-radius:99px}
 .foodChips button.foodsel{background:#ffe1a8;border-color:#e8930c;color:#7a4a12}
+.foodChips button .giftCnt{font-size:3.4cqw;font-weight:800;color:#b3541e;line-height:1.1}
+.foodChips button .giftCnt:empty{display:none}
 /* 餌やりクールダウン表示（食べた後10秒、次の餌を投げられない間だけ、水槽内の上の方＝セリフ帯とモードヒントの下に出す） */
 .feedCooldown{position:absolute;left:50%;top:calc(var(--sat) + max(40px,10.5cqw) + max(36px,10cqw) + 20px);transform:translateX(-50%);z-index:10;background:rgba(30,24,20,.85);color:#ffe9c9;font-size:4.4cqw;font-weight:700;line-height:1.4;text-align:center;padding:1.8cqw 3.6cqw;border-radius:99px;pointer-events:none;white-space:nowrap}
 /* カップ当てゲーム（あそぶモードの遊びの1種）: コップ3つと、その下の餌 */
@@ -185,6 +187,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
 .screen .row{display:flex;gap:2cqw;margin-top:auto}
 .screen .row button{flex:1;font-family:inherit;font-size:5.1cqw;font-weight:700;border:1.5px solid var(--line);background:var(--btn);color:var(--ink);border-radius:8px;padding:2cqw;cursor:pointer}
 .screen .row button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+/* 縦に並ぶボタン行同士の間隔: .row の margin-top:auto は、内容が画面いっぱいの時に
+   0へ潰れてボタン同士がくっついて見える。連続する行には最低限の間隔を確保し、
+   どの画面でも縦並びボタンの間隔がそろうようにする */
+.screen .row + .row{margin-top:2.4cqw}
 /* 合言葉ゲート画面の入力欄 */
 .screen input[type="password"],.screen input[type="text"]{font-family:inherit;font-size:5.2cqw;padding:2.2cqw;border:1.5px solid var(--line);border-radius:8px;background:var(--btn);color:var(--ink);width:100%;margin-top:2cqw}
 .gateErr{color:#c0392b;font-size:4.7cqw;font-weight:700;min-height:5.5cqw;margin-top:1.5cqw;line-height:1.45}
@@ -249,7 +255,12 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
 .letterDelRow{display:flex;gap:2cqw;margin-top:2cqw}
 .letterDelRow button{flex:1;font-family:inherit;font-size:4.4cqw;font-weight:800;border-radius:99px;padding:1.6cqw;cursor:pointer;border:1.5px solid var(--line);background:var(--btn);color:var(--ink)}
 .letterDelRow button.lDel{background:#e0483e;border-color:#e0483e;color:#fff}
+.letterDelRow button.lReply{background:var(--accent);border-color:var(--accent);color:#fff}
+.letterItem .lReplyNote{font-size:3.6cqw;color:#5f4656;line-height:1.55;margin-top:1.4cqw}
 .letterDelRow button:active{transform:scale(.97)}
+/* 返信モードのバナー（宛先が差出人の水槽に固定されていることを示す） */
+#replyBanner{margin-top:2cqw;padding:2.4cqw 3cqw;border:1.5px solid var(--accent);border-radius:10px;background:var(--btn);color:var(--ink)}
+#replyBanner .rbText{font-size:4.9cqw;font-weight:800;line-height:1.5}
 .letterItem.unreadItem{border-color:var(--accent);background:#fff5f8}
 .letterItem .lPhoto{width:22cqw;height:22cqw;max-width:96px;max-height:96px;object-fit:cover;border-radius:10px;flex:0 0 auto;background:#74c9de}
 .letterItem .lBody{flex:1 1 auto;min-width:0}
@@ -257,6 +268,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
 .letterItem .lNew{display:inline-block;background:#e0483e;color:#fff;font-size:3.2cqw;font-weight:800;border-radius:99px;padding:.2cqw 2cqw;margin-left:1.6cqw;vertical-align:middle}
 .letterItem .lText{font-size:4.2cqw;line-height:1.5;color:#2e2129;word-break:break-word;white-space:pre-wrap;margin-top:.8cqw}
 .letterItem .lDate{font-size:3.4cqw;color:#5f4656;margin-top:.8cqw}
+.letterItem .lGift{font-size:4.2cqw;font-weight:800;color:#c2437e;margin-top:.8cqw}
 /* カメラ動き検知の作業用要素（画面には出さない。設定画面のカメラON/OFFで使う） */
 .camHidden{position:absolute;left:-9999px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}
 .camHidden video{width:1px;height:1px}
@@ -281,7 +293,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
     <div id="zzz">Z z</div>
     <div id="sizeTag"></div>
     <div id="blRow"><div id="daysTag"></div></div>
-    <button id="btnLetter" class="hidden" aria-label="お手紙を 見る・送る"><img src="assets/letter-icon.png" alt=""><span class="lBadge hidden" id="letterBadge"></span></button>
+    <button id="btnLetter" class="hidden" aria-label="お手紙を 見る・送る"><img data-asset="assets/letter-icon.png" alt=""><span class="lBadge hidden" id="letterBadge"></span></button>
     <div class="modeHint hidden" id="modeHint"></div>
     <img id="foodProj" data-asset="assets/food-akamushi.png" alt="" draggable="false">
   </div>
@@ -290,7 +302,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
     <button id="btnFeed">ごはん</button><button id="btnClean">そうじ</button><button id="btnPlay">あそぶ</button><button id="btnSettingsGear" class="gearBtn" aria-label="せっていを ひらく"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
   </div>
   <div class="foodChips hidden" id="foodBand">
-    <button data-food="あかむし"><img data-asset="assets/food-akamushi.png" alt="" draggable="false">あかむし</button><button data-food="えび"><img data-asset="assets/food-ebi.png" alt="" draggable="false">えび</button><button data-food="ペレット"><img data-asset="assets/food-pellet.png" alt="" draggable="false">ペレット</button><button id="btnFoodCancel">やめる</button>
+    <button data-food="あかむし"><img data-asset="assets/food-akamushi.png" alt="" draggable="false">あかむし</button><button data-food="えび"><img data-asset="assets/food-ebi.png" alt="" draggable="false">えび</button><button data-food="ペレット"><img data-asset="assets/food-pellet.png" alt="" draggable="false">ペレット</button><button data-food="ケーキ" data-gift="1"><img data-asset="assets/food-cake.png" alt="" draggable="false">ケーキ<span class="giftCnt"></span></button><button data-food="せんべい" data-gift="1"><img data-asset="assets/food-senbei.png" alt="" draggable="false">せんべい<span class="giftCnt"></span></button><button data-food="ラーメン" data-gift="1"><img data-asset="assets/food-ramen.png" alt="" draggable="false">ラーメン<span class="giftCnt"></span></button><button id="btnFoodCancel">やめる</button>
   </div>
   <div class="heldFood hidden" id="heldFood">
     <img id="heldFoodImg" data-asset="assets/food-akamushi.png" alt="" draggable="false">
@@ -306,11 +318,11 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
   </div>
   <div id="playSelect" class="hidden">
     <div class="psTitle">なにで あそぶ？</div>
-    <button data-game="chase">追いかけっこ<small>逃げまわる子を タップして つかまえるゲームです。逃げ足が 速くて フェイントも かけるので、7回 つかまえるのは たいへんです。</small></button>
-    <button data-game="hide">かくれんぼ<small>水槽の どこかに 少しだけ 体を出して 隠れているので、タップして 見つけてあげてください。隠れる場所は そのつど かわります。</small></button>
-    <button data-game="cups">カップ当て<small>餌が 入った カップを 目で 追いかけるゲームです。カップは 4つあって シャッフルも 速いので、フェイントに まどわされずに 4ラウンド 当ててください。</small></button>
-    <button data-game="bubbles">泡キャッチ<small>下から 昇ってくる 泡を タップで 割って 点数を 集めるゲームです。30点 集めれば 成功ですが、トゲ泡を 割ってしまうと 失敗です。トゲ泡以外の 泡を 10個 逃がしても 失敗です。金色の 泡は 3点です。</small></button>
-    <button data-game="mimic">まねっこ<small>子が 泳いだ 方向の 順番を 覚えて、同じ 順番に ボタンを タップする 記憶ゲームです。3ラウンド 続けられれば 成功です。</small></button>
+    <button data-game="chase">追いかけっこ<small>逃げる子を タップで 捕まえる。7回 捕まえれば 成功。</small></button>
+    <button data-game="hide">かくれんぼ<small>少しだけ 体を 出して 隠れている子を、タップで 5回 見つける。</small></button>
+    <button data-game="cups">カップ当て<small>餌の 入った カップを 当てる。4ラウンド 当てれば 成功。</small></button>
+    <button data-game="bubbles">泡キャッチ<small>泡を 割って 30点 集める。金色は 3点。トゲ泡を 割るか、泡を 10個 逃がすと 失敗。</small></button>
+    <button data-game="mimic">まねっこ<small>泳いだ 方向の 順番を 覚えて、同じ 順に タップ。3ラウンド 続けば 成功。</small></button>
     <button class="psCancel" id="btnPlayCancel">やめる</button>
   </div>
 
@@ -337,14 +349,14 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
       <div class="line">共有の 水槽に つないでいます…</div>
     </div>
     <div id="gateSetup" class="hidden">
-      <div class="line">家族みんなで 同じ子を 育てるための「合言葉」を 決めてね。ほかの家族は、この合言葉を 入れると 同じ子に 会えます。合言葉ごとに 育てる子は 別々です。まだ誰も 使っていない合言葉では、新しい子（卵の状態）から 始まります。設定画面の「他の部屋に行く」から、別の部屋の子に 切り替えられます。合言葉は 日本語（ひらがな・カタカナ・漢字）でも 英数字でも 使えます。</div>
+      <div class="line">家族で 同じ子を 育てるための「合言葉」を 決めてね。合言葉ごとに 子は 別々で、使われていない合言葉では 新しい子から 始まります。</div>
       <input id="passNew1" type="text" placeholder="合言葉（4文字以上・日本語もOK）" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="ja">
       <input id="passNew2" type="text" placeholder="合言葉を もう一度" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="ja">
       <div class="gateErr" id="setupErr"></div>
       <div class="row"><button id="btnPassSetup" class="primary">合言葉を決めて 共有をはじめる</button></div>
     </div>
     <div id="gateEnter" class="hidden">
-      <div class="line">合言葉を 入れると、その合言葉で 育てている子に 会えるよ。合言葉ごとに 子は 別々です。まだ誰も 使っていない合言葉（4文字以上）を 入れると、新しい子（卵の状態）から 始まります。合言葉は 日本語（ひらがな・カタカナ・漢字）でも 英数字でも 使えます。</div>
+      <div class="line">合言葉を 入れると、その部屋の子に 会えます。使われていない合言葉（4文字以上）では 新しい子から 始まります。</div>
       <input id="passIn" type="text" placeholder="合言葉（日本語もOK）" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="ja">
       <div class="gateErr" id="enterErr"></div>
       <div class="row"><button id="btnPassEnter" class="primary">ひらく</button></div>
@@ -356,7 +368,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
   </section>
   <section class="screen hidden" id="nameScreen">
     <h2>👋 あなたの なまえ</h2>
-    <div class="line">このスマホを 使う あなたの 名前を 教えてね。ウーパールーパーが、その名前で 呼びかけるよ。名前は このスマホの中だけに 保存されて、家族の 共有データには 入りません。</div>
+    <div class="line">あなたの 名前を 教えてね。その名前で 呼びかけます。名前は このスマホの中だけに 保存されます。</div>
     <input id="userNameInput" type="text" placeholder="あなたの名前（10文字まで）" maxlength="10" autocomplete="off">
     <div class="gateErr" id="nameErr"></div>
     <div class="row"><button id="btnNameSkip">あとで</button><button id="btnNameSave" class="primary">この名前で はじめる</button></div>
@@ -365,7 +377,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
     <h2>⚙️ せってい</h2>
     <div class="setSec first">あなたの名前（この端末）</div>
     <input id="setUserName" type="text" placeholder="あなたの名前（10文字まで）" maxlength="10" autocomplete="off">
-    <div class="setRow"><span class="lab">ウーパールーパーが この名前で 呼びかけます。名前は この端末だけに 保存されます。</span><button id="btnSetUserName">変更</button></div>
+    <div class="setRow"><span class="lab">この名前で 呼びかけます（この端末だけに 保存）。</span><button id="btnSetUserName">変更</button></div>
     <div class="setSec">表示</div>
     <div class="setRow"><span class="lab">時計表示（5秒 さわらないと 出てくる 時計）</span><button id="btnSetClock">ON</button></div>
     <div class="setRow"><span class="lab">まわりの かざり（がめんの まわりの もよう）</span><select id="setDecoSel">
@@ -381,49 +393,59 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
     <div class="setNote setGone">カメラは 動き検知専用です。映像は 保存・録画しません。</div>
     <div class="setSec setGone">ゲームの速さ</div>
     <div class="setRow setGone"><span class="lab">速度</span><select id="setSpeedSel">
-      <option value="normal">ふつう（1時間／30秒）</option>
-      <option value="fast">早回し・テスト用（1時間／5秒）</option>
-      <option value="super">超早回し・テスト用（1時間／1秒）</option>
+      <option value="normal">実時間（現実と同じ・1時間＝1時間）</option>
     </select></div>
+    <div class="setNote">時間は現実と同じ速さで進みます（1倍速に固定）。</div>
     <div class="setSec">この部屋の合言葉</div>
     <div class="roomPassBox" id="setCurrentPass">—</div>
-    <div class="setNote" id="setCurrentPassNote">家族が この合言葉を 入れると、同じ子に 会えます。合言葉は 家族の共有データにも 覚えているので、どの端末からでも ここで 見られます。</div>
+    <div class="setNote" id="setCurrentPassNote">この部屋の合言葉を家族や友達に教えると、一緒にこの子を育てられます。</div>
+    <div id="passRevealBox" class="hidden">
+      <div class="setNote">下に 合言葉を 入れて「表示する」を 押すと、この部屋のものか 確認して 表示します。合えば この端末に 覚えます。</div>
+      <input id="setPassReveal" type="text" placeholder="いまの部屋の合言葉" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="ja">
+      <div class="gateErr" id="passRevealErr"></div>
+      <div class="row" style="margin-top:2cqw"><button id="btnPassReveal" class="primary">合言葉を 表示する</button></div>
+    </div>
     <div class="setSec">他の部屋に行く</div>
-    <div class="setNote">合言葉ごとに「部屋」が あり、部屋ごとに 別の子を 育てています。行きたい部屋の 合言葉を 入れると、その部屋の子に 会えます。いまの子は いまの合言葉の 部屋に そのまま 残るので、また その合言葉を 入れれば 戻ってこられます。まだ誰も 使っていない合言葉（4文字以上）を 入れると、その部屋では 新しい子（卵の状態）から 始まります。</div>
+    <div class="setNote">合言葉を 入れると、その部屋の子に 会えます。いまの子は この部屋に 残るので、また 戻ってこられます。</div>
     <input id="setRoomPass" type="text" placeholder="行きたい部屋の合言葉（日本語もOK）" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="ja">
     <div class="gateErr" id="roomErr"></div>
     <div class="row" style="margin-top:2cqw"><button id="btnGoRoom" class="primary">この部屋に行く</button></div>
     <div class="setSec">紹介リンク</div>
-    <div class="setNote">スマホの カメラで このQRコードを 読み取ると、UPER LIFEの ページが 開きます。下の リンクを コピーして 送ることも できます。</div>
+    <div class="setNote">QRコードを 読み取るか、下の リンクを 送ると UPAPETの ページが 開きます。</div>
     <div class="setRow"><span class="lab introUrl" id="introUrlText">https://jogo-jpn.github.io/my_freakin_tool/UPAPET/</span><button id="btnCopyIntro">コピー</button></div>
     <div class="setMsg" id="introCopyMsg"></div>
-    <div class="qrBox"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 41 41" role="img" aria-label="UPER LIFEのページを開くQRコード"><rect width="41" height="41" fill="#fff"/><path d="M4 4h7v1h-7zM13 4h1v1h-1zM16 4h2v1h-2zM21 4h1v1h-1zM23 4h1v1h-1zM26 4h2v1h-2zM30 4h7v1h-7zM4 5h1v1h-1zM10 5h1v1h-1zM15 5h1v1h-1zM17 5h3v1h-3zM22 5h1v1h-1zM25 5h4v1h-4zM30 5h1v1h-1zM36 5h1v1h-1zM4 6h1v1h-1zM6 6h3v1h-3zM10 6h1v1h-1zM13 6h3v1h-3zM17 6h1v1h-1zM20 6h1v1h-1zM22 6h1v1h-1zM26 6h2v1h-2zM30 6h1v1h-1zM32 6h3v1h-3zM36 6h1v1h-1zM4 7h1v1h-1zM6 7h3v1h-3zM10 7h1v1h-1zM13 7h2v1h-2zM16 7h3v1h-3zM20 7h3v1h-3zM24 7h3v1h-3zM28 7h1v1h-1zM30 7h1v1h-1zM32 7h3v1h-3zM36 7h1v1h-1zM4 8h1v1h-1zM6 8h3v1h-3zM10 8h1v1h-1zM14 8h1v1h-1zM16 8h1v1h-1zM18 8h1v1h-1zM22 8h4v1h-4zM30 8h1v1h-1zM32 8h3v1h-3zM36 8h1v1h-1zM4 9h1v1h-1zM10 9h1v1h-1zM12 9h5v1h-5zM19 9h2v1h-2zM22 9h2v1h-2zM28 9h1v1h-1zM30 9h1v1h-1zM36 9h1v1h-1zM4 10h7v1h-7zM12 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM22 10h1v1h-1zM24 10h1v1h-1zM26 10h1v1h-1zM28 10h1v1h-1zM30 10h7v1h-7zM13 11h1v1h-1zM15 11h2v1h-2zM18 11h5v1h-5zM25 11h4v1h-4zM4 12h1v1h-1zM7 12h1v1h-1zM9 12h2v1h-2zM12 12h1v1h-1zM15 12h4v1h-4zM25 12h1v1h-1zM27 12h3v1h-3zM31 12h1v1h-1zM4 13h2v1h-2zM7 13h2v1h-2zM13 13h1v1h-1zM17 13h1v1h-1zM20 13h2v1h-2zM24 13h3v1h-3zM29 13h3v1h-3zM35 13h2v1h-2zM4 14h3v1h-3zM8 14h1v1h-1zM10 14h2v1h-2zM14 14h2v1h-2zM17 14h2v1h-2zM20 14h1v1h-1zM22 14h3v1h-3zM30 14h3v1h-3zM34 14h1v1h-1zM36 14h1v1h-1zM4 15h2v1h-2zM8 15h2v1h-2zM11 15h1v1h-1zM14 15h1v1h-1zM17 15h1v1h-1zM19 15h2v1h-2zM22 15h2v1h-2zM25 15h6v1h-6zM32 15h2v1h-2zM36 15h1v1h-1zM4 16h1v1h-1zM6 16h2v1h-2zM9 16h3v1h-3zM14 16h1v1h-1zM18 16h3v1h-3zM22 16h1v1h-1zM24 16h1v1h-1zM27 16h1v1h-1zM29 16h3v1h-3zM33 16h1v1h-1zM35 16h2v1h-2zM4 17h1v1h-1zM6 17h3v1h-3zM12 17h1v1h-1zM14 17h6v1h-6zM21 17h2v1h-2zM24 17h2v1h-2zM27 17h2v1h-2zM30 17h1v1h-1zM32 17h2v1h-2zM35 17h2v1h-2zM5 18h1v1h-1zM8 18h4v1h-4zM14 18h1v1h-1zM16 18h5v1h-5zM22 18h2v1h-2zM26 18h2v1h-2zM29 18h3v1h-3zM34 18h2v1h-2zM5 19h1v1h-1zM7 19h1v1h-1zM9 19h1v1h-1zM12 19h1v1h-1zM14 19h2v1h-2zM17 19h1v1h-1zM20 19h2v1h-2zM24 19h2v1h-2zM28 19h1v1h-1zM30 19h1v1h-1zM32 19h1v1h-1zM35 19h1v1h-1zM4 20h1v1h-1zM6 20h1v1h-1zM8 20h3v1h-3zM12 20h6v1h-6zM19 20h1v1h-1zM21 20h2v1h-2zM25 20h4v1h-4zM30 20h1v1h-1zM32 20h1v1h-1zM35 20h1v1h-1zM4 21h1v1h-1zM6 21h1v1h-1zM9 21h1v1h-1zM12 21h6v1h-6zM20 21h2v1h-2zM25 21h1v1h-1zM27 21h3v1h-3zM31 21h1v1h-1zM33 21h1v1h-1zM35 21h1v1h-1zM4 22h5v1h-5zM10 22h1v1h-1zM12 22h3v1h-3zM17 22h1v1h-1zM21 22h1v1h-1zM26 22h1v1h-1zM29 22h1v1h-1zM34 22h3v1h-3zM7 23h3v1h-3zM13 23h5v1h-5zM25 23h2v1h-2zM28 23h4v1h-4zM36 23h1v1h-1zM6 24h1v1h-1zM8 24h3v1h-3zM13 24h1v1h-1zM15 24h3v1h-3zM19 24h1v1h-1zM21 24h1v1h-1zM23 24h1v1h-1zM27 24h3v1h-3zM31 24h2v1h-2zM7 25h1v1h-1zM9 25h1v1h-1zM11 25h3v1h-3zM15 25h1v1h-1zM18 25h2v1h-2zM23 25h1v1h-1zM29 25h2v1h-2zM33 25h4v1h-4zM4 26h4v1h-4zM10 26h1v1h-1zM13 26h5v1h-5zM20 26h2v1h-2zM23 26h1v1h-1zM25 26h2v1h-2zM28 26h2v1h-2zM32 26h2v1h-2zM36 26h1v1h-1zM5 27h1v1h-1zM9 27h1v1h-1zM11 27h2v1h-2zM14 27h1v1h-1zM18 27h2v1h-2zM25 27h1v1h-1zM28 27h2v1h-2zM32 27h2v1h-2zM35 27h1v1h-1zM4 28h1v1h-1zM6 28h5v1h-5zM12 28h1v1h-1zM15 28h2v1h-2zM18 28h1v1h-1zM20 28h2v1h-2zM23 28h10v1h-10zM36 28h1v1h-1zM12 29h1v1h-1zM15 29h2v1h-2zM18 29h1v1h-1zM20 29h2v1h-2zM23 29h6v1h-6zM32 29h2v1h-2zM35 29h2v1h-2zM4 30h7v1h-7zM13 30h1v1h-1zM16 30h2v1h-2zM21 30h2v1h-2zM24 30h1v1h-1zM28 30h1v1h-1zM30 30h1v1h-1zM32 30h4v1h-4zM4 31h1v1h-1zM10 31h1v1h-1zM12 31h1v1h-1zM14 31h1v1h-1zM20 31h3v1h-3zM24 31h3v1h-3zM28 31h1v1h-1zM32 31h1v1h-1zM35 31h2v1h-2zM4 32h1v1h-1zM6 32h3v1h-3zM10 32h1v1h-1zM16 32h4v1h-4zM22 32h3v1h-3zM26 32h1v1h-1zM28 32h6v1h-6zM36 32h1v1h-1zM4 33h1v1h-1zM6 33h3v1h-3zM10 33h1v1h-1zM12 33h1v1h-1zM15 33h3v1h-3zM19 33h4v1h-4zM24 33h1v1h-1zM26 33h3v1h-3zM30 33h1v1h-1zM32 33h1v1h-1zM34 33h1v1h-1zM4 34h1v1h-1zM6 34h3v1h-3zM10 34h1v1h-1zM13 34h1v1h-1zM16 34h1v1h-1zM19 34h2v1h-2zM22 34h1v1h-1zM24 34h2v1h-2zM27 34h1v1h-1zM32 34h3v1h-3zM36 34h1v1h-1zM4 35h1v1h-1zM10 35h1v1h-1zM13 35h2v1h-2zM16 35h2v1h-2zM21 35h2v1h-2zM24 35h7v1h-7zM4 36h7v1h-7zM12 36h2v1h-2zM16 36h1v1h-1zM18 36h3v1h-3zM25 36h1v1h-1zM28 36h3v1h-3zM32 36h2v1h-2zM35 36h1v1h-1z" fill="#3a2b33"/></svg></div>
+    <div class="qrBox"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 41 41" role="img" aria-label="UPAPETのページを開くQRコード"><rect width="41" height="41" fill="#fff"/><path d="M4 4h7v1h-7zM13 4h1v1h-1zM16 4h2v1h-2zM21 4h1v1h-1zM23 4h1v1h-1zM26 4h2v1h-2zM30 4h7v1h-7zM4 5h1v1h-1zM10 5h1v1h-1zM15 5h1v1h-1zM17 5h3v1h-3zM22 5h1v1h-1zM25 5h4v1h-4zM30 5h1v1h-1zM36 5h1v1h-1zM4 6h1v1h-1zM6 6h3v1h-3zM10 6h1v1h-1zM13 6h3v1h-3zM17 6h1v1h-1zM20 6h1v1h-1zM22 6h1v1h-1zM26 6h2v1h-2zM30 6h1v1h-1zM32 6h3v1h-3zM36 6h1v1h-1zM4 7h1v1h-1zM6 7h3v1h-3zM10 7h1v1h-1zM13 7h2v1h-2zM16 7h3v1h-3zM20 7h3v1h-3zM24 7h3v1h-3zM28 7h1v1h-1zM30 7h1v1h-1zM32 7h3v1h-3zM36 7h1v1h-1zM4 8h1v1h-1zM6 8h3v1h-3zM10 8h1v1h-1zM14 8h1v1h-1zM16 8h1v1h-1zM18 8h1v1h-1zM22 8h4v1h-4zM30 8h1v1h-1zM32 8h3v1h-3zM36 8h1v1h-1zM4 9h1v1h-1zM10 9h1v1h-1zM12 9h5v1h-5zM19 9h2v1h-2zM22 9h2v1h-2zM28 9h1v1h-1zM30 9h1v1h-1zM36 9h1v1h-1zM4 10h7v1h-7zM12 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM22 10h1v1h-1zM24 10h1v1h-1zM26 10h1v1h-1zM28 10h1v1h-1zM30 10h7v1h-7zM13 11h1v1h-1zM15 11h2v1h-2zM18 11h5v1h-5zM25 11h4v1h-4zM4 12h1v1h-1zM7 12h1v1h-1zM9 12h2v1h-2zM12 12h1v1h-1zM15 12h4v1h-4zM25 12h1v1h-1zM27 12h3v1h-3zM31 12h1v1h-1zM4 13h2v1h-2zM7 13h2v1h-2zM13 13h1v1h-1zM17 13h1v1h-1zM20 13h2v1h-2zM24 13h3v1h-3zM29 13h3v1h-3zM35 13h2v1h-2zM4 14h3v1h-3zM8 14h1v1h-1zM10 14h2v1h-2zM14 14h2v1h-2zM17 14h2v1h-2zM20 14h1v1h-1zM22 14h3v1h-3zM30 14h3v1h-3zM34 14h1v1h-1zM36 14h1v1h-1zM4 15h2v1h-2zM8 15h2v1h-2zM11 15h1v1h-1zM14 15h1v1h-1zM17 15h1v1h-1zM19 15h2v1h-2zM22 15h2v1h-2zM25 15h6v1h-6zM32 15h2v1h-2zM36 15h1v1h-1zM4 16h1v1h-1zM6 16h2v1h-2zM9 16h3v1h-3zM14 16h1v1h-1zM18 16h3v1h-3zM22 16h1v1h-1zM24 16h1v1h-1zM27 16h1v1h-1zM29 16h3v1h-3zM33 16h1v1h-1zM35 16h2v1h-2zM4 17h1v1h-1zM6 17h3v1h-3zM12 17h1v1h-1zM14 17h6v1h-6zM21 17h2v1h-2zM24 17h2v1h-2zM27 17h2v1h-2zM30 17h1v1h-1zM32 17h2v1h-2zM35 17h2v1h-2zM5 18h1v1h-1zM8 18h4v1h-4zM14 18h1v1h-1zM16 18h5v1h-5zM22 18h2v1h-2zM26 18h2v1h-2zM29 18h3v1h-3zM34 18h2v1h-2zM5 19h1v1h-1zM7 19h1v1h-1zM9 19h1v1h-1zM12 19h1v1h-1zM14 19h2v1h-2zM17 19h1v1h-1zM20 19h2v1h-2zM24 19h2v1h-2zM28 19h1v1h-1zM30 19h1v1h-1zM32 19h1v1h-1zM35 19h1v1h-1zM4 20h1v1h-1zM6 20h1v1h-1zM8 20h3v1h-3zM12 20h6v1h-6zM19 20h1v1h-1zM21 20h2v1h-2zM25 20h4v1h-4zM30 20h1v1h-1zM32 20h1v1h-1zM35 20h1v1h-1zM4 21h1v1h-1zM6 21h1v1h-1zM9 21h1v1h-1zM12 21h6v1h-6zM20 21h2v1h-2zM25 21h1v1h-1zM27 21h3v1h-3zM31 21h1v1h-1zM33 21h1v1h-1zM35 21h1v1h-1zM4 22h5v1h-5zM10 22h1v1h-1zM12 22h3v1h-3zM17 22h1v1h-1zM21 22h1v1h-1zM26 22h1v1h-1zM29 22h1v1h-1zM34 22h3v1h-3zM7 23h3v1h-3zM13 23h5v1h-5zM25 23h2v1h-2zM28 23h4v1h-4zM36 23h1v1h-1zM6 24h1v1h-1zM8 24h3v1h-3zM13 24h1v1h-1zM15 24h3v1h-3zM19 24h1v1h-1zM21 24h1v1h-1zM23 24h1v1h-1zM27 24h3v1h-3zM31 24h2v1h-2zM7 25h1v1h-1zM9 25h1v1h-1zM11 25h3v1h-3zM15 25h1v1h-1zM18 25h2v1h-2zM23 25h1v1h-1zM29 25h2v1h-2zM33 25h4v1h-4zM4 26h4v1h-4zM10 26h1v1h-1zM13 26h5v1h-5zM20 26h2v1h-2zM23 26h1v1h-1zM25 26h2v1h-2zM28 26h2v1h-2zM32 26h2v1h-2zM36 26h1v1h-1zM5 27h1v1h-1zM9 27h1v1h-1zM11 27h2v1h-2zM14 27h1v1h-1zM18 27h2v1h-2zM25 27h1v1h-1zM28 27h2v1h-2zM32 27h2v1h-2zM35 27h1v1h-1zM4 28h1v1h-1zM6 28h5v1h-5zM12 28h1v1h-1zM15 28h2v1h-2zM18 28h1v1h-1zM20 28h2v1h-2zM23 28h10v1h-10zM36 28h1v1h-1zM12 29h1v1h-1zM15 29h2v1h-2zM18 29h1v1h-1zM20 29h2v1h-2zM23 29h6v1h-6zM32 29h2v1h-2zM35 29h2v1h-2zM4 30h7v1h-7zM13 30h1v1h-1zM16 30h2v1h-2zM21 30h2v1h-2zM24 30h1v1h-1zM28 30h1v1h-1zM30 30h1v1h-1zM32 30h4v1h-4zM4 31h1v1h-1zM10 31h1v1h-1zM12 31h1v1h-1zM14 31h1v1h-1zM20 31h3v1h-3zM24 31h3v1h-3zM28 31h1v1h-1zM32 31h1v1h-1zM35 31h2v1h-2zM4 32h1v1h-1zM6 32h3v1h-3zM10 32h1v1h-1zM16 32h4v1h-4zM22 32h3v1h-3zM26 32h1v1h-1zM28 32h6v1h-6zM36 32h1v1h-1zM4 33h1v1h-1zM6 33h3v1h-3zM10 33h1v1h-1zM12 33h1v1h-1zM15 33h3v1h-3zM19 33h4v1h-4zM24 33h1v1h-1zM26 33h3v1h-3zM30 33h1v1h-1zM32 33h1v1h-1zM34 33h1v1h-1zM4 34h1v1h-1zM6 34h3v1h-3zM10 34h1v1h-1zM13 34h1v1h-1zM16 34h1v1h-1zM19 34h2v1h-2zM22 34h1v1h-1zM24 34h2v1h-2zM27 34h1v1h-1zM32 34h3v1h-3zM36 34h1v1h-1zM4 35h1v1h-1zM10 35h1v1h-1zM13 35h2v1h-2zM16 35h2v1h-2zM21 35h2v1h-2zM24 35h7v1h-7zM4 36h7v1h-7zM12 36h2v1h-2zM16 36h1v1h-1zM18 36h3v1h-3zM25 36h1v1h-1zM28 36h3v1h-3zM32 36h2v1h-2zM35 36h1v1h-1z" fill="#3a2b33"/></svg></div>
     <div class="setSec">リセット</div>
-    <div class="setRow"><span class="lab">現在の子・セーブデータを 全て消して、新しい卵から 始めます。</span><button id="btnSetReset">リセット</button></div>
+    <div class="setRow"><span class="lab">子と セーブを 全て消して、新しい卵から 始めます。</span><button id="btnSetReset">リセット</button></div>
     <div id="setResetConfirm" class="hidden">
       <div class="setMsg" style="color:#c0392b">本当に 全て消しますか？ 元には 戻せません。</div>
       <div id="resetOwnerBox" class="hidden">
-        <div class="setNote">この子を つくった人（卵を産んだ飼い主）の名前を 正確に 入れないと、消すことは できません。</div>
+        <div class="setNote">この子を つくった人の 名前を 正確に 入れてね。</div>
         <input id="resetOwnerInput" type="text" placeholder="この子を つくった人の名前" autocomplete="off" lang="ja">
         <div class="gateErr" id="resetOwnerErr"></div>
       </div>
       <div class="row"><button id="btnSetResetNo">やめる</button><button id="btnSetResetYes">消去して リセット</button></div>
     </div>
-    <div class="row"><button id="btnSettingsBack" class="primary">もどる</button></div>
+    <div class="row" style="margin-top:2.4cqw"><button id="btnSettingsBack" class="primary">もどる</button></div>
   </section>
   <section class="screen hidden" id="letterScreen">
     <h2>✉️ お手紙</h2>
     <div class="setSec first">届いた お手紙</div>
-    <div class="setNote">お手紙を タップして 選ぶと、その下に「消す」ボタンが 出ます。</div>
+    <div class="setNote">タップで 選ぶと「返信する」「消す」ボタンが 出ます。返信は 合言葉なしで 相手の水槽に 送れます。</div>
     <div id="letterList" style="margin-top:2cqw"></div>
     <div class="setSec">お手紙を 送る</div>
-    <div class="setNote">送りたい相手の部屋の「合言葉」を 選ぶか、新しい合言葉を 入れてね。送ると、いまの この子の写真も 一緒に 届きます。</div>
-    <div class="setRow"><span class="lab">送ったことがある 相手</span><select id="msgToSel"><option value="">（新しい合言葉を入力）</option></select></div>
+    <div class="setNote">相手の部屋の「合言葉」を 入れてね。いまの子の 写真も 一緒に 届きます。</div>
+    <div id="replyBanner" class="hidden">
+      <div class="rbText" id="replyBannerText"></div>
+      <div class="row" style="margin-top:1.5cqw"><button id="btnReplyCancel">返信を やめる（宛先を 入れ直す）</button></div>
+    </div>
     <input id="msgToInput" type="text" placeholder="相手の合言葉（4文字以上・日本語もOK）" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="ja">
     <input id="msgBody" type="text" placeholder="メッセージ（100文字まで）" maxlength="100" autocomplete="off" lang="ja" style="margin-top:2cqw">
+    <div class="setRow"><span class="lab">プレゼントに 餌を 添える</span><select id="msgGiftSel"><option value="">（なし）</option><option value="ケーキ">ケーキ</option><option value="せんべい">せんべい</option><option value="ラーメン">ラーメン</option></select></div>
+    <div class="setNote">添えた餌は 相手の水槽で 1回分の餌として 使えます。食べると おなかと きげんが 最大になります。</div>
     <div class="gateErr" id="msgErr"></div>
-    <div class="row" style="margin-top:2cqw"><button id="btnMsgSend" class="primary">この内容で 送る</button></div>
     <div class="setMsg" id="msgSendMsg"></div>
+    <div class="row" style="margin-top:2cqw"><button id="btnMsgSend" class="primary">この内容で 送る</button></div>
     <div class="row"><button id="btnLetterBack" class="primary">もどる</button></div>
   </section>
   <div id="failShade"></div>
@@ -476,7 +498,7 @@ CONFIG — 調整値はここに集約。表示は iPhone フルスクリーン�
 水槽ロジカル座標は 320×156 を画面いっぱいに引き伸ばして使う。
 ============================================================ */
 /* アプリのバージョン（画面右下に小さく表示する。上げる時はここだけ変える） */
-const APP_VERSION = "v1.6";
+const APP_VERSION = "v1.7";
 try{ document.getElementById("versionTag").textContent = APP_VERSION; }catch(e){}
 /* ---------- 起動時の自動アップデート確認 ----------
    ページを開いた時に、キャッシュを使わず自分のHTMLを取り直して
@@ -518,7 +540,9 @@ try{ document.getElementById("versionTag").textContent = APP_VERSION; }catch(e){
 const CONFIG = {
 LOGICAL_W: 320, LOGICAL_H: 240, TANK_H: 156,
 CHAR_W: { baby: 104, child: 128, adult: 148 }, // 水槽内表示幅(px)。おとなで画面幅の半分弱
-SPEED_MS: { normal: 30000, fast: 5000, super: 1000 },
+SPEED_MS: { normal: 3600000, fast: 3600000, super: 3600000 }, // 実時間1倍速に固定: ゲーム内1時間＝現実の1時間（3600000ms）。旧・加速（30秒/5秒/1秒）は廃止し、保存済みの速度設定があっても常に実時間で進む
+REALTIME_MS_PER_HOUR: 3600000,
+REALTIME_MS_PER_DAY: 86400000,
 DEFAULT_SPEED: "normal",
 DECAY: { belly: 25, water: 100/48, energyAwake: 7, energySleep: 25, moodCenter: 45, moodNeglectPerHour: 1.5, neglectAfterHours: 3 }, // belly は -25/実時間1時間（満腹100から現実の4時間で0）。water は -(100/48)/実時間1時間（清潔100から、掃除しないで現実の48時間経つと0＝最大まで汚れる）。どちらも実時間ルールで速度設定の影響を受けない
 STARVE: { moodPerHour: 3, riskAfterHours: 48, baseChancePerHour: 0.02, chanceGrowthPerHour: 0.008, maxChancePerHour: 0.30 }, // おなか0の継続ルール: 0の間は きげんが -moodPerHour/ゲーム内1時間ずつ悪化する。0になってから実時間 riskAfterHours（48時間）を過ぎたら、ゲーム内1時間ごとに星になる抽選を行い、当選確率は baseChancePerHour から超過1時間ごとに chanceGrowthPerHour ずつ上がっていく（上限 maxChancePerHour）。即死ではない
@@ -741,8 +765,8 @@ let lastTouchAt = 0; // 最後に画面へタッチ（操作）した実時間�
 let lastDecayAt = 0; // おなか・水の実時間減衰を最後に適用した実時間（Date.now()）。閉じている間の減衰も次回起動時に差分で反映する
 let screen = "egg"; // egg | main | dead
 let voiceOn = true;
-let gameSpeed = "normal"; // ゲームの速さ（設定画面の速度セレクタで変更する）
-let lastTick = Date.now(), hourAcc = 0;
+let gameSpeed = "normal"; // 実時間1倍速に固定（旧・速度セレクタ／保存済み設定があっても常に normal＝実時間として扱う。変更は受け付けない）
+let lastTick = Date.now(), hourAcc = 0; // hourAcc/lastTick は互換のため残すが、進行は実時間の時計境界（processRealHours）が正
 let sulkHours = 0, zeroHealthHours = 0, neglectHours = 0, wasSick = false;
 let pos = {x:160, y:82}, target = {x:160, y:82}, frontBoostUntil = 0;
 let faceDir = 1; // 泳ぐ向き（1=右向き／-1=左向き）。止まっている間は最後の向きを保つ
@@ -765,6 +789,51 @@ function pickWithName(normalPool, namePool, chance){
 function pick(pool){ return pickFresh(pool); }
 function period(){ if(!S) return "day"; const h=S.hour; if(h>=6&&h<10) return "morning"; if(h>=10&&h<17) return "day"; if(h>=17&&h<21) return "evening"; return "night"; }
 function log(msg){ try{ console.log(msg); }catch(e){} }
+/* ---------- 実時間（現実の時計）ユーティリティ ----------
+   ゲーム内時間は現実と完全一致（1倍速）:
+   ・S.hour は常に現実のローカル時刻の「時」（0〜23）
+   ・S.days は誕生した現実の暦日から数えた日数（誕生日が1日目、翌暦日が2日目）
+   ・朝6時の成長適用は、現実の朝6時を迎えた時に行う
+   ・1時間ごとの判定（げんき・きげん・たいちょう等）は現実の1時間境界ごとに1回だけ行う
+   S.bornAt（誕生した実時刻ms）と S.lastHourAt（最後に1時間判定を行った
+   実時刻の「時」の開始ms）を S の中に保存し、端末内／共有セーブの両方で
+   同じ時計を共有する。ページを閉じている間に過ぎた時間も、次回開いた時に
+   lastHourAt との差分でまとめて反映する */
+function hourStartOf(ts){ const d=new Date(ts); d.setMinutes(0,0,0); return d.getTime(); }
+function dayStartOf(ts){ const d=new Date(ts); d.setHours(0,0,0,0); return d.getTime(); }
+function realDaysFromBorn(bornAt, now){ if(!bornAt) return 1; const diff=Math.floor((dayStartOf(now)-dayStartOf(bornAt))/86400000); return 1+Math.max(0, diff); }
+function syncHourAndDays(now){
+  if(!S) return;
+  now = now || Date.now();
+  S.hour = new Date(now).getHours();
+  if(S.bornAt) S.days = realDaysFromBorn(S.bornAt, now);
+}
+/* 旧セーブ（bornAt が無い）の移行: 誕生日の記録 bornNote（"2026/11/29" 形式の
+   現実の日付）が残っていれば、それを誕生日として bornAt を復元し、日数を
+   現実の暦日に直す（加速で膨らんだ日数はここで是正される）。bornNote が
+   無い／読めない場合は移行した今を誕生時刻として日数を1日目から数え直す。
+   lastHourAt は移行時点の「時」から始め、過去分を一括で判定しない（急に
+   星になる等の事故を防ぐ。おなか・水の実時間減衰は従来どおり差分で反映） */
+function ensureRealTimeFields(){
+  if(!S) return false;
+  let migrated=false; // true は「bornAt／lastHourAt を新規に作った移行直後」の時だけ（呼び出し元は移行直後に過去分の一括判定をしないために使う）。時刻・日数の同期そのものは移行ではない
+  const now=Date.now();
+  if(!S.bornAt || !isFinite(S.bornAt)){
+    let bornAt=0;
+    if(S.bornNote){
+      const t=Date.parse(String(S.bornNote).replace(/\//g,"-"));
+      if(isFinite(t)) bornAt=dayStartOf(t);
+    }
+    S.bornAt = bornAt || now;
+    migrated=true;
+  }
+  if(!S.lastHourAt || !isFinite(S.lastHourAt)){
+    S.lastHourAt = hourStartOf(now);
+    migrated=true;
+  }
+  syncHourAndDays(now);
+  return migrated;
+}
 
 /* ---------- 端末ごとのユーザー名 ----------
    家族が各自のスマホで開く前提で、名前は「その端末を使う人」のもの。
@@ -1210,7 +1279,7 @@ document.addEventListener("click", ensureAudio, {passive:true});
   // PCブラウザのトラックパッドピンチ／Ctrl+ホイール拡大もゲーム画面内では抑止
   dev.addEventListener("wheel", (e)=>{ if(e.ctrlKey) e.preventDefault(); }, {passive:false});
 })();
-document.addEventListener("visibilitychange", ()=>{ if(!document.hidden){ ensureAudio(); applyRealDecay(); checkNeglectDeath(); } });
+document.addEventListener("visibilitychange", ()=>{ if(!document.hidden){ ensureAudio(); applyRealDecay(); if(typeof processRealHours==="function") processRealHours(); checkNeglectDeath(); } });
 function blip(freq, dur, type, vol, when){
   if(!voiceOn) return;
   try{
@@ -1399,14 +1468,30 @@ function sfx(kind){
   }catch(e){}
 }
 
-/* ---------- あそぶモードBGM（WebAudioで生成する軽いループ曲） ----------
-   あそぶモードに入ると始まり、出ると止まる。明るい短いメロディ（Cメジャー、
-   16ステップ）を先読みスケジューリングで繰り返す。既存の音声ON/OFF
-   （voiceOn）に従い、AudioContext はユーザー操作で ensureAudio() 済みの
-   ものを再利用する（iOSの音声アンロックに沿う）。OFFにされたら止める */
-let bgmState = null; // { step, nextTime, timer }
+/* ---------- モード別BGM（WebAudioで生成する軽いループ曲） ----------
+   あそぶ・ごはん・そうじの各モードに入ると、そのモード専用の曲が始まり、
+   モードを抜けると止まる（モード切替は applyModeUI 経由で syncModeBgm が
+   そろえる）。曲ごとに雰囲気を変えている:
+   ・あそぶ: 明るい短いメロディ（Cメジャー、16ステップ、速め）
+   ・ごはん: 温かく ゆったり（遅めのテンポ、柔らかい三角波＋丸い低音、
+     コードは C→Am→F→G、ベースに薄く和音を重ねる）
+   ・そうじ: 泡っぽく 爽やか（速めのステップ、ピッチが上がる泡音で
+     五音階を駆け上がる。メロディの 0 は休符）
+   先読みスケジューリングで繰り返す。既存の音声ON/OFF（voiceOn）に従い、
+   AudioContext はユーザー操作で ensureAudio() 済みのものを再利用する
+   （iOSの音声アンロックに沿う）。OFFにされたら止める */
+let bgmState = null; // { kind, step, nextTime, timer }
 const BGM_MELODY = [523.25,659.25,783.99,880, 783.99,659.25,587.33,659.25, 523.25,659.25,783.99,880, 1046.5,880,783.99,659.25];
 const BGM_BASS = [130.81,174.61,196,130.81]; // C / F / G / C
+const FEED_MELODY = [523.25,659.25,783.99,659.25, 587.33,659.25,587.33,523.25, 440,523.25,587.33,659.25, 587.33,523.25,440,392];
+const FEED_BASS = [130.81,110,87.31,98]; // C / Am / F / G
+const CLEAN_MELODY = [659.25,0,783.99,880, 0,1046.5,880,783.99, 659.25,0,783.99,987.77, 0,1174.66,1046.5,880];
+const CLEAN_BASS = [196,174.61,220,196]; // G / F / A / G
+const BGM_TRACKS = {
+  play:  { step:0.21, melody:BGM_MELODY,   bass:BGM_BASS,   melType:"triangle", melDur:0.19, melVol:0.045, bassEvery:4, bassDur:0.72, bassVol:0.055, sparkleEvery:2, sparkleVol:0.012 },
+  feed:  { step:0.36, melody:FEED_MELODY,  bass:FEED_BASS,  melType:"triangle", melDur:0.52, melVol:0.04,  bassEvery:4, bassDur:1.35, bassVol:0.05,  pad:true },
+  clean: { step:0.17, melody:CLEAN_MELODY, bass:CLEAN_BASS, melType:"sine",     melDur:0.13, melVol:0.042, bassEvery:4, bassDur:0.3,  bassVol:0.028, bubble:true, sparkleEvery:4, sparkleVol:0.014 }
+};
 function bgmTone(freq, t, dur, type, vol){
   try{
     setAmbientSession();
@@ -1419,29 +1504,68 @@ function bgmTone(freq, t, dur, type, vol){
     o.start(t); o.stop(t + dur + 0.05);
   }catch(e){}
 }
-function startPlayBgm(){
+/* 泡音: サイン波のピッチを短時間で押し上げて「ポコッ」と鳴らす（そうじBGM用） */
+function bgmBubbleTone(freq, t, vol){
   try{
-    if(!voiceOn || bgmState) return;
+    setAmbientSession();
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = "sine";
+    o.frequency.setValueAtTime(freq * 0.55, t);
+    o.frequency.exponentialRampToValueAtTime(freq * 1.12, t + 0.07);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.13);
+    o.connect(g); g.connect(masterGain || AC.destination);
+    o.start(t); o.stop(t + 0.2);
+  }catch(e){}
+}
+/* モード別BGMの共通エンジン: kind（play/feed/clean）の曲を先読みでループ再生する。
+   別の曲が流れていたら切り替え、同じ曲ならそのまま続ける */
+function startModeBgm(kind){
+  try{
+    if(!voiceOn) return;
+    if(bgmState && bgmState.kind === kind) return;
+    stopModeBgm();
+    const tr = BGM_TRACKS[kind]; if(!tr) return;
     ensureAudio();
     if(!AC || AC.state !== "running") return;
-    bgmState = { step: 0, nextTime: AC.currentTime + 0.08, timer: null };
+    bgmState = { kind: kind, step: 0, nextTime: AC.currentTime + 0.08, timer: null };
     bgmState.timer = setInterval(()=>{
       try{
         if(!bgmState || !AC || AC.state !== "running") return;
         while(bgmState.nextTime < AC.currentTime + 0.28){
           const s = bgmState.step, t = Math.max(bgmState.nextTime, AC.currentTime + 0.01);
-          bgmTone(BGM_MELODY[s % BGM_MELODY.length], t, 0.19, "triangle", 0.045);
-          if(s % 4 === 0) bgmTone(BGM_BASS[Math.floor(s/4) % BGM_BASS.length], t, 0.72, "sine", 0.055);
-          if(s % 2 === 0) bgmTone(BGM_MELODY[s % BGM_MELODY.length] * 2, t, 0.08, "sine", 0.012);
+          const f = tr.melody[s % tr.melody.length];
+          if(f > 0){
+            if(tr.bubble) bgmBubbleTone(f, t, tr.melVol);
+            else bgmTone(f, t, tr.melDur, tr.melType, tr.melVol);
+            if(tr.sparkleEvery && s % tr.sparkleEvery === 0) bgmTone(f * 2, t, 0.08, "sine", tr.sparkleVol);
+          }
+          if(s % tr.bassEvery === 0){
+            const bf = tr.bass[Math.floor(s / tr.bassEvery) % tr.bass.length];
+            bgmTone(bf, t, tr.bassDur, "sine", tr.bassVol);
+            if(tr.pad) bgmTone(bf * 2, t, tr.bassDur, "sine", 0.014); // 温かい和音の気配を薄く重ねる（ごはん用）
+          }
           bgmState.step++;
-          bgmState.nextTime += 0.21;
+          bgmState.nextTime += tr.step;
         }
       }catch(e){}
     }, 90);
   }catch(e){}
 }
-function stopPlayBgm(){
+function stopModeBgm(){
   if(bgmState){ try{ clearInterval(bgmState.timer); }catch(e){} bgmState = null; }
+}
+function startPlayBgm(){ startModeBgm("play"); }
+function stopPlayBgm(){ stopModeBgm(); }
+/* 現在のモードに合わせてBGMをそろえる（applyModeUI から呼ぶ）。
+   play/feed/clean の間はそのモードの専用曲、通常モードでは停止する */
+function syncModeBgm(){
+  try{
+    const m = (typeof mode !== "undefined") ? mode : "normal";
+    if(m === "play" || m === "feed" || m === "clean") startModeBgm(m);
+    else stopModeBgm();
+  }catch(e){}
 }
 
 /* ---------- あそび失敗BGM＋画面の暗転 ----------
@@ -1836,13 +1960,15 @@ function hatch(){
   const vtype = rnd(VOICE_TYPES);
   const voice = { pitch: Math.round(280+Math.random()*440), cps: Math.round(9+Math.random()*7), wave: vtype.wave, type: vtype.id };
   const species = rollSpecies(), size = rollSize(), colorVar = rollColorVar();
+  const bornNow = Date.now();
   S = { name, personality, voice,
     species: species.id, speciesName: species.name,
     sizeName: size.name, sizeMul: size.mul,
     colorVar: colorVar.id, // 色味の個体差（誕生時に抽選。その子専用の色として保存し、表示は charFilter で反映）
     ownerName: userName || "", // この子を つくった人（卵を産んだ飼い主）の名前。リセット時は この名前の正確な入力が必要
     stats: { belly:75, mood:75, energy:85, water:100, health:95 }, // 誕生時は水槽を綺麗に: 清潔度は満タン（100）から始める
-    pt:0, days:1, hour:8, careCount:0, feedCount:0, growthAppliedFeedCount:0, sleeping:false, sick:false, sulking:false,
+    pt:0, days:1, hour:new Date(bornNow).getHours(), bornAt:bornNow, lastHourAt:hourStartOf(bornNow), careCount:0, feedCount:0, growthAppliedFeedCount:0, sleeping:false, sick:false, sulking:false,
+    giftStock: {}, // プレゼントでもらった餌（ケーキ・せんべい・ラーメン）の在庫数 {餌名: 個数}。セーブ（S）に保持され、餌として食べると1つ減り、0になると餌チップから消える
     poops: [], poopDue: [], // うんち: poops=残っている うんち（{x, y} の配列。位置は帯に重ならない範囲でランダム）、poopDue=出る予定の時刻（ms）の配列。どちらも S 内なのでローカル／共有セーブにそのまま保存される
     mossSpots: [], mossAcc: 0, // 苔: mossSpots=生えている苔（1個ずつの斑点データ {x,y,r,sh,sd}）、mossAcc=次の1個までの「時間の貯まり」（実時間・時間単位）。誕生時は水槽が綺麗なので苔はゼロから
     bornNote: new Date().toLocaleDateString("ja-JP"), bellyZeroSince: 0 }; // bellyZeroSince: おなかが0になった実時刻（ms）。0でない間は0。48時間ルール（STARVE）の起点で、セーブに保存される
@@ -1851,8 +1977,9 @@ function hatch(){
   dispDirt = 0; // 前の子の汚れ表示を引き継がない（誕生直後から水槽は綺麗に見える）
   selectedFood = personality.food; mode = "normal";
   pos={x:160,y:82}; target={x:160,y:82}; faceDir=1;
-  lastInteractAt = Date.now(); // 誕生の瞬間を 放置ルール（72時間〜）の起点にする
-  lastDecayAt = Date.now(); // 誕生の瞬間を おなか・水の実時間減衰の起点にする
+  lastInteractAt = bornNow; // 誕生の瞬間を 放置ルール（72時間〜）の起点にする
+  lastDecayAt = bornNow; // 誕生の瞬間を おなか・水の実時間減衰の起点にする
+  lastTick = bornNow; hourAcc = 0; gameSpeed = "normal"; // 実時間時計の起点を誕生時刻にそろえる（1倍速固定）
   screen="main"; showScreen(); sfx("fanfare"); renderStats();
   setTempAnim("dance", 3400); frontBoostUntil = Date.now()+3400;
   say("うまれたよ！ " + name + "、" + personality.name + "。種族は " + species.name + "、大きさは " + size.name + "、色は " + colorVar.name + "。声は " + vtype.name + "。すきなのは " + personality.food + "。" + (userName ? userName + "、" : "") + "よろしくね！");
@@ -1860,12 +1987,35 @@ function hatch(){
   save();
 }
 
-/* ---------- ゲーム内時間 ---------- */
+/* ---------- ゲーム内時間（実時間1倍速） ----------
+   進行は現実の時計そのもの。processRealHours が現実の「時」の境界を
+   1つ越えるたびに gameHour を1回だけ呼び、S.hour／S.days は
+   syncHourAndDays で現実の時刻・暦日にそろえる。加速は一切しない */
+function processRealHours(){
+  if(!S || screen==="dead") return;
+  gameSpeed = "normal"; // 保存済みの速度設定があっても実時間1倍に固定する
+  const now = Date.now();
+  if(ensureRealTimeFields()){ renderStats(); save(); return; } // 旧セーブ移行時は日数・時刻の是正だけを行い、過去分の一括判定はしない
+  const curHourStart = hourStartOf(now);
+  if(S.lastHourAt > curHourStart){ S.lastHourAt = curHourStart; syncHourAndDays(now); return; } // 端末の時計が巻き戻った場合は現在に合わせ直す
+  let elapsed = Math.round((curHourStart - S.lastHourAt) / 3600000);
+  if(elapsed <= 0){ syncHourAndDays(now); return; }
+  if(elapsed > 24*31) elapsed = 24*31; // 長期間閉じていた場合の暴走防止（上限31日分）
+  for(let i=0;i<elapsed;i++){
+    if(!S || screen==="dead") break;
+    const prevDays = S.days;
+    S.lastHourAt += 3600000;
+    syncHourAndDays(S.lastHourAt);
+    if(S.days !== prevDays) log("🌅 " + S.days + "日目に なった");
+    gameHour(); // この1時間分の判定（朝6時なら成長適用を含む）。die() で S が null になる場合がある
+    if(!S) break;
+  }
+  if(S) syncHourAndDays(now);
+}
 function gameHour(){
   if(!S || screen==="dead") return;
-  S.hour++;
-  if(S.hour>=24){ S.hour=0; S.days++; log("🌅 " + S.days + "日目に なった"); }
-  if(S.hour===6) applyMorningGrowth(); // 翌日の朝: 前日までに蓄積した餌の成長分（累計回数×0.1mm）を実際の大きさへ反映
+  // S.hour／S.days は呼び出し元（processRealHours）が現実の時計に合わせて進めた値を使う。ここでは進めない
+  if(S.hour===6) applyMorningGrowth(); // 現実の朝6時: 前日までに蓄積した餌の成長分（累計回数×0.1mm）を実際の大きさへ反映
   const st = S.stats, p = S.personality, per = period();
   applyRealDecay(); // おなか・水は実時間で減る分を先に反映（たいちょう判定は現在値で行う）
   if(S.sleeping){
@@ -1898,7 +2048,7 @@ function gameHour(){
   if(st.health<=0){ zeroHealthHours++; if(zeroHealthHours>=CONFIG.HEALTH.dieHoursAtZero) return die(); }
   else zeroHealthHours = 0;
   /* おなか0が実時間48時間を超えたら、星になる確率が時間とともに上がっていく
-     （即死ではない。ゲーム内1時間ごとに抽選し、超過時間が長いほど当選確率が
+     （即死ではない。実時間1時間ごとに抽選し、超過時間が長いほど当選確率が
      上がる。餌を食べて0でなくなれば bellyZeroSince がリセットされ抽選も止まる） */
   const starveH = bellyZeroHours();
   if(starveH >= CONFIG.STARVE.riskAfterHours){
@@ -1921,14 +2071,12 @@ function gameHour(){
 }
 setInterval(()=>{
   const now = Date.now();
-  if(screen==="main" && S){
-    applyRealDecay(); // おなか・水の実時間減衰（速度設定に依存せず、現実の時計で進む）
-    processPoopDue(); // 餌を食べてから時間が経った うんちを出す
-    hourAcc += now - lastTick;
-    const per = CONFIG.SPEED_MS[gameSpeed] || CONFIG.SPEED_MS.normal;
-    while(hourAcc>=per){ hourAcc-=per; gameHour(); if(screen!=="main") break; }
+  if(S && screen!=="dead"){
+    applyRealDecay(); // おなか・水の実時間減衰（現実の時計で進む）
+    if(screen==="main") processPoopDue(); // 餌を食べてから時間が経った うんちを出す
+    processRealHours(); // 実時間の「時」の境界を越えた分だけ1時間判定を進める（1倍速固定・閉じていた間の分も差分で反映）
   }
-  lastTick = now;
+  lastTick = now; hourAcc = 0;
 }, 200);
 setInterval(()=>{ checkNeglectDeath(); }, 60000); // 放置ルール: 開いている間も1分ごとに判定（72時間を超えていたら確率抽選。閉じている間は次回起動時に判定）
 
@@ -2121,6 +2269,7 @@ function applyModeUI(){
   if(mode!=="normal" && screen==="main" && !(mode==="feed" && feedPhase!=="choose")){ h.textContent = (mode==="play") ? playHintText() : MODE_HINTS[mode]; h.classList.remove("hidden"); }
   else h.classList.add("hidden"); // 餌を持っている間（held/flying）は餌の画像だけを出す（ヒント帯も出さない）
   refreshFoodChips();
+  syncModeBgm(); // モードに合わせて専用BGMを開始/停止する（通常モードでは止まる）
 }
 /* 餌やりUIの出し分け: 選ぶ前はチップ群、選んだ後はチップが下へスライドして消え、
    代わりに「手持ちの餌」が画面下に出る。投げ終わるとチップ群がスライドで戻る */
@@ -2649,7 +2798,14 @@ function cleanupPlayGames(){
   if(ps) ps.classList.add("hidden");
 }
 function refreshFoodChips(){
-  document.querySelectorAll("#foodBand [data-food]").forEach(b=>{ b.classList.toggle("foodsel", b.dataset.food===selectedFood); });
+  document.querySelectorAll("#foodBand [data-food]").forEach(b=>{
+    b.classList.toggle("foodsel", b.dataset.food===selectedFood);
+    if(b.dataset.gift){ // プレゼント餌のチップは、在庫がある時だけ出し、残り個数も見せる
+      const n = giftStockOf(b.dataset.food);
+      b.style.display = n > 0 ? "" : "none";
+      const c = b.querySelector(".giftCnt"); if(c) c.textContent = n > 0 ? "あと" + n + "個" : "";
+    }
+  });
 }
 /* ---------- ガラスの苔（1つずつ生える緑の斑点。全モードで常時表示） ----------
    苔は掃除モード専用ではない: 通常モード含む全モードで常に表示する。
@@ -2922,18 +3078,31 @@ function rewardClean(){ // 掃除の締め（pt・世話回数）。セリフは
   checkGrowth(); afterCare();
 }
 
+/* ---------- プレゼント餌（ケーキ・せんべい・ラーメン） ----------
+   お手紙に添付されて届く餌。在庫は S.giftStock（{餌名: 個数}）に保持し、
+   在庫がある間だけ餌チップに現れる。餌として実際に食べると1つ消費し、
+   0になるとチップから消える。食べた時の効果は特別で、通常の回復量ではなく
+   おなか（満腹度）ときげんが最大（100）になる（doFeed 内の isGift 分岐） */
+const GIFT_FOODS = ["ケーキ", "せんべい", "ラーメン"];
+function ensureGiftStock(){ if(!S) return null; if(!S.giftStock || typeof S.giftStock !== "object" || Array.isArray(S.giftStock)) S.giftStock = {}; return S.giftStock; }
+function giftStockOf(food){ const gs = (S && S.giftStock && typeof S.giftStock === "object") ? S.giftStock : null; return gs ? (gs[food] || 0) : 0; }
+
 /* ---------- 餌やり: 効果本体（好物判定・満腹・病気時半減は従来通り） ---------- */
 function doFeed(food){
   if(!S) return; touch();
   if(S.stats.belly>=98){ say(pick(LINES.feedFull)); return; }
   const c = CONFIG.CARE.feed, st = S.stats;
   const fav = food === S.personality.food;
+  const isGift = GIFT_FOODS.indexOf(food) >= 0; // プレゼントでもらった餌（ケーキ・せんべい・ラーメン）かどうか
   let gain = fav ? c.favBelly : c.belly;
   if(S.sick) gain = Math.round(gain/2);
-  st.belly = clamp(st.belly+gain);
+  // プレゼント餌は特別: 通常の回復量ではなく、おなか（満腹度）が最大（100）になる（病気時の半減も受けない）
+  st.belly = isGift ? 100 : clamp(st.belly+gain);
   st.energy = clamp(st.energy + c.energy); // 食べると げんきも出る: 餌1回で+15（上限100）。この行に来るのは実際に食べた時だけ（おなか98以上は上の早期リターンで不発）
   if(st.belly > 0) S.bellyZeroSince = 0; // 食べて おなかが0でなくなったら、0の継続時間はリセット（48時間ルールの数え直し）
-  if(fav) st.mood = clamp(st.mood + c.favMood);
+  // プレゼント餌は きげんも最大（100）になる。通常の餌は好物の時だけ きげんが上がる
+  if(isGift) st.mood = 100;
+  else if(fav) st.mood = clamp(st.mood + c.favMood);
   st.water = clamp(st.water - c.waterCost); // 汚れの発生源その2: 餌やり（食べ残し・フン）
   S.pt += c.pt; S.careCount++;
   S.feedCount = (S.feedCount||0) + 1; // 餌をもらった累計回数。成長量 = 累計回数×0.1mm（反映は翌朝。applyMorningGrowth 参照）
@@ -2944,10 +3113,17 @@ function doFeed(food){
   feedCooldownUntil = Date.now() + FEED_COOLDOWN_MS; updateFeedCooldownUI(); // 食べたので10秒クールダウン開始（次の餌は投げられない）
   sfx("feed"); approachAnim(); setTempAnim("eat", 2600); animQueue = [{set:"happy", at:Date.now()+2600, dur:1400}];
   say(fav ? pick(LINES.feedFav) : pick(LINES.feedNormal));
+  // プレゼント餌は「実際に食べた」ここで在庫を1つ消費する（満腹で食べなかった時は上の早期リターンで消費しない。投げて届かなかった時も doFeed 自体が呼ばれない）
+  if(GIFT_FOODS.indexOf(food) >= 0){
+    const gs = ensureGiftStock();
+    if(gs){ gs[food] = Math.max(0, (gs[food] || 0) - 1); }
+    if(giftStockOf(food) <= 0 && selectedFood === food) selectedFood = "あかむし"; // 在庫が尽きた餌は選択中から外す
+    refreshFoodChips();
+  }
   checkGrowth(); afterCare();
 }
 /* 餌の放物線アニメーション（スワイプの強さで速さ・弧の高さが変わる。飛ぶ餌は選んだ餌のイラスト） */
-const FOOD_IMG = { "あかむし":"assets/food-akamushi.png", "えび":"assets/food-ebi.png", "ペレット":"assets/food-pellet.png" };
+const FOOD_IMG = { "あかむし":"assets/food-akamushi.png", "えび":"assets/food-ebi.png", "ペレット":"assets/food-pellet.png", "ケーキ":"assets/food-cake.png", "せんべい":"assets/food-senbei.png", "ラーメン":"assets/food-ramen.png" };
 let projRAF = null;
 function cancelProj(){ if(projRAF) cancelAnimationFrame(projRAF); projRAF = null; document.getElementById("foodProj").style.display = "none"; }
 function launchFood(sx, sy, strength, reach){
@@ -3177,8 +3353,8 @@ function showScreen(){
 /* 声のON/OFF（設定画面のボタンから使う） */
 function toggleVoice(){
   voiceOn = !voiceOn;
-  if(voiceOn){ ensureAudio(); if(typeof mode!=="undefined" && mode==="play") startPlayBgm(); } // あそぶ中ならBGMも再開する
-  else { stopPlayBgm(); stopFailBgm(); try{ if(AC) AC.suspend(); }catch(err){} }
+  if(voiceOn){ ensureAudio(); syncModeBgm(); } // いまのモードのBGMも再開する
+  else { stopModeBgm(); stopFailBgm(); try{ if(AC) AC.suspend(); }catch(err){} }
 }
 /* ---------- カメラ動き検知（保存/録画は一切しない） ----------
    設定画面でONにすると getUserMedia(映像のみ・前面カメラ優先) を取得する。
@@ -3281,10 +3457,14 @@ document.getElementById("deadScreen").addEventListener("pointerdown", ()=>{ star
 セーブ先は Firestore の upapet_shared コレクションで、合言葉ごとに
 1ドキュメント。ドキュメントIDは合言葉の SHA-256 ハッシュそのもの。
 中身は { passHash, data（セーブ全体の JSON文字列）, updatedAt,
-lastAccessAt, passPlain } で、passHash はドキュメントIDと同じ値。
-passPlain は合言葉の平文で、合言葉を入力して部屋を作った／開いた端末が
-書き込む。平文を端末内に持っていない家族の端末でも、ドキュメントから
-読み取って設定画面の「この部屋の合言葉」に表示できるようにするため。
+lastAccessAt } で、passHash はドキュメントIDと同じ値。
+合言葉の平文は共有ドキュメントには絶対に置かない（このデータベースは
+家族向けに読み書きが開かれているため、平文を置くと第三者に部屋の
+鍵そのものが漏れる）。平文は各端末の中にだけ控え、設定画面の
+「この部屋の合言葉」に表示する。控えが無い端末では、合言葉を入力して
+ハッシュが一致したら（＝本当にこの部屋の合言葉だと確認できたら）
+その端末にだけ覚えて表示する。旧版が書いてしまった passPlain が
+ドキュメントに残っていたら、開いた時に消す（scrubLegacyPassPlain）。
 - 合言葉: 入力した合言葉のハッシュで決まるドキュメントを読み書きする。
   まだ無い合言葉では新しい子（卵の状態）から始まる。通った端末は
   ハッシュを端末側に控え、次回から入力を省略する。設定画面の
@@ -3311,45 +3491,55 @@ const SHARE_COLLECTION = "upapet_shared", LEGACY_SHARE_DOC = "main"; // ドキ�
 const MSG_COLLECTION = "upapet_messages"; // お手紙用コレクション（宛先＝相手の合言葉のハッシュ）
 const ROOM_STALE_MS = 30*24*60*60*1000; // 1ヶ月（30日）開かれていない水槽は、合言葉ごと削除して新規扱いにする
 const PASS_FLAG_KEY = "upapet_pass_hash";
-const PASS_PLAIN_KEY = "upapet_pass_plain"; // 現在の部屋の合言葉の平文（この端末の控え。共有ドキュメントにも passPlain として保持し、平文を持たない端末でも設定画面で見られるようにする）
+const PASS_PLAIN_KEY = "upapet_pass_plain"; // 現在の部屋の合言葉の平文（この端末の中だけの控え。共有ドキュメントには置かない）
 let currentRoomPass = ""; // この端末が覚えている現在の部屋の合言葉（平文）。設定画面の表示専用
 let pendingRoomPass = ""; // 入力された合言葉の平文（部屋が開けた時だけ currentRoomPass として確定させる）
 let shareMode = "booting"; // booting | shared | local
 let fbDb = null, shareDocRef = null, shareUnsub = null;
 let sharePassHash = null, pendingDocData = null;
 /* 合言葉（平文）を この端末に覚える（設定画面の表示用）。
-   共有ドキュメントへの保持は acceptShared／openPetForHash／flushShareSave が
-   passPlainField() 経由で行う */
+   平文は端末の中にだけ置き、共有ドキュメントには書かない */
 function rememberRoomPass(plain){
   if(!plain) return;
   currentRoomPass = String(plain).normalize("NFC");
   try{ localStorage.setItem(PASS_PLAIN_KEY, currentRoomPass); }catch(e){}
   updateRoomPassUI();
 }
-/* 共有ドキュメントへ一緒に書く合言葉（平文）のフィールド。
-   この端末が平文を知っている時だけ { passPlain } を返し、知らない時は
-   空オブジェクトを返す。入力された合言葉（pendingRoomPass）があれば
-   そちらを優先する（部屋の移動中は currentRoomPass が前の部屋のものの
-   ままなので、先に pending を見ること） */
-function passPlainField(){
-  const p = pendingRoomPass || currentRoomPass;
-  return p ? { passPlain: String(p).normalize("NFC") } : {};
+/* 旧版が共有ドキュメントに書いてしまった合言葉の平文（passPlain）が
+   残っていたら消す。平文がデータベースに残っていること自体が漏えい
+   になるため、部屋を開いた端末が見つけ次第その場で消す */
+let passPlainScrubbed = false;
+function scrubLegacyPassPlain(data){
+  if(passPlainScrubbed || !data || !("passPlain" in data) || !shareDocRef) return;
+  passPlainScrubbed = true;
+  try{
+    if(window.firebase && firebase.firestore && firebase.firestore.FieldValue){
+      shareDocRef.update({ passPlain: firebase.firestore.FieldValue.delete() }).catch(()=>{});
+      log("🔒 共有データに残っていた合言葉の平文を 消した");
+    }
+  }catch(e){}
 }
 /* 設定画面の「この部屋の合言葉」表示を いまの状態に合わせる */
 function updateRoomPassUI(){
   const el = document.getElementById("setCurrentPass"); if(!el) return;
   const note = document.getElementById("setCurrentPassNote");
+  const reveal = document.getElementById("passRevealBox");
   if(shareMode === "shared" && currentRoomPass){
     el.textContent = currentRoomPass; el.classList.remove("unknown");
-    if(note) note.textContent = "家族が この合言葉を 入れると、同じ子に 会えます。合言葉は 家族の共有データにも 覚えているので、どの端末からでも ここで 見られます。";
+    if(note) note.textContent = "この部屋の合言葉を家族や友達に教えると、一緒にこの子を育てられます。";
+    if(reveal) reveal.classList.add("hidden");
   } else if(shareMode === "shared"){
-    el.textContent = "この端末では まだ 分かりません"; el.classList.add("unknown");
-    if(note) note.textContent = "合言葉を 知っている端末で この部屋を 開くと、共有データに 覚えられて、ここに 表示されるようになります。下の「他の部屋に行く」に いまの合言葉を 入れても 表示されます。";
+    el.textContent = "まだ 分かりません"; el.classList.add("unknown");
+    if(note) note.textContent = "この部屋の合言葉を家族や友達に教えると、一緒にこの子を育てられます。";
+    if(reveal) reveal.classList.remove("hidden"); // 合言葉を入れて照合→表示する欄を出す（この欄が無いと、平文の控えが無い端末では永遠に表示できない）
   } else {
     el.textContent = "共有していません"; el.classList.add("unknown");
-    if(note) note.textContent = "いまは 共有（合言葉）を 使っていないので、合言葉は ありません。";
+    if(note) note.textContent = "この部屋の合言葉を家族や友達に教えると、一緒にこの子を育てられます。";
+    if(reveal) reveal.classList.add("hidden");
   }
 }
+/* 廃止した「送ったことがある相手」の履歴が端末に残っていたら消しておく */
+try{ localStorage.removeItem("upapet_msg_recipients"); }catch(e){}
 let sharedUpdatedAt = 0; // いま手元にある共有データの updatedAt（これより新しいものだけ取り込む）
 let applyingRemote = false, shareDirty = false, shareSaveTimer = null;
 function setShareState(t){ log("🐾 " + t); }
@@ -3398,7 +3588,7 @@ function flushShareSave(){
   const now = Math.max(Date.now(), sharedUpdatedAt + 1);
   sharedUpdatedAt = now; // 自分の書き込みのエコーは updatedAt 一致で取り込まない
   try{
-    shareDocRef.set(Object.assign({ passHash: sharePassHash, data: payloadString(), updatedAt: now, lastAccessAt: now }, passPlainField()), { merge: true }) // lastAccessAt も一緒に更新（1ヶ月ルールの起点）。合言葉を知っている端末は passPlain も一緒に保持し、知らない端末の保存では merge で消さない
+    shareDocRef.set({ passHash: sharePassHash, data: payloadString(), updatedAt: now, lastAccessAt: now }, { merge: true }) // lastAccessAt も一緒に更新（1ヶ月ルールの起点）。合言葉の平文は共有ドキュメントに書かない
       .then(()=>{ setShareState("共有中（家族と おなじ子）"); })
       .catch(()=>{ shareDirty = true; setShareState("共有中（送信まち…接続を待っています）"); });
   }catch(e){ shareDirty = true; }
@@ -3426,6 +3616,7 @@ function refreshFromRemote(){
     if(!Array.isArray(S.mossSpots) || typeof S.mossAcc!=="number") ensureMoss(); // 旧セーブ互換: 苔（初回だけ今の清潔度に合わせて初期化）
     if(S.bellyZeroSince===undefined) S.bellyZeroSince = 0; // 旧セーブ互換: おなか0の継続記録（未記録は0扱い。0のままなら次回の実時間減衰で記録が始まる）
     ensureReaperFields(); // 旧セーブ互換: 死神の出現回数・確率軽減
+    gameSpeed = "normal"; ensureRealTimeFields(); // 共有で受け取った子も実時間1倍にそろえる（時刻・日数を現実に合わせる）
     if(S.voice && !S.voice.type) S.voice.type = "normal";
     if(screen!=="dead"){ screen = "main"; checkGrowth._last = growth().stage; }
     pos = {x:160, y:82}; target = {x:160, y:82};
@@ -3448,7 +3639,7 @@ function subscribeShare(){
       if(!snap.exists) return;
       const d = snap.data() || {};
       // 共有ドキュメントに合言葉（平文）が入っていて、この端末がまだ知らない時は取り込む（設定画面に表示できるように）
-      if(!currentRoomPass && typeof d.passPlain==="string" && d.passPlain) rememberRoomPass(d.passPlain);
+      scrubLegacyPassPlain(d); // 旧版が書いた合言葉の平文が残っていたら消す（平文は共有データに置かない）
       if(typeof d.updatedAt==="number" && d.updatedAt > sharedUpdatedAt && d.data && d.data !== payloadString()){
         sharedUpdatedAt = d.updatedAt;
         applyingRemote = true;
@@ -3465,15 +3656,22 @@ function subscribeShare(){
 お手紙（別の合言葉の水槽あてのメッセージ）
 Firestore の upapet_messages コレクションを使う。1通 = 1ドキュメント:
 { to: 宛先の合言葉ハッシュ, from: 差出人の端末のユーザー名, fromPet: 差出人の子の名前,
-  body: 本文, photo: 送信時のキャラ写真（小さいJPEGのデータURL。無い時は null）,
+  fromHash: 差出人の水槽（部屋）の合言葉ハッシュ, body: 本文,
+  photo: 送信時のキャラ写真（小さいJPEGのデータURL。無い時は null）,
   at: 送信時刻(ms), read: 既読かどうか }
+返信: 受信した手紙の fromHash を宛先に使うので、相手の合言葉を知らなくても
+そのまま返信できる。fromHash が無い古い手紙には返信ボタンは出ない。
 受信側は 自分の部屋（sharePassHash）宛てを購読する。届いたら（開いた時に
 未読が残っていたら）キャラが「○○が『…』って言ってたよ」と伝える。
 メッセージは確認しても消さず履歴として残るが、お手紙画面で1通ずつ選んで
 消すこともできる（水槽ごと1ヶ月ルールで削除される時にも一緒に消える）。
 既読は部屋全体で共有される。
+プレゼント: 送信時に餌（ケーキ・せんべい・ラーメン）を1つ添付でき（gift フィールド）、
+受信側は未受け取り（giftTaken でない）手紙の到着時に在庫 S.giftStock へ +1 する。
+受け取り済みは手紙ドキュメントの giftTaken とセッション内の giftGrantedIds で二重防止。
 ============================================================ */
 let msgUnsub = null, letters = [], msgSeenIds = new Set(), msgFirstSnap = true;
+const giftGrantedIds = new Set(); // このセッションで受け取り済みのプレゼント手紙ID
 let selectedLetterId = null, confirmDeleteId = null; // お手紙画面で選択中／削除確認中の手紙
 function unreadCount(){ return letters.filter(m=>!m.read).length; }
 function updateLetterBtn(){
@@ -3493,20 +3691,49 @@ function subscribeMessages(){
     msgUnsub = fbDb.collection(MSG_COLLECTION).where("to","==",sharePassHash).onSnapshot(snap=>{
       try{
         const list = [];
-        snap.forEach(doc=>{ const d = doc.data() || {}; list.push({ id: doc.id, from: d.from || "だれか", fromPet: d.fromPet || "", body: d.body || "", photo: d.photo || null, at: d.at || 0, read: !!d.read }); });
+        snap.forEach(doc=>{ const d = doc.data() || {}; list.push({ id: doc.id, from: d.from || "だれか", fromPet: d.fromPet || "", fromHash: d.fromHash || null, body: d.body || "", photo: d.photo || null, at: d.at || 0, read: !!d.read, gift: d.gift || null, giftTaken: !!d.giftTaken }); });
         list.sort((a,b)=>b.at - a.at); // 新しい順
         letters = list;
+        // プレゼント付きの手紙は、届いた時点で在庫（S.giftStock）へ +1 する（1通につき1個だけ）
+        const grantedNow = []; // このスナップショットで新たに在庫へ入ったプレゼント
+        if(S){
+          for(const m of list){
+            if(m.gift && GIFT_FOODS.indexOf(m.gift) >= 0 && !m.giftTaken && !giftGrantedIds.has(m.id)){
+              giftGrantedIds.add(m.id); m.giftTaken = true;
+              const gs = ensureGiftStock(); gs[m.gift] = (gs[m.gift] || 0) + 1;
+              saveLocal(); scheduleShareSave(); refreshFoodChips();
+              if(fbDb){ try{ fbDb.collection(MSG_COLLECTION).doc(m.id).update({ giftTaken: true }).catch(()=>{}); }catch(e){} }
+              grantedNow.push(m);
+              log("🎁 プレゼントの" + m.gift + "を受け取った（在庫 " + gs[m.gift] + "個）");
+            }
+          }
+        }
+        // プレゼントが届いたら、キャラが「ごはんの在庫に 入ったよ」と伝える。
+        // 手紙の伝言と一緒に出せる時は 1つのセリフにまとめ、伝言が無い時
+        // （既読だった等）は プレゼントのセリフだけを出す
+        const giftStockText = (mm)=> "プレゼントの" + mm.gift + "が ごはんの在庫に 入ったよ！";
+        const giftSuffix = (mm)=> (mm.gift && GIFT_FOODS.indexOf(mm.gift) >= 0 ? " " + giftStockText(mm) : (mm.gift ? " プレゼントの" + mm.gift + "も 届いたよ！" : ""));
+        let spokeGift = !grantedNow.length; // プレゼントのセリフを伝言に含められたら true
+        let giftDelay = 700; // 単独で出す時の待ち時間（伝言が先に出る時は、その後に出す）
         const unread = list.filter(m=>!m.read);
         if(unread.length){
           if(msgFirstSnap){
             // 開いた時に 未読が残っていたら、いちばん新しい未読を キャラが改めて伝える
             const m = unread[0];
-            setTimeout(()=>{ try{ if(screen==="main" && S && !S.sleeping) say(m.from + "が『" + m.body + "』って言ってたよ"); }catch(e){} }, 2600);
+            if(grantedNow.indexOf(m) >= 0) spokeGift = true; else giftDelay = 9500;
+            setTimeout(()=>{ try{ if(screen==="main" && S && !S.sleeping) say(m.from + "が『" + m.body + "』って言ってたよ" + giftSuffix(m)); }catch(e){} }, 2600);
           } else {
             // 開いている間に 新しい未読が届いたら、その場で伝える
             const fresh = unread.filter(m=>!msgSeenIds.has(m.id));
-            if(fresh.length && screen==="main" && S && !S.sleeping) say(fresh[0].from + "が『" + fresh[0].body + "』って言ってたよ");
+            if(fresh.length && screen==="main" && S && !S.sleeping){
+              if(grantedNow.indexOf(fresh[0]) >= 0) spokeGift = true;
+              say(fresh[0].from + "が『" + fresh[0].body + "』って言ってたよ" + giftSuffix(fresh[0]));
+            }
           }
+        }
+        if(!spokeGift){
+          const line = giftStockText(grantedNow[0]);
+          setTimeout(()=>{ try{ if(screen==="main" && S && !S.sleeping) say(line); }catch(e){} }, giftDelay);
         }
         list.forEach(m=>msgSeenIds.add(m.id));
         msgFirstSnap = false;
@@ -3552,7 +3779,9 @@ function renderLetters(){
     if(!m.read){ const s = document.createElement("span"); s.className = "lNew"; s.textContent = "NEW"; f.appendChild(s); }
     const t = document.createElement("div"); t.className = "lText"; t.textContent = m.body;
     const dt = document.createElement("div"); dt.className = "lDate"; dt.textContent = m.at ? new Date(m.at).toLocaleString("ja-JP") : "";
-    b.appendChild(f); b.appendChild(t); b.appendChild(dt);
+    b.appendChild(f); b.appendChild(t);
+    if(m.gift){ const g = document.createElement("div"); g.className = "lGift"; g.textContent = "🎁 プレゼント：" + m.gift + "（餌の在庫に 入ったよ）"; b.appendChild(g); }
+    b.appendChild(dt);
     if(isSel){
       // 選択中の手紙だけ、下に「消す」ボタンを出す（1回目は確認に変わる）
       const row = document.createElement("div"); row.className = "letterDelRow";
@@ -3563,11 +3792,24 @@ function renderLetters(){
         no.addEventListener("click", (e)=>{ e.stopPropagation(); confirmDeleteId = null; renderLetters(); });
         row.appendChild(yes); row.appendChild(no);
       } else {
+        // 返信ボタン: 手紙に差出人の水槽ハッシュ（fromHash）が付いている時だけ出す。
+        // 宛先は fromHash に固定されるので、相手の合言葉を知らなくても返信できる
+        if(m.fromHash && m.fromHash !== sharePassHash){
+          const rep = document.createElement("button"); rep.className = "lReply"; rep.textContent = "返信する";
+          rep.addEventListener("click", (e)=>{ e.stopPropagation(); setReplyTo(m); });
+          row.appendChild(rep);
+        }
         const del = document.createElement("button"); del.className = "lDel"; del.textContent = "この お手紙を 消す";
         del.addEventListener("click", (e)=>{ e.stopPropagation(); confirmDeleteId = m.id; renderLetters(); });
         row.appendChild(del);
       }
       b.appendChild(row);
+      if(!m.fromHash){
+        // 返信の仕組みが入る前に届いた手紙には差出人の水槽情報が無いので返信できない。その旨を選んだ時に伝える
+        const rn = document.createElement("div"); rn.className = "lReplyNote";
+        rn.textContent = "この手紙は 返信の仕組みが 入る前に 届いたので、返信ボタンは ありません。相手の合言葉が 分かれば、下のフォームから 送ってね。";
+        b.appendChild(rn);
+      }
     }
     d.appendChild(b);
     d.addEventListener("click", ()=>{
@@ -3590,8 +3832,8 @@ function openLetters(){
   ensureAudio();
   screen = "letters"; showScreen();
   selectedLetterId = null; confirmDeleteId = null;
+  clearReplyTo(); // 開き直した時は返信モードを解除して通常の送信フォームにする
   renderLetters();
-  refreshRecipientOptions();
   document.getElementById("msgErr").textContent = "";
   // 開いたら未読を既読にする（履歴としては残る。消す時は手紙を選んで「消す」ボタンから）
   const unread = letters.filter(m=>!m.read);
@@ -3607,29 +3849,7 @@ function openLetters(){
     renderLetters(); updateLetterBtn();
   }
 }
-/* ---------- お手紙を送る（宛先は過去に送った合言葉のドロップダウン＋直接入力） ---------- */
-const MSG_RECIPIENTS_KEY = "upapet_msg_recipients"; // 送った宛先の記録（この端末だけに保存）
-function loadRecipients(){ try{ const v = JSON.parse(localStorage.getItem(MSG_RECIPIENTS_KEY) || "[]"); return Array.isArray(v) ? v : []; }catch(e){ return []; } }
-function rememberRecipient(pass, hash){
-  if(!pass || !hash) return;
-  const list = loadRecipients().filter(r=>r.hash !== hash);
-  list.unshift({ pass: pass, hash: hash });
-  try{ localStorage.setItem(MSG_RECIPIENTS_KEY, JSON.stringify(list.slice(0, 20))); }catch(e){}
-  refreshRecipientOptions();
-}
-function refreshRecipientOptions(){
-  const sel = document.getElementById("msgToSel"); if(!sel) return;
-  const cur = sel.value;
-  sel.innerHTML = "";
-  const o0 = document.createElement("option"); o0.value = ""; o0.textContent = "（新しい合言葉を入力）"; sel.appendChild(o0);
-  for(const r of loadRecipients()){ const o = document.createElement("option"); o.value = r.hash; o.textContent = r.pass; sel.appendChild(o); }
-  if(cur) sel.value = cur;
-  syncMsgToInput();
-}
-function syncMsgToInput(){
-  const sel = document.getElementById("msgToSel"), inp = document.getElementById("msgToInput");
-  if(sel && inp) inp.style.display = sel.value ? "none" : ""; // 過去の宛先を選んだ時は入力欄を隠す
-}
+/* ---------- お手紙を送る（宛先は相手の合言葉を直接入力） ---------- */
 /* 送信時のキャラ写真: いま水槽に表示されているキャラの姿を小さい画像にする */
 function captureCharPhoto(){
   try{
@@ -3645,6 +3865,34 @@ function captureCharPhoto(){
     return cv.toDataURL("image/jpeg", 0.72);
   }catch(e){ return null; }
 }
+/* ---------- 返信モード（宛先を差出人の水槽に固定する） ----------
+   手紙に付いている差出人の水槽ハッシュ（fromHash）を宛先に使うので、
+   相手の合言葉を知らなくても そのまま返信できる。返信モード中は
+   宛先の選択欄・合言葉入力欄を隠し、バナーで宛先を示す */
+let replyTo = null; // { hash, label } | null
+function setReplyTo(m){
+  if(!m || !m.fromHash) return;
+  replyTo = { hash: m.fromHash, label: (m.fromPet ? m.fromPet + "の おうち" : (m.from || "あいて") + "の おうち") };
+  updateReplyUI();
+  const err = document.getElementById("msgErr"); if(err) err.textContent = "";
+  const msg = document.getElementById("msgSendMsg"); if(msg) msg.textContent = "";
+  setTimeout(()=>{ const b = document.getElementById("msgBody"); if(b) b.focus(); }, 80); // 送信フォームへ移動して、そのまま書けるようにする
+  log("✉️ お手紙への返信を はじめた");
+}
+function clearReplyTo(){ replyTo = null; updateReplyUI(); }
+function updateReplyUI(){
+  const banner = document.getElementById("replyBanner"); if(!banner) return;
+  const inp = document.getElementById("msgToInput");
+  if(replyTo){
+    banner.classList.remove("hidden");
+    const t = document.getElementById("replyBannerText");
+    if(t) t.textContent = "↩ 「" + replyTo.label + "」への 返信だよ（宛先は そのまま）";
+    if(inp) inp.style.display = "none";
+  } else {
+    banner.classList.add("hidden");
+    if(inp) inp.style.display = "";
+  }
+}
 let msgSending = false;
 async function sendLetter(){
   const err = document.getElementById("msgErr"), msg = document.getElementById("msgSendMsg");
@@ -3653,10 +3901,11 @@ async function sendLetter(){
   if(!fbDb){ err.textContent = "共有に つながっていないので 送れません"; return; }
   const body = document.getElementById("msgBody").value.trim();
   if(!body){ err.textContent = "メッセージを 入れてね"; return; }
-  const sel = document.getElementById("msgToSel");
-  let toHash = sel.value || "", passText = "";
-  if(toHash){ passText = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].textContent : ""; }
-  else {
+  let toHash = "", passText = "";
+  if(replyTo){
+    // 返信モード: 宛先は差出人の水槽ハッシュに固定（合言葉の入力は不要）
+    toHash = replyTo.hash; passText = replyTo.label;
+  } else {
     passText = document.getElementById("msgToInput").value;
     if(!passText){ err.textContent = "相手の合言葉を 入れてね"; return; }
     if(passLen(passText) < 4){ err.textContent = "合言葉は 4文字以上に してね"; return; }
@@ -3665,15 +3914,21 @@ async function sendLetter(){
   if(sharePassHash && toHash === sharePassHash){ err.textContent = "自分の水槽には 送れないよ（別の部屋の 合言葉を 入れてね）"; return; }
   msgSending = true;
   try{
+    const giftSel = document.getElementById("msgGiftSel");
+    const giftVal = giftSel ? giftSel.value : "";
     await fbDb.collection(MSG_COLLECTION).add({
       to: toHash, from: userName || "だれか", fromPet: S ? S.name : "",
-      body: body, photo: captureCharPhoto(), at: Date.now(), read: false
+      fromHash: sharePassHash || null, // 差出人の水槽ハッシュ。受け取った側が合言葉なしで返信できるように
+      body: body, photo: captureCharPhoto(), at: Date.now(), read: false,
+      gift: giftVal ? giftVal : null, giftTaken: false
     });
-    rememberRecipient(passText, toHash);
     document.getElementById("msgBody").value = "";
-    if(!sel.value) document.getElementById("msgToInput").value = "";
-    msg.textContent = "送ったよ！ 相手の水槽に 届きます";
-    log("✉️ お手紙を送った");
+    if(giftSel) giftSel.value = "";
+    if(!replyTo) document.getElementById("msgToInput").value = "";
+    const wasReply = !!replyTo;
+    if(wasReply) clearReplyTo(); // 返信を送り終えたら通常の送信フォームに戻す
+    msg.textContent = wasReply ? "返信を 送ったよ！ 相手の水槽に 届きます" : "送ったよ！ 相手の水槽に 届きます";
+    log(wasReply ? "✉️ お手紙に返信した" : "✉️ お手紙を送った");
   }catch(e){
     err.textContent = "送れませんでした。接続を 確認して もう一度 試してね";
   }
@@ -3683,8 +3938,7 @@ document.getElementById("btnLetter").addEventListener("pointerdown", (e)=>{ e.st
 document.getElementById("btnLetter").addEventListener("click", ()=>{ if(screen==="main") openLetters(); });
 document.getElementById("btnLetterBack").addEventListener("click", ()=>{ ensureAudio(); closeToMain(); });
 document.getElementById("btnMsgSend").addEventListener("click", ()=>{ sendLetter(); });
-document.getElementById("msgToSel").addEventListener("change", syncMsgToInput);
-try{ refreshRecipientOptions(); }catch(e){}
+document.getElementById("btnReplyCancel").addEventListener("click", ()=>{ ensureAudio(); clearReplyTo(); });
 function shareDocRefFor(hash){ return fbDb.collection(SHARE_COLLECTION).doc(hash); }
 function resetToFreshPet(){
   // 別の合言葉の子が混ざらないよう、状態をまっさらな卵の状態に戻す
@@ -3706,7 +3960,7 @@ async function tryMigrateLegacy(hash){
     const md = mainSnap.data() || {};
     if(!md.passHash || md.passHash !== hash || !md.data) return null;
     const now = Date.now();
-    const migrated = Object.assign({ passHash: hash, data: md.data, updatedAt: now }, passPlainField());
+    const migrated = { passHash: hash, data: md.data, updatedAt: now }; // 合言葉の平文は移行先にも書かない
     await shareDocRefFor(hash).set(migrated);
     log("🐾 いままでの子を この合言葉の子として 引き継いだ");
     return migrated;
@@ -3730,15 +3984,14 @@ async function openPetForHash(hash){
       log("🗑 1ヶ月 開かれていなかったので、その合言葉の水槽を 削除して 新しくはじめた");
       resetToFreshPet();
       const now = Date.now(); sharedUpdatedAt = now;
-      const fresh = Object.assign({ passHash: hash, data: payloadString(), updatedAt: now, lastAccessAt: now }, passPlainField());
+      const fresh = { passHash: hash, data: payloadString(), updatedAt: now, lastAccessAt: now };
       await shareDocRef.set(fresh);
       try{ localStorage.setItem(PASS_FLAG_KEY, hash); }catch(e){}
       acceptShared(fresh);
       return;
     }
-    // ドキュメント側に合言葉（平文）があって、この端末がまだ知らない時は取り込む
-    if(!pendingRoomPass && !currentRoomPass && typeof d0.passPlain === "string" && d0.passPlain) rememberRoomPass(d0.passPlain);
-    try{ await shareDocRef.update(Object.assign({ lastAccessAt: Date.now() }, passPlainField())); }catch(e){} // 開くたびに最終アクセス日時を更新する。合言葉を知っている端末は、ドキュメントに平文が無ければ一緒に書き込む
+    scrubLegacyPassPlain(d0); // 旧版が書いた合言葉の平文が残っていたら消す
+    try{ await shareDocRef.update({ lastAccessAt: Date.now() }); }catch(e){} // 開くたびに最終アクセス日時を更新する（1ヶ月ルールの起点）
     try{ localStorage.setItem(PASS_FLAG_KEY, hash); }catch(e){}
     acceptShared(snap.data());
     return;
@@ -3751,7 +4004,7 @@ async function openPetForHash(hash){
   }
   resetToFreshPet(); // 初めて使う合言葉: 新しい子（卵の状態）から
   const now = Date.now(); sharedUpdatedAt = now;
-  const fresh = Object.assign({ passHash: hash, data: payloadString(), updatedAt: now, lastAccessAt: now }, passPlainField()); // 最初に作った合言葉も、平文を知る端末が作るこのドキュメントに passPlain として残す
+  const fresh = { passHash: hash, data: payloadString(), updatedAt: now, lastAccessAt: now }; // 合言葉の平文はドキュメントに含めない（端末の中にだけ覚える）
   await shareDocRef.set(fresh);
   try{ localStorage.setItem(PASS_FLAG_KEY, hash); }catch(e){}
   acceptShared(fresh);
@@ -3761,16 +4014,11 @@ function acceptShared(data){
   if(data){
     if(typeof data.updatedAt==="number") sharedUpdatedAt = data.updatedAt;
     if(data.data) applyPayloadString(data.data);
-    // 共有ドキュメントに合言葉（平文）が入っていて、この端末がまだ知らない時は取り込む（最初に作った合言葉を、平文を持たない端末でも設定画面で見られるように）
-    if(!pendingRoomPass && !currentRoomPass && typeof data.passPlain==="string" && data.passPlain) rememberRoomPass(data.passPlain);
+    scrubLegacyPassPlain(data); // 旧版が書いた合言葉の平文が残っていたら消す（平文は共有データから読み取らない）
   }
   saveLocal();
   shareMode = "shared";
   if(pendingRoomPass){ rememberRoomPass(pendingRoomPass); pendingRoomPass = ""; } // 部屋が開けたので、入力された合言葉を この端末に覚える
-  // この端末が合言葉を知っているのに ドキュメント側にまだ無い時は、ドキュメントにも保持する（他の端末でも見られるように）
-  if(currentRoomPass && shareDocRef && !(data && data.passPlain === currentRoomPass)){
-    try{ shareDocRef.update({ passPlain: currentRoomPass }).catch(()=>{}); }catch(e){}
-  }
   updateRoomPassUI();
   setShareState("共有中（家族と おなじ子）");
   subscribeShare();
@@ -3790,8 +4038,8 @@ async function initShare(){
     try{ stored = localStorage.getItem(PASS_FLAG_KEY); }catch(e){}
     if(stored){
       // 端末に覚えている平文が そのハッシュと一致する時だけ、表示用に取り込む
-      // （別の部屋の平文が残っていたら捨てる。端末に平文が無い時は、openPetForHash／
-      // acceptShared が共有ドキュメントの passPlain から読み取って表示できるようにする）
+      // （別の部屋の平文が残っていたら捨てる。端末に平文が無い時は、設定画面の
+      // 「合言葉を 表示する」で入力→照合して表示できる）
       try{
         const plain = localStorage.getItem(PASS_PLAIN_KEY);
         if(plain){
@@ -3840,9 +4088,35 @@ document.getElementById("btnPassEnter").addEventListener("click", async ()=>{
     err.textContent = "共有に つなげませんでした。接続を 確認して もう一度 試してね";
   }
 });
+/* 設定画面「この部屋の合言葉」: 平文の控えが無い端末では、最初に決めた
+   合言葉を入れてもらい、いま開いている部屋のハッシュと一致したら
+   （＝本当にこの部屋の合言葉だと確認できたら）表示する。
+   ハッシュは一方向なので、控えがどこにも無い合言葉は入力で確かめるしかない */
+document.getElementById("btnPassReveal").addEventListener("click", async ()=>{
+  ensureAudio();
+  const err = document.getElementById("passRevealErr");
+  const inp = document.getElementById("setPassReveal");
+  const p = inp.value;
+  if(shareMode!=="shared" || !sharePassHash){ err.textContent = "共有に つながっていないので、合言葉は 確認できません"; return; }
+  if(!p){ err.textContent = "合言葉を 入れてね"; return; }
+  if(passLen(p) < 4){ err.textContent = "合言葉は 4文字以上だよ"; return; }
+  err.textContent = "確認しています…";
+  try{
+    const h = await hashPass(p);
+    if(h === sharePassHash){
+      rememberRoomPass(p); // この端末にだけ覚えて、上の欄に表示する（共有データには出さない）
+      inp.value = ""; err.textContent = "";
+      log("🔑 この部屋の合言葉を 確認して 表示した");
+    } else {
+      err.textContent = "その合言葉は いまの部屋のものと ちがいます";
+    }
+  }catch(e){
+    err.textContent = "確認できませんでした。接続を 確認して もう一度 試してね";
+  }
+});
 /* 合言葉欄の Enter キー: 日本語入力（IME）の変換確定の Enter では
    送信せず、変換が終わった後の Enter だけをボタン押下として扱う */
-[["passIn","btnPassEnter"],["passNew1","btnPassSetup"],["passNew2","btnPassSetup"],["setRoomPass","btnGoRoom"]].forEach(([inputId, btnId])=>{
+[["passIn","btnPassEnter"],["passNew1","btnPassSetup"],["passNew2","btnPassSetup"],["setRoomPass","btnGoRoom"],["setPassReveal","btnPassReveal"]].forEach(([inputId, btnId])=>{
   const inp = document.getElementById(inputId);
   if(!inp) return;
   inp.addEventListener("keydown", (e)=>{
@@ -3896,10 +4170,11 @@ function syncSettingsUI(){
   if(dsel) dsel.value = decoTheme;
   document.getElementById("btnSetCam").textContent = camOn ? "ON" : "OFF";
   const ss = document.getElementById("setSpeedSel");
-  if(ss) ss.value = gameSpeed;
+  if(ss){ gameSpeed = "normal"; ss.value = "normal"; } // 実時間1倍に固定（保存済みの速度設定は表示にも反映しない）
   document.getElementById("setResetConfirm").classList.add("hidden");
   const rp = document.getElementById("setRoomPass"); if(rp && document.activeElement !== rp) rp.value = "";
   const re = document.getElementById("roomErr"); if(re) re.textContent = "";
+  const pe = document.getElementById("passRevealErr"); if(pe) pe.textContent = "";
   const im = document.getElementById("introCopyMsg"); if(im){ im.textContent = ""; im.classList.remove("ok"); }
 }
 function openSettings(){
@@ -3966,7 +4241,7 @@ document.getElementById("btnSetCam").addEventListener("click", (e)=>{
   setTimeout(()=>{ e.target.textContent = camOn ? "ON" : "OFF"; }, 1200); // カメラ許可の結果を待って表示を合わせる
 });
 document.getElementById("setSpeedSel").addEventListener("change", (e)=>{
-  gameSpeed = e.target.value;
+  gameSpeed = "normal"; e.target.value = "normal"; // 実時間1倍に固定: 速度変更は受け付けない
 });
 document.getElementById("btnSetReset").addEventListener("click", ()=>{
   document.getElementById("setResetConfirm").classList.remove("hidden");
@@ -4010,7 +4285,7 @@ document.getElementById("btnGoRoom").addEventListener("click", async ()=>{
   err.textContent = "部屋に 移動しています…";
   try{
     const hash = await hashPass(p);
-    if(hash === sharePassHash){ rememberRoomPass(p); if(shareDocRef){ try{ shareDocRef.update({ passPlain: currentRoomPass }).catch(()=>{}); }catch(e){} } err.textContent = "それは いま いる部屋の 合言葉だよ（上の「この部屋の合言葉」に 表示しました）"; goingRoom = false; return; } // いまの合言葉を打ってくれた場合は、この端末に覚えるのに加えて共有ドキュメントにも保持し、他の端末でも表示できるようにする
+    if(hash === sharePassHash){ rememberRoomPass(p); err.textContent = "それは いま いる部屋の 合言葉だよ（上の「この部屋の合言葉」に 表示しました）"; goingRoom = false; return; } // いまの合言葉を打ってくれた場合は、この端末にだけ覚えて表示する（共有データには出さない）
     try{ if(shareDirty) flushShareSave(); }catch(e){} // いまの子の最新状態を その合言葉の置き場へ送ってから離れる
     if(shareSaveTimer){ clearTimeout(shareSaveTimer); shareSaveTimer = null; }
     if(shareUnsub){ try{ shareUnsub(); }catch(e){} shareUnsub = null; }
@@ -4047,14 +4322,20 @@ function finishBoot(){
     if(!Array.isArray(S.mossSpots) || typeof S.mossAcc!=="number") ensureMoss(); // 旧セーブ互換: 苔（初回だけ今の清潔度に合わせて初期化）
     if(S.bellyZeroSince===undefined) S.bellyZeroSince = 0; // 旧セーブ互換: おなか0の継続記録（未記録は0扱い。0のままなら直後の実時間減衰で記録が始まる）
     ensureReaperFields(); // 旧セーブ互換: 死神の出現回数・確率軽減
+    gameSpeed = "normal"; // 保存済みの速度設定があっても実時間1倍に固定する
+    ensureRealTimeFields(); // 旧セーブ互換: 実時間の誕生時刻・最終判定時刻（加速で膨らんだ日数は現実の暦日に是正される）
     if(S.voice && !S.voice.type) S.voice.type = "normal"; // 旧セーブの声は「ふつう」として読み替える
     if(!lastInteractAt) lastInteractAt = Date.now(); // 最終操作時刻が無い旧セーブは 読み込み時刻を起点にする（即死させない）
     if(!lastDecayAt) lastDecayAt = Date.now(); // 減衰の起点が無い旧セーブは 読み込み時刻を起点にする（遡って減らさない）
     screen = "main"; checkGrowth._last = growth().stage;
     applyRealDecay(); // ページを閉じている間に進んだ おなか・水の実時間減衰を反映する
+    processRealHours(); // ページを閉じている間に過ぎた現実の時間を、1時間判定・日数・朝6時の成長へ反映する（移行直後は是正のみで一括判定しない）
+    if(!S){ if(screen!=="dead") screen = "egg"; } // 実時間判定で星になった場合は die() が表示したお見送り画面をそのまま使う
+    else {
     processPoopDue(); // 閉じている間に予定時刻を過ぎた うんちも出す
     renderStats();
     checkNeglectDeath(); // ページを閉じている間に放置が72時間を超えていたら、星になる確率抽選を行う
+    }
   } else screen = "egg";
   showScreen();
   if(screen==="main" && S) setTimeout(()=>{ try{ say(pickWithName(LINES.boot, LINES.bootName, 0.85)); }catch(e){} }, 600);
