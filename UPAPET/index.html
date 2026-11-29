@@ -195,6 +195,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
 .setRow .lab{flex:1;line-height:1.45}
 .setRow button{flex:0 0 auto;font-family:inherit;font-size:5.1cqw;font-weight:700;border:1.5px solid var(--line);background:var(--btn);color:var(--ink);border-radius:8px;padding:1.8cqw 3.6cqw;cursor:pointer;min-width:26cqw}
 .setNote{font-size:4.6cqw;color:var(--sub);line-height:1.5;margin-top:1.2cqw}
+.introUrl{word-break:break-all;font-size:4.6cqw;color:var(--accent2);line-height:1.45;text-decoration:underline}
+.qrBox{display:flex;justify-content:center;margin-top:2.5cqw}
+.qrBox svg{width:54cqw;height:54cqw;background:#fff;border:1.5px solid var(--line);border-radius:10px}
 .setGone{display:none !important}
 .setMsg{font-size:4.9cqw;font-weight:700;min-height:5.5cqw;margin-top:1.5cqw;line-height:1.45}
 .setMsg.ok{color:#2e8b57}
@@ -353,6 +356,11 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
     <input id="setRoomPass" type="text" placeholder="行きたい部屋の合言葉（日本語もOK）" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="ja">
     <div class="gateErr" id="roomErr"></div>
     <div class="row" style="margin-top:2cqw"><button id="btnGoRoom" class="primary">この部屋に行く</button></div>
+    <div class="setSec">紹介リンク</div>
+    <div class="setNote">スマホの カメラで このQRコードを 読み取ると、UPER LIFEの ページが 開きます。下の リンクを コピーして 送ることも できます。</div>
+    <div class="setRow"><span class="lab introUrl" id="introUrlText">https://jogo-jpn.github.io/my_freakin_tool/UPAPET/</span><button id="btnCopyIntro">コピー</button></div>
+    <div class="setMsg" id="introCopyMsg"></div>
+    <div class="qrBox"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 41 41" role="img" aria-label="UPER LIFEのページを開くQRコード"><rect width="41" height="41" fill="#fff"/><path d="M4 4h7v1h-7zM13 4h1v1h-1zM16 4h2v1h-2zM21 4h1v1h-1zM23 4h1v1h-1zM26 4h2v1h-2zM30 4h7v1h-7zM4 5h1v1h-1zM10 5h1v1h-1zM15 5h1v1h-1zM17 5h3v1h-3zM22 5h1v1h-1zM25 5h4v1h-4zM30 5h1v1h-1zM36 5h1v1h-1zM4 6h1v1h-1zM6 6h3v1h-3zM10 6h1v1h-1zM13 6h3v1h-3zM17 6h1v1h-1zM20 6h1v1h-1zM22 6h1v1h-1zM26 6h2v1h-2zM30 6h1v1h-1zM32 6h3v1h-3zM36 6h1v1h-1zM4 7h1v1h-1zM6 7h3v1h-3zM10 7h1v1h-1zM13 7h2v1h-2zM16 7h3v1h-3zM20 7h3v1h-3zM24 7h3v1h-3zM28 7h1v1h-1zM30 7h1v1h-1zM32 7h3v1h-3zM36 7h1v1h-1zM4 8h1v1h-1zM6 8h3v1h-3zM10 8h1v1h-1zM14 8h1v1h-1zM16 8h1v1h-1zM18 8h1v1h-1zM22 8h4v1h-4zM30 8h1v1h-1zM32 8h3v1h-3zM36 8h1v1h-1zM4 9h1v1h-1zM10 9h1v1h-1zM12 9h5v1h-5zM19 9h2v1h-2zM22 9h2v1h-2zM28 9h1v1h-1zM30 9h1v1h-1zM36 9h1v1h-1zM4 10h7v1h-7zM12 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM22 10h1v1h-1zM24 10h1v1h-1zM26 10h1v1h-1zM28 10h1v1h-1zM30 10h7v1h-7zM13 11h1v1h-1zM15 11h2v1h-2zM18 11h5v1h-5zM25 11h4v1h-4zM4 12h1v1h-1zM7 12h1v1h-1zM9 12h2v1h-2zM12 12h1v1h-1zM15 12h4v1h-4zM25 12h1v1h-1zM27 12h3v1h-3zM31 12h1v1h-1zM4 13h2v1h-2zM7 13h2v1h-2zM13 13h1v1h-1zM17 13h1v1h-1zM20 13h2v1h-2zM24 13h3v1h-3zM29 13h3v1h-3zM35 13h2v1h-2zM4 14h3v1h-3zM8 14h1v1h-1zM10 14h2v1h-2zM14 14h2v1h-2zM17 14h2v1h-2zM20 14h1v1h-1zM22 14h3v1h-3zM30 14h3v1h-3zM34 14h1v1h-1zM36 14h1v1h-1zM4 15h2v1h-2zM8 15h2v1h-2zM11 15h1v1h-1zM14 15h1v1h-1zM17 15h1v1h-1zM19 15h2v1h-2zM22 15h2v1h-2zM25 15h6v1h-6zM32 15h2v1h-2zM36 15h1v1h-1zM4 16h1v1h-1zM6 16h2v1h-2zM9 16h3v1h-3zM14 16h1v1h-1zM18 16h3v1h-3zM22 16h1v1h-1zM24 16h1v1h-1zM27 16h1v1h-1zM29 16h3v1h-3zM33 16h1v1h-1zM35 16h2v1h-2zM4 17h1v1h-1zM6 17h3v1h-3zM12 17h1v1h-1zM14 17h6v1h-6zM21 17h2v1h-2zM24 17h2v1h-2zM27 17h2v1h-2zM30 17h1v1h-1zM32 17h2v1h-2zM35 17h2v1h-2zM5 18h1v1h-1zM8 18h4v1h-4zM14 18h1v1h-1zM16 18h5v1h-5zM22 18h2v1h-2zM26 18h2v1h-2zM29 18h3v1h-3zM34 18h2v1h-2zM5 19h1v1h-1zM7 19h1v1h-1zM9 19h1v1h-1zM12 19h1v1h-1zM14 19h2v1h-2zM17 19h1v1h-1zM20 19h2v1h-2zM24 19h2v1h-2zM28 19h1v1h-1zM30 19h1v1h-1zM32 19h1v1h-1zM35 19h1v1h-1zM4 20h1v1h-1zM6 20h1v1h-1zM8 20h3v1h-3zM12 20h6v1h-6zM19 20h1v1h-1zM21 20h2v1h-2zM25 20h4v1h-4zM30 20h1v1h-1zM32 20h1v1h-1zM35 20h1v1h-1zM4 21h1v1h-1zM6 21h1v1h-1zM9 21h1v1h-1zM12 21h6v1h-6zM20 21h2v1h-2zM25 21h1v1h-1zM27 21h3v1h-3zM31 21h1v1h-1zM33 21h1v1h-1zM35 21h1v1h-1zM4 22h5v1h-5zM10 22h1v1h-1zM12 22h3v1h-3zM17 22h1v1h-1zM21 22h1v1h-1zM26 22h1v1h-1zM29 22h1v1h-1zM34 22h3v1h-3zM7 23h3v1h-3zM13 23h5v1h-5zM25 23h2v1h-2zM28 23h4v1h-4zM36 23h1v1h-1zM6 24h1v1h-1zM8 24h3v1h-3zM13 24h1v1h-1zM15 24h3v1h-3zM19 24h1v1h-1zM21 24h1v1h-1zM23 24h1v1h-1zM27 24h3v1h-3zM31 24h2v1h-2zM7 25h1v1h-1zM9 25h1v1h-1zM11 25h3v1h-3zM15 25h1v1h-1zM18 25h2v1h-2zM23 25h1v1h-1zM29 25h2v1h-2zM33 25h4v1h-4zM4 26h4v1h-4zM10 26h1v1h-1zM13 26h5v1h-5zM20 26h2v1h-2zM23 26h1v1h-1zM25 26h2v1h-2zM28 26h2v1h-2zM32 26h2v1h-2zM36 26h1v1h-1zM5 27h1v1h-1zM9 27h1v1h-1zM11 27h2v1h-2zM14 27h1v1h-1zM18 27h2v1h-2zM25 27h1v1h-1zM28 27h2v1h-2zM32 27h2v1h-2zM35 27h1v1h-1zM4 28h1v1h-1zM6 28h5v1h-5zM12 28h1v1h-1zM15 28h2v1h-2zM18 28h1v1h-1zM20 28h2v1h-2zM23 28h10v1h-10zM36 28h1v1h-1zM12 29h1v1h-1zM15 29h2v1h-2zM18 29h1v1h-1zM20 29h2v1h-2zM23 29h6v1h-6zM32 29h2v1h-2zM35 29h2v1h-2zM4 30h7v1h-7zM13 30h1v1h-1zM16 30h2v1h-2zM21 30h2v1h-2zM24 30h1v1h-1zM28 30h1v1h-1zM30 30h1v1h-1zM32 30h4v1h-4zM4 31h1v1h-1zM10 31h1v1h-1zM12 31h1v1h-1zM14 31h1v1h-1zM20 31h3v1h-3zM24 31h3v1h-3zM28 31h1v1h-1zM32 31h1v1h-1zM35 31h2v1h-2zM4 32h1v1h-1zM6 32h3v1h-3zM10 32h1v1h-1zM16 32h4v1h-4zM22 32h3v1h-3zM26 32h1v1h-1zM28 32h6v1h-6zM36 32h1v1h-1zM4 33h1v1h-1zM6 33h3v1h-3zM10 33h1v1h-1zM12 33h1v1h-1zM15 33h3v1h-3zM19 33h4v1h-4zM24 33h1v1h-1zM26 33h3v1h-3zM30 33h1v1h-1zM32 33h1v1h-1zM34 33h1v1h-1zM4 34h1v1h-1zM6 34h3v1h-3zM10 34h1v1h-1zM13 34h1v1h-1zM16 34h1v1h-1zM19 34h2v1h-2zM22 34h1v1h-1zM24 34h2v1h-2zM27 34h1v1h-1zM32 34h3v1h-3zM36 34h1v1h-1zM4 35h1v1h-1zM10 35h1v1h-1zM13 35h2v1h-2zM16 35h2v1h-2zM21 35h2v1h-2zM24 35h7v1h-7zM4 36h7v1h-7zM12 36h2v1h-2zM16 36h1v1h-1zM18 36h3v1h-3zM25 36h1v1h-1zM28 36h3v1h-3zM32 36h2v1h-2zM35 36h1v1h-1z" fill="#3a2b33"/></svg></div>
     <div class="setSec">リセット</div>
     <div class="setRow"><span class="lab">現在の子・セーブデータを 全て消して、新しい卵から 始めます。</span><button id="btnSetReset">リセット</button></div>
     <div id="setResetConfirm" class="hidden">
@@ -411,15 +419,52 @@ CONFIG — 調整値はここに集約。表示は iPhone フルスクリーン�
 水槽ロジカル座標は 320×156 を画面いっぱいに引き伸ばして使う。
 ============================================================ */
 /* アプリのバージョン（画面右下に小さく表示する。上げる時はここだけ変える） */
-const APP_VERSION = "v1.0";
+const APP_VERSION = "v1.1";
 try{ document.getElementById("versionTag").textContent = APP_VERSION; }catch(e){}
+/* ---------- 起動時の自動アップデート確認 ----------
+   ページを開いた時に、キャッシュを使わず自分のHTMLを取り直して
+   APP_VERSION を比べる。サーバー側が新しい版になっていたら、1回だけ
+   自動で再読み込みして最新版で開く。
+   無限ループ防止: 再読み込み前に「どの版へ更新中か＋時刻」を
+   sessionStorage に残し、同じ版への再読み込みは二度としない。
+   短時間（60秒以内）の連続再読み込みもしない。確認に失敗したら
+   何もせず今の版のまま続ける（オフライン等で壊れないように）。 */
+(function checkForUpdate(){
+  try{
+    if(location.protocol !== "http:" && location.protocol !== "https:") return;
+    const KEY = "uper_life_update_guard";
+    let guard = null;
+    try{ guard = JSON.parse(sessionStorage.getItem(KEY) || "null"); }catch(e){}
+    if(guard && guard.to === APP_VERSION){
+      // さっきこの版へ更新して開き直したところ。再読み込みはしない
+      try{ sessionStorage.removeItem(KEY); }catch(e){}
+      return;
+    }
+    const url = location.pathname + "?_upd=" + Date.now();
+    fetch(url, { cache: "no-store", credentials: "same-origin" }).then(r=>{
+      if(!r.ok) return null;
+      return r.text();
+    }).then(html=>{
+      if(!html) return;
+      const m = html.match(/const APP_VERSION = "([^"]+)"/);
+      if(!m) return;
+      const latest = m[1];
+      if(latest === APP_VERSION) return; // すでに最新
+      const now = Date.now();
+      if(guard && guard.to === latest) return; // その版へは既に更新を試みた
+      if(guard && now - (guard.at || 0) < 60000) return; // 直前に再読み込みしたばかり
+      try{ sessionStorage.setItem(KEY, JSON.stringify({ to: latest, at: now })); }catch(e){}
+      location.reload();
+    }).catch(()=>{});
+  }catch(e){}
+})();
 const CONFIG = {
 LOGICAL_W: 320, LOGICAL_H: 240, TANK_H: 156,
 CHAR_W: { baby: 104, child: 128, adult: 148 }, // 水槽内表示幅(px)。おとなで画面幅の半分弱
 SPEED_MS: { normal: 30000, fast: 5000, super: 1000 },
 DEFAULT_SPEED: "normal",
-DECAY: { belly: 25, water: 100/48, energyAwake: 7, energySleep: 25, moodCenter: 45, moodNeglectPerHour: 3, neglectAfterHours: 3 }, // belly は -25/実時間1時間（満腹100から現実の4時間で0）。water は -(100/48)/実時間1時間（清潔100から、掃除しないで現実の48時間経つと0＝最大まで汚れる）。どちらも実時間ルールで速度設定の影響を受けない
-STARVE: { moodPerHour: 6, riskAfterHours: 48, baseChancePerHour: 0.02, chanceGrowthPerHour: 0.008, maxChancePerHour: 0.30 }, // おなか0の継続ルール: 0の間は きげんが -moodPerHour/ゲーム内1時間ずつ悪化する。0になってから実時間 riskAfterHours（48時間）を過ぎたら、ゲーム内1時間ごとに星になる抽選を行い、当選確率は baseChancePerHour から超過1時間ごとに chanceGrowthPerHour ずつ上がっていく（上限 maxChancePerHour）。即死ではない
+DECAY: { belly: 25, water: 100/48, energyAwake: 7, energySleep: 25, moodCenter: 45, moodNeglectPerHour: 1.5, neglectAfterHours: 3 }, // belly は -25/実時間1時間（満腹100から現実の4時間で0）。water は -(100/48)/実時間1時間（清潔100から、掃除しないで現実の48時間経つと0＝最大まで汚れる）。どちらも実時間ルールで速度設定の影響を受けない
+STARVE: { moodPerHour: 3, riskAfterHours: 48, baseChancePerHour: 0.02, chanceGrowthPerHour: 0.008, maxChancePerHour: 0.30 }, // おなか0の継続ルール: 0の間は きげんが -moodPerHour/ゲーム内1時間ずつ悪化する。0になってから実時間 riskAfterHours（48時間）を過ぎたら、ゲーム内1時間ごとに星になる抽選を行い、当選確率は baseChancePerHour から超過1時間ごとに chanceGrowthPerHour ずつ上がっていく（上限 maxChancePerHour）。即死ではない
 HEALTH: { badOne: -10, badMany: -16, good: 8, goodBelly: 40, goodWater: 50, sickUnder: 45, dangerUnder: 15, dieHoursAtZero: 2 },
 CARE: {
 feed: { belly: 20, favBelly: 20, energy: 15, favMood: 15, pt: 2, waterCost: 2, sickHalf: true }, // belly/favBelly: 満腹の回復は餌1回で一律+20まで。好物でも満腹量は増やさず、満タンまで一気に回復させない（好物の差は きげん favMood のみ）。energy: 餌を実際に食べた時だけ げんきも+15回復する（上限100。おなか98以上で食べなかった時は回復しない） // waterCost: 餌やり1回で清潔度が少し下がる（食べ残し・フンのイメージ）。汚れ（清潔度の低下）の発生源は「餌やり」と「時間経過（実時間減衰）」の2つだけ。それ以外の操作・要因では汚れない
@@ -1752,7 +1797,7 @@ function gameHour(){
     if(st.energy <= threshold){ S.sleeping=true; target={x:84,y:104}; say(pick(LINES.sleep)); log("💤 眠ってしまった"); }
   }
   // ※ おなか（belly）と水（water）の減衰はここでは行わない。実時間ルール（applyRealDecay）で別管理
-  st.mood += (CONFIG.DECAY.moodCenter - st.mood)*0.12;
+  st.mood += (CONFIG.DECAY.moodCenter - st.mood)*0.06; // きげんの自然な増減は半分の速さに緩めた（時間経過で下がるのが早すぎたため。おなか・みず・げんき等の減り方は変更なし）
   neglectHours++;
   if(neglectHours > CONFIG.DECAY.neglectAfterHours) st.mood = clamp(st.mood - CONFIG.DECAY.moodNeglectPerHour * p.moodRate/100);
   if(st.belly <= 0) st.mood = clamp(st.mood - CONFIG.STARVE.moodPerHour * p.moodRate/100); // おなかが0の間は きげんが悪化し続ける。おなか0は たいちょう減少には効かず、きげん悪化と48時間後の空腹抽選（下記）だけに効く
@@ -3441,6 +3486,7 @@ function syncSettingsUI(){
   document.getElementById("setResetConfirm").classList.add("hidden");
   const rp = document.getElementById("setRoomPass"); if(rp && document.activeElement !== rp) rp.value = "";
   const re = document.getElementById("roomErr"); if(re) re.textContent = "";
+  const im = document.getElementById("introCopyMsg"); if(im){ im.textContent = ""; im.classList.remove("ok"); }
 }
 function openSettings(){
   syncSettingsUI();
@@ -3461,6 +3507,42 @@ document.getElementById("btnSetClock").addEventListener("click", (e)=>{
   toggleClock();
   e.target.textContent = clockOn ? "ON" : "OFF";
 });
+/* ---------- 紹介リンクのコピー（QRコードと同じURL。タップでクリップボードへ） ---------- */
+const INTRO_URL = "https://jogo-jpn.github.io/my_freakin_tool/UPAPET/";
+let introCopyTimer = null;
+function copyIntroLink(){
+  ensureAudio();
+  const msg = document.getElementById("introCopyMsg");
+  const done = ()=>{
+    msg.textContent = "コピーしました！ 友達に 送ってね。";
+    msg.classList.add("ok");
+    clearTimeout(introCopyTimer);
+    introCopyTimer = setTimeout(()=>{ msg.textContent = ""; msg.classList.remove("ok"); }, 3000);
+  };
+  const fail = ()=>{
+    msg.textContent = "コピーできませんでした。リンクを 長押しして コピーしてね。";
+    msg.classList.remove("ok");
+  };
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(INTRO_URL).then(done).catch(()=>{ fallbackCopyIntro(done, fail); });
+  }else{
+    fallbackCopyIntro(done, fail);
+  }
+}
+function fallbackCopyIntro(done, fail){
+  try{
+    const ta = document.createElement("textarea");
+    ta.value = INTRO_URL;
+    ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.focus(); ta.select();
+    const ok = document.execCommand("copy");
+    document.body.removeChild(ta);
+    if(ok) done(); else fail();
+  }catch(e){ fail(); }
+}
+document.getElementById("btnCopyIntro").addEventListener("click", copyIntroLink);
+document.getElementById("introUrlText").addEventListener("click", copyIntroLink);
 document.getElementById("setDecoSel").addEventListener("change", (e)=>{
   ensureAudio();
   setDecoTheme(e.target.value); // 選んだ瞬間にフレームへ反映し、この端末に保存する
