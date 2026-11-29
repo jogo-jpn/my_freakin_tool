@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:,">
-<title>ウーパールーパー育成シミュレーター</title>
+<title>UPER LIFE（うーぱーらいふ）</title>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <style>
@@ -58,6 +58,12 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
 .tank canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges}
 #mossCanvas{z-index:3;pointer-events:none}
 #char{position:absolute;z-index:2;width:46%;transform:translate(-50%,-50%);image-rendering:pixelated;pointer-events:none;transition:filter .4s}
+/* うんち: キャラと同じDOMの<img>で描く。水槽キャンバス(320×156)に描くと実機では画面いっぱいに引き伸ばされてドットが粗く潰れるため */
+.poopImg{position:absolute;z-index:1;transform:translate(-50%,-50%);image-rendering:pixelated;pointer-events:none}
+/* 死神: 星のリスクが有効な間だけ現れ、キャラに付き纏う。タッチを受けるので pointer-events は auto（水槽側のタップ処理とは stopPropagation で分離する） */
+#reaper{position:absolute;z-index:5;transform:translate(-50%,-50%);image-rendering:pixelated;display:none;cursor:pointer;touch-action:none;opacity:.5;filter:drop-shadow(0 2px 5px rgba(20,10,40,.4))}
+#reaper.bye{opacity:0;transition:opacity .9s ease}
+#reaperCount{position:absolute;z-index:6;transform:translate(-50%,-100%);background:rgba(28,22,44,.88);color:#e9e2ff;font-size:3.6cqw;font-weight:700;line-height:1.3;padding:.6cqw 2.2cqw;border-radius:99px;pointer-events:none;display:none;white-space:nowrap}
 /* モード中の操作ヒント */
 .modeHint{position:absolute;left:50%;top:calc(var(--sat) + max(40px,10.5cqw) + 10px);transform:translateX(-50%);z-index:7;max-width:92%;background:rgba(30,24,20,.78);color:#ffe9c9;font-size:4.4cqw;font-weight:700;line-height:1.45;text-align:center;padding:1.8cqw 3.4cqw;border-radius:99px;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* 餌やり: 飛んでいく餌（選んだ餌のイラスト） */
@@ -68,6 +74,12 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
 /* 消灯モード: 右上の電気ボタンで ON にすると水槽全体が薄暗くなる。
    暗さは lightsOff に応じて JS が opacity を切り替える（transition で滑らかに） */
 #sleepShade{position:absolute;inset:0;z-index:30;pointer-events:none;background:#05081a;opacity:0;transition:opacity .8s ease}
+/* あそび失敗の暗転: あそぶモードで失敗した時だけ、失敗BGMが流れている間
+   画面全体を暗くする。消灯モードの #sleepShade とは別物で、こちらは
+   JS（playFailEffect）が .show を付け外しする。pointer-events:none なので
+   暗転中も操作は妨げない */
+#failShade{position:absolute;inset:0;z-index:26;pointer-events:none;background:#07040f;opacity:0;transition:opacity .5s ease}
+#failShade.show{opacity:.62;transition:opacity .3s ease}
 /* 電気（照明）ボタン: 画面右上。タップで消灯モード ON/OFF */
 #btnLight{position:absolute;top:calc(var(--sat) + max(40px,10.5cqw) + 8px);right:2.5cqw;z-index:11;width:11cqw;height:11cqw;max-width:52px;max-height:52px;border-radius:50%;border:1.5px solid rgba(255,255,255,.35);background:rgba(30,24,20,.55);color:#ffe9a8;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 #btnLight svg{width:58%;height:58%}
@@ -121,8 +133,35 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
 .cup.hasFood.up .cupFood{display:block}
 .cup.up .cupImg{transform:translateY(-54%)}
 .cup.hop .cupImg{transform:translateY(-15%)}
+.cup.fast{transition:left .24s ease-in-out}
+/* 泡キャッチ（あそぶの新ゲーム）: 下から昇る泡をタップで割る。金色は高得点、トゲ泡は失敗 */
+#bubbleLayer{position:absolute;inset:0;z-index:5;pointer-events:none;overflow:hidden}
+.bub{position:absolute;border-radius:50%;pointer-events:auto;cursor:pointer;touch-action:none;transform:translate(-50%,-50%);border:2px solid rgba(255,255,255,.9);background:radial-gradient(circle at 32% 30%,rgba(255,255,255,.95),rgba(190,235,255,.35) 45%,rgba(120,200,240,.28));box-shadow:inset 0 0 6px rgba(255,255,255,.65)}
+.bub.gold{border-color:#ffe066;background:radial-gradient(circle at 32% 30%,#fffbe8,#ffd94d 55%,#f5a623);box-shadow:0 0 12px rgba(255,200,40,.85)}
+.bub.spiky{border-color:#241f31;background:radial-gradient(circle at 40% 35%,#9a8fb0,#4a4258 60%,#2e2a3a);clip-path:polygon(50% 0%,59% 12%,72% 6%,76% 19%,90% 16%,90% 30%,100% 36%,94% 48%,100% 60%,90% 66%,92% 80%,80% 82%,78% 95%,66% 90%,56% 100%,47% 89%,34% 96%,32% 83%,18% 84%,18% 70%,4% 64%,10% 52%,2% 40%,13% 34%,12% 20%,25% 20%,30% 7%,42% 13%)}
+.bub.pop{transform:translate(-50%,-50%) scale(1.7);opacity:0;transition:transform .13s ease,opacity .13s ease}
+/* まねっこ（あそぶの新ゲーム）: 方向パッド */
+#mimicLayer{position:absolute;left:0;right:0;z-index:6;display:flex;gap:2.5cqw;justify-content:center;bottom:calc(max(60px,15cqw) + max(44px,11.5cqw) + env(safe-area-inset-bottom) + 10px)}
+.mimicPad{width:15cqw;height:15cqw;max-width:64px;max-height:64px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(30,24,20,.72);color:#ffe9c9;font-size:7cqw;font-weight:800;cursor:pointer;padding:0;line-height:1;font-family:inherit}
+.mimicPad.on{background:#e85d8a;color:#fff;transform:scale(1.12)}
+.mimicPad:active{transform:scale(.94)}
+/* あそび選択画面（あそぶボタンで入り、遊びをタップで選ぶ）
+   カードが画面に収まらない時は縦スクロールで選ぶ。スクロール成立の条件:
+   ・touch-action:pan-y（.device の touch-action:none を打ち消す。設定画面と同じ方式）
+   ・JS 側の touchmove 抑止から #playSelect を除外（そちらも参照）
+   ・justify-content は flex-start＋先頭/末尾の auto マージン。center だと
+     はみ出した上側がスクロール原点より上に逃げて永遠に届かなくなる。
+     auto マージンは収まる時だけ中央寄せとして働き、はみ出す時は 0 になる
+   ・z-index はステータス帯(8)・ボタン帯(9)より上。開いている間は帯を覆い、
+     下の方のカードが帯の裏に隠れて押せなくなるのを防ぐ */
+#playSelect{position:absolute;inset:0;z-index:10;background:rgba(22,30,44,.74);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:1.8cqw;padding:4cqw;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#playSelect .psTitle{color:#ffe9c9;font-size:6.4cqw;font-weight:800;margin-top:auto}
+#playSelect button{width:88%;font-family:inherit;text-align:left;border:2px solid rgba(217,160,90,.85);background:rgba(255,253,248,.96);color:#3a2b33;border-radius:14px;padding:2cqw 3.4cqw;cursor:pointer;font-size:5.2cqw;font-weight:800}
+#playSelect button small{display:block;font-size:3.9cqw;font-weight:700;color:#7a6672;margin-top:.4cqw}
+#playSelect button:active{background:#ffe3ec}
+#playSelect button.psCancel{text-align:center;border-radius:99px;background:rgba(255,253,248,.85);margin-bottom:auto}
 .hidden{display:none!important}
-.device.covered .speech,.device.covered .tank,.device.covered .status,.device.covered .btnband,.device.covered .foodChips,.device.covered .heldFood,.device.covered #cupLayer{display:none!important}
+.device.covered .speech,.device.covered .tank,.device.covered .status,.device.covered .btnband,.device.covered .foodChips,.device.covered .heldFood,.device.covered #cupLayer,.device.covered #bubbleLayer,.device.covered #mimicLayer,.device.covered #playSelect{display:none!important}
 /* 320x240内オーバーレイ画面 */
 .screen{position:absolute;inset:0;background:var(--panel);color:var(--ink);display:flex;flex-direction:column;padding:calc(3cqw + var(--sat)) 3cqw calc(3cqw + var(--sab));z-index:5}
 .screen h2{font-size:6.2cqw;margin:0 0 1.5cqw}
@@ -171,6 +210,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
 .memorial.starred #starForm{opacity:1;transform:translateX(-50%) scale(1);transition:opacity 1.2s ease,transform 1.2s ease;animation:starTwinkle 1.1s ease-in-out 1.2s infinite alternate}
 @keyframes starTwinkle{from{filter:drop-shadow(0 0 6px rgba(255,230,140,.65)) brightness(1)}to{filter:drop-shadow(0 0 17px rgba(255,240,170,1)) brightness(1.3)}}
 @media (prefers-reduced-motion: reduce){#deadImgWrap{transition-duration:.9s}.spark{animation-duration:1.2s}}
+/* バージョン表示（画面の右下に小さく。値は JS の APP_VERSION 定数が正） */
+#versionTag{position:fixed;right:10px;bottom:calc(6px + env(safe-area-inset-bottom));z-index:60;font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--sub);opacity:.75;pointer-events:none}
 /* カメラ動き検知の作業用要素（画面には出さない。設定画面のカメラON/OFFで使う） */
 .camHidden{position:absolute;left:-9999px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}
 .camHidden video{width:1px;height:1px}
@@ -197,6 +238,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
   <div class="tank" id="tank">
     <canvas id="tankCanvas" width="320" height="156"></canvas>
     <img id="char" alt="ウーパールーパー" draggable="false">
+    <img id="reaper" alt="死神" draggable="false">
+    <div id="reaperCount"></div>
     <canvas id="mossCanvas" width="320" height="156"></canvas>
     <div id="zzz">Z z</div>
     <div class="modeHint hidden" id="modeHint"></div>
@@ -214,6 +257,22 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
   </div>
   <div class="feedCooldown hidden" id="feedCooldown"></div>
   <div id="cupLayer" class="hidden"></div>
+  <div id="bubbleLayer" class="hidden"></div>
+  <div id="mimicLayer" class="hidden">
+    <button class="mimicPad" data-dir="0" aria-label="ひだり">←</button>
+    <button class="mimicPad" data-dir="1" aria-label="うえ">↑</button>
+    <button class="mimicPad" data-dir="3" aria-label="した">↓</button>
+    <button class="mimicPad" data-dir="2" aria-label="みぎ">→</button>
+  </div>
+  <div id="playSelect" class="hidden">
+    <div class="psTitle">なにで あそぶ？</div>
+    <button data-game="chase">追いかけっこ<small>逃げまわる子を タップして つかまえるゲームです。逃げ足が 速くて フェイントも かけるので、7回 つかまえるのは たいへんです。</small></button>
+    <button data-game="hide">かくれんぼ<small>水槽の どこかに 少しだけ 体を出して 隠れているので、タップして 見つけてあげてください。隠れる場所は そのつど かわります。</small></button>
+    <button data-game="cups">カップ当て<small>餌が 入った カップを 目で 追いかけるゲームです。カップは 4つあって シャッフルも 速いので、フェイントに まどわされずに 4ラウンド 当ててください。</small></button>
+    <button data-game="bubbles">泡キャッチ<small>下から 昇ってくる 泡を タップで 割って 点数を 集めるゲームです。30点 集めれば 成功ですが、トゲ泡を 割ってしまうと 失敗です。トゲ泡以外の 泡を 10個 逃がしても 失敗です。金色の 泡は 3点です。</small></button>
+    <button data-game="mimic">まねっこ<small>子が 泳いだ 方向の 順番を 覚えて、同じ 順番に ボタンを タップする 記憶ゲームです。3ラウンド 続けられれば 成功です。</small></button>
+    <button class="psCancel" id="btnPlayCancel">やめる</button>
+  </div>
 
   <section class="screen hidden" id="eggScreen">
     <h2>🥚 たまご</h2>
@@ -282,6 +341,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
     <input id="setRoomPass" type="text" placeholder="行きたい部屋の合言葉（日本語もOK）" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="ja">
     <div class="gateErr" id="roomErr"></div>
     <div class="row" style="margin-top:2cqw"><button id="btnGoRoom" class="primary">この部屋に行く</button></div>
+    <div class="setSec">死神（テスト）</div>
+    <div class="setRow"><span class="lab">リスク状態でなくても 死神を その場で 出して、付き纏い・100回タッチで消える・確率が下がる挙動を 確認できます。テスト表示は 出現回数の累計には 数えません。</span><button id="btnReaperTest">死神をテスト表示</button></div>
     <div class="setSec">リセット</div>
     <div class="setRow"><span class="lab">現在の子・セーブデータを 全て消して、新しい卵から 始めます。</span><button id="btnSetReset">リセット</button></div>
     <div id="setResetConfirm" class="hidden">
@@ -290,11 +351,13 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
     </div>
     <div class="row"><button id="btnSettingsBack" class="primary">もどる</button></div>
   </section>
+  <div id="failShade"></div>
   <div id="sleepShade"></div>
 </div>
   <div class="shellBtns"><span class="sbWrap"><button class="sb sb1" id="sbFeed" aria-label="ごはん（えさ）モード切り替え"></button><span class="sbLab">ごはん</span></span><span class="sbWrap"><button class="sb sb2" id="sbClean" aria-label="そうじモード切り替え"></button><span class="sbLab">そうじ</span></span><span class="sbWrap"><button class="sb sb3" id="sbPlay" aria-label="あそぶモード切り替え"></button><span class="sbLab">あそぶ</span></span></div>
 </div>
 
+<div id="versionTag">v1.0</div>
 <div class="camHidden" aria-hidden="true"><video id="camVideo" muted playsinline autoplay></video><canvas id="camCanvas" width="64" height="48"></canvas></div>
 </div>
 
@@ -311,7 +374,7 @@ GitHub Pages へテキストファイルだけで配布するため、スプラ�
 バンドル到着前に作られた Image は ASSET_PENDING に控えておき、到着後に
 まとめて src を設定する（HTML内の静的な img は data-asset 属性で指定）。
 ============================================================ */
-const ASSET_BUNDLES = ["assets/bundle-1.json", "assets/bundle-2.json", "assets/bundle-3.json", "assets/bundle-4.json"];
+const ASSET_BUNDLES = ["assets/bundle-1.json", "assets/bundle-2.json", "assets/bundle-3.json", "assets/bundle-4.json", "assets/bundle-5.json"];
 const ASSET_URLS = {};
 const ASSET_PENDING = [];
 let ASSETS_LOADED = false;
@@ -337,6 +400,9 @@ Promise.all(ASSET_BUNDLES.map(u=>fetch(u).then(r=>{ if(!r.ok) throw new Error(u)
 CONFIG — 調整値はここに集約。表示は iPhone フルスクリーン（100dvh）前提で、
 水槽ロジカル座標は 320×156 を画面いっぱいに引き伸ばして使う。
 ============================================================ */
+/* アプリのバージョン（画面右下に小さく表示する。上げる時はここだけ変える） */
+const APP_VERSION = "v1.0";
+try{ document.getElementById("versionTag").textContent = APP_VERSION; }catch(e){}
 const CONFIG = {
 LOGICAL_W: 320, LOGICAL_H: 240, TANK_H: 156,
 CHAR_W: { baby: 104, child: 128, adult: 148 }, // 水槽内表示幅(px)。おとなで画面幅の半分弱
@@ -346,10 +412,10 @@ DECAY: { belly: 25, water: 100/48, energyAwake: 7, energySleep: 25, moodCenter: 
 STARVE: { moodPerHour: 6, riskAfterHours: 48, baseChancePerHour: 0.02, chanceGrowthPerHour: 0.008, maxChancePerHour: 0.30 }, // おなか0の継続ルール: 0の間は きげんが -moodPerHour/ゲーム内1時間ずつ悪化する。0になってから実時間 riskAfterHours（48時間）を過ぎたら、ゲーム内1時間ごとに星になる抽選を行い、当選確率は baseChancePerHour から超過1時間ごとに chanceGrowthPerHour ずつ上がっていく（上限 maxChancePerHour）。即死ではない
 HEALTH: { badOne: -10, badMany: -16, good: 8, goodBelly: 40, goodWater: 50, sickUnder: 45, dangerUnder: 15, dieHoursAtZero: 2 },
 CARE: {
-feed: { belly: 20, favBelly: 20, favMood: 15, pt: 2, waterCost: 2, sickHalf: true }, // belly/favBelly: 満腹の回復は餌1回で一律+20まで。好物でも満腹量は増やさず、満タンまで一気に回復させない（好物の差は きげん favMood のみ） // waterCost: 餌やり1回で清潔度が少し下がる（食べ残し・フンのイメージ）。汚れ（清潔度の低下）の発生源は「餌やり」と「時間経過（実時間減衰）」の2つだけ。それ以外の操作・要因では汚れない
-play: { mood: 12, energyCost: 8, pt: 3, needEnergy: 20 },
+feed: { belly: 20, favBelly: 20, energy: 15, favMood: 15, pt: 2, waterCost: 2, sickHalf: true }, // belly/favBelly: 満腹の回復は餌1回で一律+20まで。好物でも満腹量は増やさず、満タンまで一気に回復させない（好物の差は きげん favMood のみ）。energy: 餌を実際に食べた時だけ げんきも+15回復する（上限100。おなか98以上で食べなかった時は回復しない） // waterCost: 餌やり1回で清潔度が少し下がる（食べ残し・フンのイメージ）。汚れ（清潔度の低下）の発生源は「餌やり」と「時間経過（実時間減衰）」の2つだけ。それ以外の操作・要因では汚れない
+play: { mood: 12, energyCost: 0, pt: 3, needEnergy: 20 }, // energyCost: あそぶでは げんきは減らない（0固定。finishPlay でも げんきは引かない）
 clean: { water: 100, pt: 2 },
-pet: { mood: 6, pt: 1 }
+pet: { mood: 6, energy: 5, pt: 1 } // energy: なでるが成立した時だけ げんきも+5回復する（上限100。実時間5秒クールダウン中は doPet 自体が呼ばれないので回復しない）
 },
 GROWTH: [ {stage:"あかちゃん", key:"baby", pt:0, cm:6}, {stage:"こども", key:"child", pt:40, cm:14}, {stage:"おとな", key:"adult", pt:140, minDays:2, cm:24} ],
 SLEEP: { autoUnderDay: 10, autoUnderNight: 35, wakeAt: 100 },
@@ -357,7 +423,8 @@ SULK_MOOD_UNDER: 25, SULK_DEEP_MOOD: 10, SULK_DEEP_HOURS: 6,
 EGG_TAPS_TO_HATCH: 6,
 POOP: { delayMinMs: 60000, delayMaxMs: 180000, max: 10, waterPerHour: 3, cleanWater: 6 }, // うんち: 餌を食べてから実時間1〜3分後に1個（下の帯に重ならない範囲のランダムな場所）。残っている間は1個につき清潔度が追加で -3/実時間1時間。掃除で消すと1個につき清潔度 +6
 MOSS: { perHour: 1, perFeed: 2, max: 40, poopBoost: 0.5 }, // 苔: 実時間1時間に1つずつ増える／餌を食べると2つ増える／うんちが残っている間は1個につき発生ペース+50%。上限40個。掃除で擦ると消える
-NEGLECT_DEATH_MS: 24*60*60*1000, // 実時間ルール: 最後の操作から24時間（現実の時計）放置したら死亡。ゲーム内速度設定には依存しない
+NEGLECT: { riskAfterHours: 72, baseChancePerHour: 0.02, chanceGrowthPerHour: 0.008, maxChancePerHour: 0.30 }, // 放置ルール（実時間）: 最後の操作から実時間 riskAfterHours（72時間）を超えたら、星になる抽選が始まる。抽選は起動時・画面復帰時・1分ごとの定期チェックで行い、当選確率は超過1時間ごとに chanceGrowthPerHour ずつ上がっていく（上限 maxChancePerHour）。24時間での確定死は廃止。ゲーム内速度設定には依存しない
+REAPER: { tapsToBanish: 100, reliefStep: 0.05, minChance: 0.002, forceCount: 5, respawnDelayMs: 180000 }, // 死神: 星になる確率抽選が有効な状態（空腹リスク＝おなか0が48時間超過／放置リスク＝72時間超過）になると出現し、キャラに付き纏う。tapsToBanish 回タッチすると消え、星の確率が reliefStep（5ポイント）下がる（軽減の累計 S.reaperRelief はセーブに残り、空腹・放置どちらの抽選にも効く。下限は minChance）。出現回数は S.reaperCount としてその子の生涯で累計し、forceCount（5）回目の出現で強制的に星になる。追い払った後もリスクが続いていれば respawnDelayMs（3分）後に また現れる
 SAVE_KEY: "uparupa_save_v1"
 };
 
@@ -495,7 +562,12 @@ recover:["すこし よくなった","もう だいじょうぶそう","げん�
 danger:["たすけて… このままだと…","がんばってるけど、つらい","だれか… たすけて…","もう がまん できないかも…","もう がんばれないかも…","つらい… たすけて…","からだが… うごかない…","そばに いて…"],
 grow:["からだが おおきく なった きがする！","せいちょう したよ、みてみて","おおきく なった！ みて みて！","せが のびた きがする","おおきく なった でしょ！","せいちょう期 かな？ ぐんぐん！","からだが ひとまわり 大きく！","みて、こんなに 大きく なった"],
 cupWin:["やった！ みつけた！","せいかい！ すごい すごい！","あった！ えへへ、当てたね","その通り！ かんぺき！","わあ、当たった！ うれしい","みごと せいかい！"],
-cupFail:["ざんねん、ちがう コップだった…","はずれ… つぎは 当ててね","あれれ、ちがったみたい","どんまい！ もういちど あそぼ","おしい！ 餌は こっちだったよ"]
+cupFail:["ざんねん、ちがう コップだった…","はずれ… つぎは 当ててね","あれれ、ちがったみたい","どんまい！ もういちど あそぼ","おしい！ 餌は こっちだったよ"],
+bubbleWin:["やった！ 泡キャッチ 成功！","すごい！ 泡を いっぱい 割れたね","金色の泡、ばっちり！","泡キャッチ マスターだね！"],
+bubbleFail:["あっ、トゲ泡を 割っちゃった…","トゲは ダメだったね… どんまい","いたた… トゲ泡は さわっちゃダメ","ざんねん、トゲ泡だった…"],
+bubbleMiss:["あわが たくさん 逃げちゃった…","10個も 逃がしちゃったね… どんまい","泡が 上まで 行っちゃった…","ざんねん、逃がしすぎちゃった…"],
+mimicWin:["かんぺき！ 全部 まねできたね！","すごい記憶力！ ばっちり！","やった！ まねっこ 成功！"],
+mimicFail:["あれれ、順番が ちがったみたい","おしい！ 順番、もういちど 覚えてね","ざんねん、まねっこ 失敗…"]
 };
 /* ---------- セリフの組み合わせ生成（手書き×部品で1万通り以上） ----------
    手書きセリフ（上の LINES、462種超）を「本文」として取り込み、状況カテゴリ
@@ -517,10 +589,10 @@ const LINE_FRAME_GROUP = {
   personality:"gen", generic:"gen", day:"gen", evening:"gen", night:"gen", camMotion:"gen",
   callName:"gen", bootName:"gen", approachName:"gen", careName:"gen",
   pet:"happy", feedFav:"happy", feedNormal:"happy", cleaned:"happy", recover:"happy", grow:"happy",
-  play:"happy", approach:"happy", boot:"happy", morning:"happy", cupWin:"happy",
+  play:"happy", approach:"happy", boot:"happy", morning:"happy", cupWin:"happy", bubbleWin:"happy", mimicWin:"happy",
   playInvite:"invite",
   sleep:"sleepy", sleepTalk:"sleepy", wake:"sleepy", wakeNight:"sleepy", playTired:"sleepy",
-  lonely:"sad", sulk:"sad", reconcile:"sad", dirty:"sad", sick:"sad", danger:"sad", feedFull:"sad", cupFail:"sad"
+  lonely:"sad", sulk:"sad", reconcile:"sad", dirty:"sad", sick:"sad", danger:"sad", feedFull:"sad", cupFail:"sad", bubbleFail:"sad", mimicFail:"sad"
 };
 const LINE_CAT_OF = new Map(); // プール配列 → カテゴリ名（pickFresh がセリフプールを見分ける）
 for(const k in LINES){
@@ -550,9 +622,9 @@ function pickFresh(pool){
 
 /* ---------- 状態 ---------- */
 let S = null, memories = [], eggTaps = 0;
-let lastPetAt = 0; // 最後に撫でる反応が起きた実時間（Date.now()）。撫でるクールダウン（現実時間15秒）の起点として保存する
-const PET_COOLDOWN_MS = 15*1000;
-let lastInteractAt = 0; // 最後にユーザーが操作した実時間（Date.now()）。24時間ルールの起点
+let lastPetAt = 0; // 最後に撫でる反応が起きた実時間（Date.now()）。撫でるクールダウン（現実時間5秒）の起点として保存する
+const PET_COOLDOWN_MS = 5*1000;
+let lastInteractAt = 0; // 最後にユーザーが操作した実時間（Date.now()）。放置ルール（72時間〜確率抽選）の起点
 let lastTouchAt = 0; // 最後に画面へタッチ（操作）した実時間。通常時に2秒タッチが無ければ中央へ戻る待機動作の判定用
 let lastDecayAt = 0; // おなか・水の実時間減衰を最後に適用した実時間（Date.now()）。閉じている間の減衰も次回起動時に差分で反映する
 let screen = "egg"; // egg | main | dead
@@ -616,12 +688,29 @@ function saveLocal(){ if(!storageOK) return; try{ localStorage.setItem(CONFIG.SA
    送信も予約する（デバウンス。実装は下の「家族共有」セクション） */
 function save(){ saveLocal(); if(shareMode==="shared" && !applyingRemote) scheduleShareSave(); }
 function load(){ try{ const raw=localStorage.getItem(CONFIG.SAVE_KEY); if(!raw) return false; const d=JSON.parse(raw); S=d.S; memories=d.memories||[]; eggTaps=d.eggTaps||0; lastInteractAt=d.lastInteractAt||0; lastDecayAt=d.lastDecayAt||0; lastPetAt=d.lastPetAt||0; return true; }catch(e){ storageOK=false; return false; } }
-/* ユーザーの操作があったことを記録する（実時間24時間ルールの起点を更新） */
+/* ユーザーの操作があったことを記録する（放置ルールの起点を更新） */
 function touch(){ lastInteractAt = Date.now(); lastTouchAt = Date.now(); if(S) save(); }
-/* 実時間チェック: 孵化後の生存中のみ。最後の操作から24時間経っていたら死亡 */
+/* 放置が続いている実時間（時間単位）。未記録なら0を返す */
+function neglectElapsedHours(){ return lastInteractAt ? Math.max(0, (Date.now() - lastInteractAt) / 3600000) : 0; }
+let lastNeglectRollAt = 0; // 放置抽選を最後に行った実時刻（ページを開いている間のメモリ上のみ）
+/* 実時間チェック: 孵化後の生存中のみ。最後の操作から実時間72時間を超えたら、
+   星になる確率抽選を行う（確定死ではない）。当選確率は空腹抽選（STARVE）と同じ
+   漸増方式で、超過時間が長いほど上がる。判定タイミングは従来どおり起動時・
+   画面復帰時・1分ごとの定期チェック。抽選は「前回抽選からの経過時間」分を
+   まとめて1回に換算するので、チェック間隔によらず1時間あたりの確率が一定になる */
 function checkNeglectDeath(){
   if(screen!=="main" || !S) return false;
-  if(lastInteractAt && Date.now() - lastInteractAt >= CONFIG.NEGLECT_DEATH_MS){ die("neglect"); return true; }
+  const nh = neglectElapsedHours();
+  if(nh < CONFIG.NEGLECT.riskAfterHours){ lastNeglectRollAt = 0; return false; }
+  const now = Date.now();
+  if(!lastNeglectRollAt) lastNeglectRollAt = lastInteractAt + CONFIG.NEGLECT.riskAfterHours * 3600000; // 初回は72時間を超えた時刻から数える（閉じていた間の超過分も初回抽選に含める）
+  const elapsedH = Math.max(0, (now - lastNeglectRollAt) / 3600000);
+  if(elapsedH <= 0) return false;
+  lastNeglectRollAt = now;
+  const overH = nh - CONFIG.NEGLECT.riskAfterHours;
+  const pHour = Math.max(CONFIG.REAPER.minChance, Math.min(CONFIG.NEGLECT.maxChancePerHour, CONFIG.NEGLECT.baseChancePerHour + overH * CONFIG.NEGLECT.chanceGrowthPerHour) - reaperRelief()); // 死神を追い払った軽減（S.reaperRelief）が残っていれば、その分だけ確率が下がる
+  const p = 1 - Math.pow(1 - pHour, elapsedH);
+  if(Math.random() < p){ log("😢 " + Math.floor(nh) + "時間、だれも こなかった…"); die("neglect"); return true; }
   return false;
 }
 /* おなか・水の減衰は実時間（現実の時計）: おなかは満タン100から現実の4時間で0
@@ -668,6 +757,127 @@ function applyRealDecay(){
 }
 
 /* ============================================================
+死神 — 星になる確率抽選が有効な状態（空腹リスク: おなか0が実時間
+48時間超過／放置リスク: 最後の操作から実時間72時間超過）になると
+出現し、4コマシート（assets/shinigami-0〜3.webp、上下に漂う）で
+アニメーションしながら キャラの近くを追従して付き纏う。
+・死神を100回タッチすると消え、星の確率が少し下がる。軽減の累計は
+  S.reaperRelief としてセーブ（ローカル／共有の両方）に残り、
+  空腹・放置どちらの抽選確率からも差し引かれる
+・出現回数は S.reaperCount として その子の生涯で累計する（セーブ／
+  共有セーブに保存され、新しい子では S ごと作り直されてリセット）。
+  5回目の出現で強制的に星になる
+・リスクが解消されたら死神は消える（空腹: 餌を食べて おなかが
+  0でなくなる／放置: 世話をする）。出現カウントは保持される
+・設定画面の「死神をテスト表示」で出した死神は出現回数に数えない
+============================================================ */
+const REAPER_IMGS = [0,1,2,3].map(i=>assetImg("assets/shinigami-"+i+".webp"));
+const reaperEl = document.getElementById("reaper");
+const reaperCountEl = document.getElementById("reaperCount");
+let reaper = { active:false, test:false, cause:null, taps:0, frame:0, x:210, y:44, nextSpawnAt:0 };
+function ensureReaperFields(){ if(!S) return; if(typeof S.reaperCount!=="number") S.reaperCount = 0; if(typeof S.reaperRelief!=="number") S.reaperRelief = 0; }
+function reaperRelief(){ return (S && typeof S.reaperRelief==="number") ? S.reaperRelief : 0; }
+/* いま星の確率抽選が有効な状態か。有効なら原因（"starve"|"neglect"）、無効なら null */
+function starRiskCause(){
+  if(!S || screen!=="main") return null;
+  if(bellyZeroHours() >= CONFIG.STARVE.riskAfterHours) return "starve";
+  if(neglectElapsedHours() >= CONFIG.NEGLECT.riskAfterHours) return "neglect";
+  return null;
+}
+function spawnReaper(isTest){
+  if(!S || screen!=="main" || reaper.active) return false;
+  ensureReaperFields();
+  if(!isTest){
+    S.reaperCount++;
+    if(S.reaperCount >= CONFIG.REAPER.forceCount){ log("💀 死神が " + S.reaperCount + "回目に あらわれた… もう 逃げられない"); die("reaper"); return true; }
+  }
+  reaper.active = true; reaper.test = !!isTest; reaper.cause = isTest ? "test" : starRiskCause();
+  reaper.taps = 0; reaper.frame = 0;
+  reaper.x = Math.max(30, Math.min(290, pos.x - faceDir*80)); reaper.y = Math.max(26, pos.y - 30);
+  reaperEl.classList.remove("bye"); reaperEl.style.opacity = ""; reaperEl.style.display = "block";
+  updateReaperLabel();
+  if(isTest) log("💀 死神を テスト表示した（出現回数には 数えない）");
+  else { sfx("bad"); say("……うしろに、だれか いる……"); log("💀 死神が あらわれた（この子の " + S.reaperCount + "回目／原因: " + reaper.cause + "）"); }
+  save();
+  return true;
+}
+function hideReaperEl(){ reaperEl.style.display = "none"; reaperEl.classList.remove("bye"); reaperEl.style.opacity = ""; reaperCountEl.style.display = "none"; }
+function dismissReaper(){ // リスク解消で静かに去る（確率の軽減は付かない）
+  if(!reaper.active) return;
+  reaper.active = false; hideReaperEl();
+  log("💀 リスクが 解消されて、死神は 去っていった（出現回数は そのまま保持）");
+}
+function banishReaper(){ // 100回タッチで追い払う: 星の確率が少し下がり、軽減はセーブに残る
+  if(!reaper.active) return;
+  reaper.active = false;
+  ensureReaperFields();
+  S.reaperRelief += CONFIG.REAPER.reliefStep;
+  reaper.nextSpawnAt = Date.now() + CONFIG.REAPER.respawnDelayMs; // リスクが続いていれば、しばらくして また現れる
+  reaperEl.classList.add("bye"); // ゆっくり薄くなって消える
+  reaperCountEl.style.display = "none";
+  setTimeout(()=>{ if(!reaper.active) reaperEl.style.display = "none"; }, 950);
+  say("死神は さっていった……（星になる確率が 少し下がった）");
+  log("💀 死神を 追い払った。星の確率は 合計 -" + Math.round(S.reaperRelief*100) + "ポイント 軽減中");
+  save();
+}
+function updateReaperLabel(){
+  const left = CONFIG.REAPER.tapsToBanish - reaper.taps;
+  reaperCountEl.textContent = "あと " + left + "回 タッチで おいはらえる";
+  reaperCountEl.style.display = reaper.active ? "block" : "none";
+}
+reaperEl.addEventListener("pointerdown", (e)=>{
+  e.stopPropagation(); e.preventDefault(); // 水槽側のタップ処理（寄ってくる・セリフ）は発動させない
+  ensureAudio();
+  if(!reaper.active || !S || screen!=="main") return;
+  touch(); // 死神へのタッチも「操作」として記録する（放置タイマーの起点は更新される）
+  reaper.taps++;
+  reaperEl.style.marginLeft = (Math.random()*6-3) + "px"; // タッチのたびに少し震える
+  setTimeout(()=>{ reaperEl.style.marginLeft = "0px"; }, 70);
+  if(reaper.taps >= CONFIG.REAPER.tapsToBanish){ banishReaper(); return; }
+  updateReaperLabel();
+});
+setInterval(()=>{ // 死神のアニメーション（4コマ＝上下に漂う）と、キャラへの追従
+  try{
+    if(!reaper.active || !S || screen!=="main") return;
+    reaper.frame = (reaper.frame+1) % REAPER_IMGS.length;
+    const im = REAPER_IMGS[reaper.frame];
+    if(im && im.src && reaperEl.getAttribute("src") !== im.src) reaperEl.src = im.src;
+    const g = growth();
+    const cw = (CONFIG.CHAR_W[g.key] || 148) * (S.sizeMul||1) * sizeScale();
+    // キャラの少し後ろ（泳ぐ向きの反対側）・少し上を漂いながら付き纏う。キャラと同じ大きさになったので、重なりすぎないよう間隔も少し広げる
+    const tx = Math.max(30, Math.min(290, pos.x - faceDir*cw*0.55));
+    const ty = Math.max(26, Math.min(118, pos.y - 30));
+    reaper.x += (tx - reaper.x) * 0.09;
+    reaper.y += (ty - reaper.y) * 0.09;
+    const w = cw; // 大きさはキャラと同じくらい
+    reaperEl.style.width = (w/320*100) + "%";
+    reaperEl.style.left = (reaper.x/320*100) + "%";
+    reaperEl.style.top = (reaper.y/156*100) + "%";
+    reaperCountEl.style.left = (reaper.x/320*100) + "%";
+    // 回数ラベルは死神の頭のすぐ上に置く。幅ベースの概算（w*0.66）だとサイズ変更で
+    // 水槽の上端の外にはみ出して見えなくなるため、表示中の実測サイズから計算する
+    const tankEl = reaperEl.parentElement;
+    const th = (tankEl && tankEl.clientHeight) || 1;
+    const rh = reaperEl.clientHeight || 0; // 死神の表示高さ(px)
+    const topPx = Math.max(2, (reaper.y/156)*th - rh/2 - 6);
+    reaperCountEl.style.top = (topPx/th*100) + "%";
+  }catch(e){}
+}, 160);
+setInterval(()=>{ // 死神の出現・退場チェック（1秒ごと）
+  try{
+    if(!S || screen!=="main") return;
+    if(reaper.active){
+      // 空腹リスクは「餌を食べて おなかが0でなくなった」時点で解消される
+      if(!reaper.test && reaper.cause==="starve" && bellyZeroHours() < CONFIG.STARVE.riskAfterHours) dismissReaper();
+      // 放置リスクの解消（世話）は afterCare 側で判定する
+      return;
+    }
+    if(Date.now() < reaper.nextSpawnAt) return;
+    if(starRiskCause()) spawnReaper(false);
+  }catch(e){}
+}, 1000);
+
+/* ============================================================
 声タイプ — 誕生時にランダム抽選され、その子の声は一生そのタイプ。
 全てオシレーター合成のみ（実機再現可能な範囲）。個体の基本ピッチ
 （280〜720Hz）・速度（9〜16文字/秒）とタイプの倍率を合成して発声する。
@@ -696,11 +906,17 @@ AudioContextは「最初のユーザー操作（タップ/クリック）」で�
 毎回の操作でも resume を試みる。全て例外ガード付き（失敗しても画面は止まらない）。
 ============================================================ */
 let AC = null, masterGain = null;
+/* ORBITと同じ形式: iOS 17+ のオーディオセッションを "ambient"（ミックス）にする。
+   "playback" にすると他アプリの音を乗っ取って止めてしまうため使わない。
+   ambient なら PiP で動画を流しながらでも、動画の音を止めずに この子の声や
+   効果音を重ねて鳴らせる。音声の初期化時と、各発声の直前に毎回設定する */
+function setAmbientSession(){
+  try{ if(window.navigator && navigator.audioSession) navigator.audioSession.type = "ambient"; }catch(e){}
+}
 function ensureAudio(){
   try{
     if(!voiceOn) return;
-    // iOS 17+: オーディオセッションを再生用にして サイレントスイッチの影響を避ける
-    if(window.navigator && navigator.audioSession){ try{ navigator.audioSession.type = "playback"; }catch(e){} }
+    setAmbientSession();
     if(!AC){
       const Ctor = window.AudioContext || window.webkitAudioContext; if(!Ctor) return;
       AC = new Ctor();
@@ -816,9 +1032,10 @@ document.addEventListener("click", ensureAudio, {passive:true});
     lastTapEnd = now;
   }, {passive:false});
   // スクロール／バウンス: ゲーム画面内のドラッグではページを動かさない。
-  // 設定画面（#settingsScreen）の中だけは縦スクロールを今まで通り許可する
+  // 設定画面（#settingsScreen）と あそび選択画面（#playSelect）の中だけは
+  // 縦スクロールを許可する（どちらも CSS で touch-action:pan-y を指定済み）
   dev.addEventListener("touchmove", (e)=>{
-    if(e.target && e.target.closest && e.target.closest("#settingsScreen")) return;
+    if(e.target && e.target.closest && e.target.closest("#settingsScreen, #playSelect")) return;
     e.preventDefault();
   }, {passive:false});
   // PCブラウザのトラックパッドピンチ／Ctrl+ホイール拡大もゲーム画面内では抑止
@@ -829,6 +1046,7 @@ function blip(freq, dur, type, vol, when){
   if(!voiceOn) return;
   try{
     if(!AC || AC.state !== "running") return; // 未初期化時は無音（例外にしない）
+    setAmbientSession(); // 再生前にミックス形式を再設定（他アプリの音を止めない）
     const t = AC.currentTime + (when||0);
     const o = AC.createOscillator(), g = AC.createGain();
     o.type = type||"sine"; o.frequency.value = freq;
@@ -843,6 +1061,7 @@ function voiceBlip(freq, dur, vt, vol){
   if(!voiceOn) return;
   try{
     if(!AC || AC.state !== "running") return;
+    setAmbientSession();
     const t = AC.currentTime, dest = masterGain || AC.destination;
     const g = AC.createGain();
     g.gain.setValueAtTime(0.0001, t);
@@ -945,6 +1164,7 @@ function voiceMora(m, freq, dur, vt, vol){
   if(!voiceOn) return;
   try{
     if(!AC || AC.state !== "running") return;
+    setAmbientSession();
     if(m.kind === "geminate" || m.kind === "skip") return; // っ は詰まる音（無音の拍）
     const t = AC.currentTime, dest = masterGain || AC.destination;
     const nasal = m.kind === "nasal";
@@ -1001,10 +1221,106 @@ function sfx(kind){
     else if(kind==="feed"){ blip(180,.12,"triangle",.22,0); blip(150,.12,"triangle",.22,.14); blip(200,.1,"triangle",.2,.28); }
     else if(kind==="clean"){ [880,1100,1320,1760].forEach((f,i)=>blip(f,.1,"sine",.12,i*.07)); }
     else if(kind==="fanfare"){ [523,659,784,1046].forEach((f,i)=>blip(f,.16,"triangle",.18,i*.11)); }
+    /* 成功ジングル: あそぶの各ゲームで成功（コンプリート）した時だけ鳴らす短い明るい音。
+       上昇アルペジオ＋最後に明るい和音。blip 経由なので音声ON/OFF（voiceOn）に従う */
+    else if(kind==="success"){ [523.25,659.25,783.99,1046.5].forEach((f,i)=>blip(f,.22,"triangle",.2,i*.09)); blip(1318.5,.34,"sine",.14,.36); blip(1046.5,.4,"sine",.1,.36); blip(783.99,.4,"sine",.08,.36); }
     else if(kind==="bad"){ blip(420,.25,"sine",.16,0); blip(300,.35,"sine",.16,.22); }
     else if(kind==="play"){ blip(740,.08,"square",.06,0); blip(990,.08,"square",.06,.08); blip(740,.08,"square",.06,.16); }
     else if(kind==="heaven"){ [784,988,1175,1568].forEach((f,i)=>blip(f,.9,"sine",.16,i*.22)); blip(392,1.6,"sine",.07,0); blip(523,1.6,"sine",.07,.1); }
   }catch(e){}
+}
+
+/* ---------- あそぶモードBGM（WebAudioで生成する軽いループ曲） ----------
+   あそぶモードに入ると始まり、出ると止まる。明るい短いメロディ（Cメジャー、
+   16ステップ）を先読みスケジューリングで繰り返す。既存の音声ON/OFF
+   （voiceOn）に従い、AudioContext はユーザー操作で ensureAudio() 済みの
+   ものを再利用する（iOSの音声アンロックに沿う）。OFFにされたら止める */
+let bgmState = null; // { step, nextTime, timer }
+const BGM_MELODY = [523.25,659.25,783.99,880, 783.99,659.25,587.33,659.25, 523.25,659.25,783.99,880, 1046.5,880,783.99,659.25];
+const BGM_BASS = [130.81,174.61,196,130.81]; // C / F / G / C
+function bgmTone(freq, t, dur, type, vol){
+  try{
+    setAmbientSession();
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g); g.connect(masterGain || AC.destination);
+    o.start(t); o.stop(t + dur + 0.05);
+  }catch(e){}
+}
+function startPlayBgm(){
+  try{
+    if(!voiceOn || bgmState) return;
+    ensureAudio();
+    if(!AC || AC.state !== "running") return;
+    bgmState = { step: 0, nextTime: AC.currentTime + 0.08, timer: null };
+    bgmState.timer = setInterval(()=>{
+      try{
+        if(!bgmState || !AC || AC.state !== "running") return;
+        while(bgmState.nextTime < AC.currentTime + 0.28){
+          const s = bgmState.step, t = Math.max(bgmState.nextTime, AC.currentTime + 0.01);
+          bgmTone(BGM_MELODY[s % BGM_MELODY.length], t, 0.19, "triangle", 0.045);
+          if(s % 4 === 0) bgmTone(BGM_BASS[Math.floor(s/4) % BGM_BASS.length], t, 0.72, "sine", 0.055);
+          if(s % 2 === 0) bgmTone(BGM_MELODY[s % BGM_MELODY.length] * 2, t, 0.08, "sine", 0.012);
+          bgmState.step++;
+          bgmState.nextTime += 0.21;
+        }
+      }catch(e){}
+    }, 90);
+  }catch(e){}
+}
+function stopPlayBgm(){
+  if(bgmState){ try{ clearInterval(bgmState.timer); }catch(e){} bgmState = null; }
+}
+
+/* ---------- あそび失敗BGM＋画面の暗転 ----------
+   あそぶモードで失敗した時（時間切れ・カップ外れ・トゲ泡・まねっこ間違い。
+   自分で あそぶを やめた時は失敗扱いにしない）に、通常BGMを止めて
+   暗い短調のループ（失敗BGM）に切り替え、同時に画面全体を暗くする
+   （#failShade）。数秒たつと暗転が戻り、失敗BGMも止まる。
+   音の出し方は通常BGMと同じ（WebAudio生成・voiceOn に従う・ambient） */
+let failBgmState = null; // { step, nextTime, timer }
+let failShadeTimer = null;
+const FAIL_MELODY = [392,369.99,349.23,311.13, 293.66,261.63,246.94,220]; // G F# F D# D C B A（下降する短調）
+const FAIL_BASS = [110,87.31,98,110]; // A / F / G / A
+function startFailBgm(){
+  try{
+    if(!voiceOn || failBgmState) return;
+    ensureAudio();
+    if(!AC || AC.state !== "running") return;
+    failBgmState = { step: 0, nextTime: AC.currentTime + 0.08, timer: null };
+    failBgmState.timer = setInterval(()=>{
+      try{
+        if(!failBgmState || !AC || AC.state !== "running") return;
+        while(failBgmState.nextTime < AC.currentTime + 0.3){
+          const s = failBgmState.step, t = Math.max(failBgmState.nextTime, AC.currentTime + 0.01);
+          bgmTone(FAIL_MELODY[s % FAIL_MELODY.length], t, 0.3, "triangle", 0.055);
+          if(s % 4 === 0) bgmTone(FAIL_BASS[Math.floor(s/4) % FAIL_BASS.length], t, 1.25, "sine", 0.06);
+          failBgmState.step++;
+          failBgmState.nextTime += 0.34;
+        }
+      }catch(e){}
+    }, 90);
+  }catch(e){}
+}
+function stopFailBgm(){
+  if(failBgmState){ try{ clearInterval(failBgmState.timer); }catch(e){} failBgmState = null; }
+}
+function playFailEffect(){
+  const sh = document.getElementById("failShade");
+  if(sh) sh.classList.add("show"); // 画面を暗くする
+  startFailBgm(); // 失敗BGMを流す
+  if(failShadeTimer) clearTimeout(failShadeTimer);
+  failShadeTimer = setTimeout(clearFailEffect, 3600); // 暗転とBGMは約3.6秒で終わる
+  log("🎮 あそび失敗: 画面を暗くして失敗BGMを流した");
+}
+function clearFailEffect(){
+  if(failShadeTimer){ clearTimeout(failShadeTimer); failShadeTimer = null; }
+  const sh = document.getElementById("failShade");
+  if(sh) sh.classList.remove("show");
+  stopFailBgm();
 }
 
 /* ---------- セリフ: 1行タイプライター＋横スクロール（声と同期） ---------- */
@@ -1232,23 +1548,37 @@ function drawTank(){
   const playing = (typeof mode!=="undefined" && mode==="play" && !S.sleeping);
   const hiding = playing && (typeof playKind!=="undefined" && playKind==="hide"); // かくれんぼ中は隠れ場所から動かない
   const cupping = playing && (typeof playKind!=="undefined" && playKind==="cups"); // カップ当て中はコップの前で見守る（ダッシュしない）
+  const mimicking = playing && (typeof playKind!=="undefined" && playKind==="mimic"); // まねっこ中は指示した方向だけに泳ぐ（勝手に目標を変えない）
   if(hiding && typeof hideSpot!=="undefined" && hideSpot){
     // かくれんぼ: 場所は固定し、「出す／隠れる」の切り替えだけを ゆっくり繰り返す。
     // 出している時間は長めにして、タッチできるタイミングをしっかり作る
     if(peekTimer > 0) peekTimer--;
     if(peekTimer <= 0){
       peekGoal = peekGoal > 0.5 ? 0 : 1;
-      peekTimer = peekGoal > 0.5 ? 110 + Math.random()*80 : 75 + Math.random()*65;
+      peekTimer = peekGoal > 0.5 ? 85 + Math.random()*55 : 55 + Math.random()*45; // 上級: 出している時間は短め
     }
-    peekCur += (peekGoal - peekCur) * 0.045;
+    peekCur += (peekGoal - peekCur) * 0.06;
+    // 上級: 隠れ場所は固定ではなく、数秒ごとに別の端へ移動する（制限時間つき）
+    if(typeof hideMoveAt!=="undefined" && hideMoveAt && Date.now() >= hideMoveAt){ hideMoveAt = Date.now() + 3200 + Math.random()*1200; pickHideSpot(); }
     target = hideTargetPos();
   }
-  const lerpF = (playing ? 0.085 : 0.028*speedF);
+  const lerpF = (playing ? ((typeof playKind!=="undefined" && playKind==="chase") ? 0.135 : 0.085) : 0.028*speedF); // 追いかけっこ上級は逃げ足が速い
   // 泳ぐ向き：目標が右にあれば右向き、左にあれば左向き。ほぼ到着したら今の向きを維持
   if(target.x-pos.x > 6) faceDir = 1; else if(target.x-pos.x < -6) faceDir = -1;
   pos.x += (target.x-pos.x)*lerpF + Math.sin(frame/40)*0.08*(playing?0.3:1);
   pos.y += (target.y-pos.y)*lerpF + Math.sin(frame/46)*0.12*(S.sleeping?0.2:1);
-  if(playing && !hiding && !cupping && Math.hypot(target.x-pos.x, target.y-pos.y) < 14){ target.x = 56+Math.random()*208; target.y = 52+Math.random()*64; }
+  if(playing && !hiding && !cupping && !mimicking && Math.hypot(target.x-pos.x, target.y-pos.y) < 14){ target.x = 56+Math.random()*208; target.y = 52+Math.random()*64; }
+  // 追いかけっこ上級のフェイント: 目標に着く前でも、短い間隔で急に進路を変える
+  if(playing && typeof playKind!=="undefined" && playKind==="chase" && typeof chaseFeintAt!=="undefined"){
+    const nowMs = Date.now();
+    if(nowMs >= chaseFeintAt){
+      chaseFeintAt = nowMs + 650 + Math.random()*850;
+      let nx = pos.x, ny = pos.y, tries = 0;
+      if(Math.random() < 0.4){ nx = Math.max(48, Math.min(272, 320 - target.x + (Math.random()*40-20))); ny = 52 + Math.random()*64; } // 今の目標と反対側へ急転換
+      else { while(Math.hypot(nx-pos.x, ny-pos.y) < 95 && tries < 10){ nx = 56+Math.random()*208; ny = 52+Math.random()*64; tries++; } }
+      target = { x: nx, y: ny };
+    }
+  }
   // 待機動作: 通常時（通常モード・起きている・消灯OFF・寄ってくる反応や仕草の表示中でない）に
   // 2秒間タッチが無ければ、水槽の中央へゆっくり戻る。睡眠中・あそぶ等のモード中・
   // 消灯モード中は そちらの動きを優先し、中央復帰はしない
@@ -1258,7 +1588,7 @@ function drawTank(){
     && Date.now() >= Math.max(danceUntil, happyUntil, curiousUntil, wantplayUntil, inviteUntil)
     && Date.now() - lastTouchAt >= 2000;
   if(idleBack) target = { x:160, y:82 };
-  else if(!hiding && !cupping && Math.random()<(playing?0.02:0.004*speedF) && Date.now()>=frontBoostUntil && !S.sleeping){ target.x = 70+Math.random()*180; target.y = 62+Math.random()*56; }
+  else if(!hiding && !cupping && !mimicking && Math.random()<(playing?0.02:0.004*speedF) && Date.now()>=frontBoostUntil && !S.sleeping){ target.x = 70+Math.random()*180; target.y = 62+Math.random()*56; }
 }
 function growth(){ const days=S?S.days:1; let g=CONFIG.GROWTH[0]; for(const c of CONFIG.GROWTH){ if(S.pt>=c.pt && (!c.minDays||days>=c.minDays)) g=c; } return g; }
 /* ---------- 見た目の個体差（大きさのみ。色・形は種族シートで決まる） ---------- */
@@ -1323,10 +1653,11 @@ function hatch(){
     mossSpots: [], mossAcc: 0, // 苔: mossSpots=生えている苔（1個ずつの斑点データ {x,y,r,sh,sd}）、mossAcc=次の1個までの「時間の貯まり」（実時間・時間単位）。誕生時は水槽が綺麗なので苔はゼロから
     bornNote: new Date().toLocaleDateString("ja-JP"), bellyZeroSince: 0 }; // bellyZeroSince: おなかが0になった実時刻（ms）。0でない間は0。48時間ルール（STARVE）の起点で、セーブに保存される
   sulkHours=0; zeroHealthHours=0; neglectHours=0; wasSick=false; recentLines=[];
+  reaper.active = false; reaper.nextSpawnAt = 0; hideReaperEl(); // 死神の出現回数・軽減は新しい S に無いので自動でリセットされる（表示だけ片付ける）
   dispDirt = 0; // 前の子の汚れ表示を引き継がない（誕生直後から水槽は綺麗に見える）
   selectedFood = personality.food; mode = "normal";
   pos={x:160,y:82}; target={x:160,y:82}; faceDir=1;
-  lastInteractAt = Date.now(); // 誕生の瞬間を 実時間24時間ルールの起点にする
+  lastInteractAt = Date.now(); // 誕生の瞬間を 放置ルール（72時間〜）の起点にする
   lastDecayAt = Date.now(); // 誕生の瞬間を おなか・水の実時間減衰の起点にする
   screen="main"; showScreen(); sfx("fanfare"); renderStats();
   setTempAnim("dance", 3400); frontBoostUntil = Date.now()+3400;
@@ -1357,10 +1688,9 @@ function gameHour(){
   st.mood += (CONFIG.DECAY.moodCenter - st.mood)*0.12;
   neglectHours++;
   if(neglectHours > CONFIG.DECAY.neglectAfterHours) st.mood = clamp(st.mood - CONFIG.DECAY.moodNeglectPerHour * p.moodRate/100);
-  if(st.belly <= 0) st.mood = clamp(st.mood - CONFIG.STARVE.moodPerHour * p.moodRate/100); // おなかが0の間は きげんが悪化し続ける（48時間経つまでは、まず きげんと体調が悪くなる）
+  if(st.belly <= 0) st.mood = clamp(st.mood - CONFIG.STARVE.moodPerHour * p.moodRate/100); // おなかが0の間は きげんが悪化し続ける。おなか0は たいちょう減少には効かず、きげん悪化と48時間後の空腹抽選（下記）だけに効く
   st.mood = clamp(st.mood);
   let bad = 0;
-  if(st.belly<=0) bad++;
   if(st.water<25) bad++;
   if(st.energy<=0 && !S.sleeping) bad++;
   if(bad===1) st.health = clamp(st.health + CONFIG.HEALTH.badOne);
@@ -1379,7 +1709,7 @@ function gameHour(){
   const starveH = bellyZeroHours();
   if(starveH >= CONFIG.STARVE.riskAfterHours){
     const overH = starveH - CONFIG.STARVE.riskAfterHours;
-    const starveChance = Math.min(CONFIG.STARVE.maxChancePerHour, CONFIG.STARVE.baseChancePerHour + overH * CONFIG.STARVE.chanceGrowthPerHour);
+    const starveChance = Math.max(CONFIG.REAPER.minChance, Math.min(CONFIG.STARVE.maxChancePerHour, CONFIG.STARVE.baseChancePerHour + overH * CONFIG.STARVE.chanceGrowthPerHour) - reaperRelief()); // 死神を追い払った軽減（S.reaperRelief）が残っていれば、その分だけ確率が下がる
     if(Math.random() < starveChance){ log("🍂 おなかが すいたまま " + Math.floor(starveH) + "時間… 星になってしまった"); return die("starve"); }
   }
   if(st.mood < CONFIG.SULK_MOOD_UNDER){ sulkHours++; if(sulkHours>=2 && !S.sulking){ S.sulking=true; say(pick(LINES.sulk)); log("😤 拗ねてしまった（世話で仲直り）"); } }
@@ -1406,14 +1736,16 @@ setInterval(()=>{
   }
   lastTick = now;
 }, 200);
-setInterval(()=>{ checkNeglectDeath(); }, 60000); // 実時間24時間ルール: 開いている間も1分ごとに判定（閉じている間は次回起動時に保存時刻との差分で判定）
+setInterval(()=>{ checkNeglectDeath(); }, 60000); // 放置ルール: 開いている間も1分ごとに判定（72時間を超えていたら確率抽選。閉じている間は次回起動時に判定）
 
 /* ---------- お見送り（昇天） ---------- */
 let ascending = false, ascendTimers = [], lastDeadName = "";
 function die(reason){
   sfx("bad");
-  if(reason==="neglect") log("😢 1日、だれも こなかった…");
+  reaper.active = false; hideReaperEl(); // 死神の表示は片付ける（出現回数は S 側の記録として次へ持ち越さない＝星になった時点で その子は終わり）
+  if(reason==="neglect") log("😢 長いあいだ、だれも こなかった…");
   if(reason==="starve") log("🍂 おなかが すいたまま 長い時間が たってしまった…");
+  if(reason==="reaper") log("💀 死神が 5回 目に あらわれた… 星になってしまった");
   const g = growth();
   lastDeadName = S.name;
   memories.unshift({ name:S.name, personality:S.personality.name, stage:g.stage, cm:displayCm(), days:S.days, care:S.careCount, species:S.speciesName||"さくらピンク" });
@@ -1435,6 +1767,7 @@ function die(reason){
   document.getElementById("ascendHint").style.display = "";
   mode = "normal"; cancelProj();
   if(playTimer){ clearTimeout(playTimer); playTimer = null; } playCatches = 0;
+  cleanupPlayGames(); stopPlayBgm();
   screen="dead"; S=null; eggTaps=0; showScreen(); save();
 }
 function startAscension(){
@@ -1489,6 +1822,8 @@ function finishAscension(){
 /* ---------- 世話 ---------- */
 function afterCare(){
   neglectHours = 0;
+  // 放置リスクで出ていた死神は、世話をしてもらえた＝リスク解消として去る
+  if(reaper.active && !reaper.test && reaper.cause==="neglect") dismissReaper();
   const wasSulking = !!S.sulking;
   if(S.sulking){ S.sulking=false; setTimeout(()=>say(pick(LINES.reconcile)), 1700); }
   // 世話の後: 世話のセリフが終わった頃に、ときどき名前で呼んでお礼を言う
@@ -1570,7 +1905,7 @@ setInterval(()=>{ // 消灯中の定期判定: 眠っていない子が 80% の�
 const MODE_HINTS = {
   clean: "画面を 擦って、ガラスの 苔を 落とそう",
   feed: "あげる 餌を 選んでね",
-  play: "ダッシュで 逃げるよ。タッチで つかまえて！（0/5）"
+  play: "あそびを えらんでね！"
 };
 let hintFlashTimer = null;
 function flashHint(text){
@@ -1635,23 +1970,31 @@ function setMode(next){
   if(mode==="clean"){ beginCleanSession(); }
   if(mode==="feed"){ feedPhase = "choose"; heldFood = null; }
   renderMoss(); // 苔は全モードで常時表示: モードが変わっても今の個数をそのまま描く
-  if(mode==="play") startPlay();
+  if(mode==="play") showPlaySelect();
   applyModeUI();
 }
 /* 掃除セッション開始時の状態を記録する（beginCleanSession は苔セクションで定義） */
-/* ---------- あそぶモード: 「追いかけっこ」と「かくれんぼ」をランダムで選ぶ ----------
-   追いかけっこ: ダッシュで逃げるキャラをタッチで捕まえる（従来通り）。
-   かくれんぼ: キャラが画面の端から少しだけ体を出して隠れ、タッチされるのを待つ。
-   タッチできたら「みつけた」で数え、別の場所に隠れ直す。どちらも 5回で終了し、
-   ご褒美・パラメータ効果は共通（finishPlay） */
+/* ---------- あそぶモード: 選択画面で遊びを選び、難易度は全て上級に固定 ----------
+   あそぶボタンで入ると選択画面（#playSelect）が出て、タップした遊びが始まる。
+   追いかけっこ（上級）: 逃げ足アップ＋フェイント（急な方向転換）あり、捕獲7回。
+   かくれんぼ（上級）: 出す部分は小さめ、隠れ場所が数秒ごとに移動、制限時間短め。5回みつけたら終了。
+   カップ当て（上級）: コップ4つ・高速シャッフル＋回数増＋フェイント移動、4ラウンド。
+   泡キャッチ: 昇る泡をタップで割る（金色=3点で30点が目標、トゲ泡を割るか トゲ以外の泡を10個逃がすと失敗）。
+   まねっこ: キャラが泳ぐ方向の順番を覚えて再現する記憶ゲーム（ラウンドごとに1手増える）。
+   成功/失敗・ご褒美・パラメータ効果は全て共通の枠組み（finishPlay） */
 let playCatches = 0, playTimer = null;
-let playKind = "chase"; // chase | hide（あそぶモードに入るたびランダムで決まる）
+let playKind = "select"; // select | chase | hide | cups | bubbles | mimic（あそぶボタンで入り、選択画面でタップした遊びが始まる。難易度は全て上級に固定）
 let lastHideSide = -1;
+let chaseFeintAt = 0; // 追いかけっこ上級: 次にフェイント（急な方向転換）をする時刻
+let chaseJoyUntil = 0; // 追いかけっこ: 捕まえた後の喜ぶモーション中（この時刻まで）はタッチを受け付けない
 function playHintText(){
-  if(playKind==="cups") return cupGame ? "カップ当て中！ ラウンド " + cupGame.round + "/3・当てた数 " + playCatches : "カップ当て中！ 餌の 入った コップを 当てて！";
+  if(playKind==="select") return "あそびを えらんでね！";
+  if(playKind==="cups") return cupGame ? "カップ当て上級！ ラウンド " + cupGame.round + "/4・当てた数 " + playCatches : "カップ当て上級！ 餌の 入った コップを 当てて！";
+  if(playKind==="bubbles") return bubbleGame ? "泡キャッチ！ スコア " + bubbleGame.score + "/30（金色=3点）・逃がした泡 " + bubbleGame.missed + "/10" : "泡キャッチ！ 泡を タップで 割って！ 金色=3点、トゲ泡は ダメ！";
+  if(playKind==="mimic") return mimicGame ? mimicHintText() : "まねっこ！ 泳ぐ順番を 覚えて、同じ順に タップ！";
   return playKind==="hide"
-    ? "かくれんぼ中！ 端っこで 体を 出したり 隠したり してるよ。タッチで みつけて！（" + playCatches + "/5）"
-    : "ダッシュで 逃げるよ。タッチで つかまえて！（" + playCatches + "/5）";
+    ? "かくれんぼ上級！ 少しだけ 体を 出して、場所も かわるよ。タッチで みつけて！（" + playCatches + "/5）"
+    : "追いかけっこ上級！ フェイントに 気をつけて。タッチで つかまえて！（" + playCatches + "/7）";
 }
 /* かくれんぼの隠れ場所と「体の出し具合」。
    以前の実装は、見える量を固定の小さな値（34〜56px）＋高さの近似値（幅×0.68）で
@@ -1665,6 +2008,7 @@ function playHintText(){
      ゆっくり繰り返す（peekCur が出し具合 0..1。drawTank が毎フレーム進める） */
 let hideSpot = null; // {side: 0=左 1=右 2=上 3=下, along: 端に沿った位置 0..1}
 let peekCur = 0, peekGoal = 0, peekTimer = 0; // 出し具合（現在値／目標／切替までのフレーム数）
+let hideMoveAt = 0; // 上級: 次に隠れ場所が移動する時刻（Date.now()）
 function charLogicalSize(){
   try{
     const tr = tankEl.getBoundingClientRect(), cr = charEl.getBoundingClientRect();
@@ -1709,58 +2053,93 @@ function hideTargetPos(){
   if(!hideSpot) return { x: pos.x, y: pos.y };
   const sz = charLogicalSize(), band = hideSafeBand(), side = hideSpot.side;
   const dim = (side===0 || side===1) ? sz.w : sz.h;
-  const vis = dim * (0.24 + 0.44 * peekCur);
+  const vis = dim * (0.13 + 0.30 * peekCur); // 上級: 出す部分は小さめ（隠れ時 約13%〜出した時 約43%）
   if(side===0) return { x: vis - sz.w/2, y: band.top + (band.bottom - band.top) * hideSpot.along };   // 左端
   if(side===1) return { x: 320 - vis + sz.w/2, y: band.top + (band.bottom - band.top) * hideSpot.along }; // 右端
   if(side===2) return { x: 60 + 200 * hideSpot.along, y: band.top + vis - sz.h/2 };                    // 上端（セリフ帯の裏から出す）
   return { x: 60 + 200 * hideSpot.along, y: band.bottom - vis + sz.h/2 };                              // 下端（ステータス帯の裏から出す）
 }
-function startPlay(){
+/* あそぶモードに入ったら、まず遊びの選択画面を出す（ランダム決定は廃止）。
+   BGMは あそぶモードに入った時点（選択画面）から流し、出る時に止める */
+function showPlaySelect(){
+  clearFailEffect(); // 前の失敗の暗転・失敗BGMが残っていたら消してから入る
+  cleanupPlayGames();
+  if(playTimer){ clearTimeout(playTimer); playTimer = null; }
+  playKind = "select"; playCatches = 0;
+  const psEl = document.getElementById("playSelect");
+  psEl.classList.remove("hidden");
+  psEl.scrollTop = 0; // 開くたびに先頭（追いかけっこ）から見せる
+  startPlayBgm();
+  applyModeUI();
+  log("🎮 あそび選択を出した（難易度は上級に固定）");
+}
+/* 選択画面でタップされた遊びを開始する。制限時間は遊びごとに設定する */
+function startPlay(kind){
+  clearFailEffect();
+  cleanupPlayGames();
   playCatches = 0;
-  const kinds = ["hide", "chase", "cups"]; // 遊びは3種からランダム（追いかけっこ／かくれんぼ／カップ当て）
-  playKind = kinds[Math.floor(Math.random() * kinds.length)];
+  playKind = kind;
+  startPlayBgm(); // 選択中から流れていればそのまま、止まっていればここで開始
   if(playKind==="cups"){
     startCupGame();
-    log("🎮 カップ当てが はじまった");
+    log("🎮 カップ当て（上級）が はじまった");
   } else if(playKind==="hide"){
     lastHideSide = -1;
+    hideMoveAt = Date.now() + 3800; // 上級: 隠れ場所は数秒ごとに移動する
     target = pickHideSpot();
     setTempAnim("curious", 1200); // きょろきょろしながら隠れに行く
-    log("🎮 かくれんぼが はじまった");
+    log("🎮 かくれんぼ（上級）が はじまった");
+  } else if(playKind==="bubbles"){
+    startBubbleGame();
+    log("🎮 泡キャッチが はじまった");
+  } else if(playKind==="mimic"){
+    startMimicGame();
+    log("🎮 まねっこが はじまった");
   } else {
+    playKind = "chase";
+    chaseFeintAt = Date.now() + 900; // 上級: フェイント（急な方向転換）あり
+    chaseJoyUntil = 0; // 開始時は喜ぶモーションのタッチ無効を解除しておく
     target = { x: 56+Math.random()*208, y: 52+Math.random()*64 };
-    log("🎮 追いかけっこが はじまった");
+    log("🎮 追いかけっこ（上級）が はじまった");
   }
+  const durSec = { chase: 40, hide: 25, cups: 60, bubbles: 30, mimic: 75 }[playKind] || 30; // かくれんぼは制限時間短め（上級）
   if(playTimer) clearTimeout(playTimer);
-  playTimer = setTimeout(()=>{ if(mode==="play") finishPlay(false); }, 30000); // 約30秒で終了
+  playTimer = setTimeout(()=>{ if(mode==="play") finishPlay(false, true); }, durSec * 1000); // 時間切れは失敗
+  applyModeUI();
 }
-function finishPlay(completed){
+function finishPlay(completed, failed){
   if(playTimer){ clearTimeout(playTimer); playTimer = null; }
-  cleanupCupGame(); // カップ当ての途中終了でもコップを片付ける
+  cleanupPlayGames(); // どの遊びの途中終了でも表示物（コップ・泡・パッド・選択画面）を片付ける
+  stopPlayBgm(); // あそぶモードを出るのでBGMも止める
+  if(!completed && failed) playFailEffect(); // 失敗した時だけ: 画面を暗くして失敗BGMを流す（自分でやめた時は failed が来ないので出ない）
   const c = playCatches; playCatches = 0;
   mode = "normal"; applyModeUI();
   if(!S || c<=0) return;
   const pc = CONFIG.CARE.play;
   S.stats.mood = clamp(S.stats.mood + pc.mood + c*2);
-  S.stats.energy = clamp(S.stats.energy - pc.energyCost);
+  // あそぶでは げんきは減らない（energyCost は使わない）
   S.pt += pc.pt; S.careCount++;
-  sfx("play"); setTempAnim("dance", 2200);
+  if(completed) sfx("success"); else if(!failed) sfx("play"); // 成功した時だけ成功ジングル。失敗時は失敗BGMが流れるので通常の効果音は重ねない
+  setTempAnim("dance", 2200);
   say(pick(LINES.play));
-  const kindName = playKind==="hide" ? "かくれんぼ" : playKind==="cups" ? "カップ当て" : "追いかけっこ";
-  const verb = playKind==="hide" ? "みつけた" : playKind==="cups" ? "当てた" : "つかまえた";
+  const kindName = { hide:"かくれんぼ", cups:"カップ当て", bubbles:"泡キャッチ", mimic:"まねっこ", chase:"追いかけっこ" }[playKind] || "あそび";
+  const verb = { hide:"みつけた", cups:"当てた", bubbles:"割った", mimic:"まねできた（ラウンド）", chase:"つかまえた" }[playKind] || "あそんだ";
   log("🎮 あそんだ（" + kindName + "・" + c + "回 " + verb + (completed ? "・コンプリート！" : "") + "）");
   checkGrowth(); afterCare();
 }
 function catchPlay(p){
+  if(Date.now() < chaseJoyUntil) return; // 喜ぶモーション中はタッチ無効（連続で捕まえられない）
   playCatches++;
   setTempAnim("happy", 900); sfx("play");
+  chaseJoyUntil = Date.now() + 900; // 喜ぶモーション（happy・900ms）の間はタッチを無効にする
   spawnHeart(p.px, p.py, true);
-  document.getElementById("modeHint").textContent = "つかまえた！（" + playCatches + "/5）";
+  document.getElementById("modeHint").textContent = "つかまえた！（" + playCatches + "/7）";
   // 別の場所へ逃げる（今いる場所から遠い所へ）
   let nx = pos.x, ny = pos.y, tries = 0;
   while(Math.hypot(nx-pos.x, ny-pos.y) < 110 && tries < 12){ nx = 56+Math.random()*208; ny = 52+Math.random()*64; tries++; }
   target = { x: nx, y: ny };
-  if(playCatches >= 5) finishPlay(true);
+  chaseFeintAt = Date.now() + 500 + Math.random()*500; // 捕まった直後も すぐフェイントを仕掛ける
+  if(playCatches >= 7) finishPlay(true); // 上級: 捕獲は7回でコンプリート
 }
 function catchHide(p){
   playCatches++;
@@ -1768,17 +2147,19 @@ function catchHide(p){
   spawnHeart(p.px, p.py, true);
   document.getElementById("modeHint").textContent = "みつけた！（" + playCatches + "/5）";
   if(playCatches >= 5){ finishPlay(true); return; }
+  hideMoveAt = Date.now() + 3800; // 隠れ直したら移動タイマーも数え直す
   target = pickHideSpot(); // 別の場所へ隠れ直す
 }
-/* ---------- あそぶ: カップ当てゲーム ----------
-   コップを3つ並べ、餌が入っているコップを最初に見せてから伏せてシャッフルし、
-   ユーザーがタップで当てる。3ラウンド行い、3回全部当てたら成功（コンプリート）。
+/* ---------- あそぶ: カップ当てゲーム（上級） ----------
+   コップを4つ並べ、餌が入っているコップを最初に見せてから伏せて高速シャッフルし
+   （入れ替え回数も多め、途中で戻るフェイント移動も混ざる）、ユーザーがタップで当てる。
+   4ラウンド行い、4回全部当てたら成功（コンプリート）。
    途中で外したら その場で失敗・終了。成功・失敗の反応とパラメータ効果は
    従来のあそぶの枠組み（finishPlay: playCatches=当てたラウンド数）に合わせる。
    コップの絵は assets/cup.webp（伏せたコップ）。餌は あかむし の絵を使う */
 const CUP_IMG_PATH = "assets/cup.webp";
 let cupGame = null; // { round, correct, phase, cups:[el], slotOf:[slot×3], timers:[] }
-function cupSlotLeft(i){ return [17, 50, 83][i]; } // コップの横位置（中心・%）
+function cupSlotLeft(i){ return [12.5, 37.5, 62.5, 87.5][i]; } // コップの横位置（中心・%。上級は4つ）
 function cupLater(fn, ms){ if(!cupGame) return; const id = setTimeout(()=>{ if(cupGame) fn(); }, ms); cupGame.timers.push(id); }
 function cupHint(t){ const el = document.getElementById("modeHint"); if(el) el.textContent = t; }
 function startCupGame(){
@@ -1787,9 +2168,9 @@ function startCupGame(){
   const layer = document.getElementById("cupLayer");
   layer.innerHTML = "";
   const cups = [];
-  for(let i=0;i<3;i++){
+  for(let i=0;i<4;i++){ // 上級: コップは4つ
     const d = document.createElement("div");
-    d.className = "cup"; d.style.left = cupSlotLeft(i) + "%";
+    d.className = "cup fast"; d.style.width = "21%"; d.style.left = cupSlotLeft(i) + "%";
     const food = document.createElement("img");
     food.className = "cupFood"; food.alt = ""; food.draggable = false;
     food.src = assetUrl(FOOD_IMG["あかむし"]);
@@ -1802,14 +2183,14 @@ function startCupGame(){
     cups.push(d);
   }
   layer.classList.remove("hidden");
-  cupGame = { round: 1, correct: 0, phase: "intro", cups: cups, slotOf: [0,1,2], timers: [] };
+  cupGame = { round: 1, correct: 0, phase: "intro", cups: cups, slotOf: [0,1,2,3], timers: [], feints: 0 };
   say("カップ当て！ 餌が 入ってる コップを おぼえてね");
   cupRoundStart();
 }
 function cupRoundStart(){
   const g = cupGame; if(!g) return;
-  g.correct = Math.floor(Math.random()*3);
-  g.slotOf = [0,1,2];
+  g.correct = Math.floor(Math.random()*4);
+  g.slotOf = [0,1,2,3];
   g.cups.forEach((d,i)=>{
     d.classList.add("noanim");
     d.style.left = cupSlotLeft(i) + "%";
@@ -1818,7 +2199,7 @@ function cupRoundStart(){
   });
   requestAnimationFrame(()=>requestAnimationFrame(()=>{ if(cupGame) cupGame.cups.forEach(d=>d.classList.remove("noanim")); }));
   g.phase = "show";
-  cupHint("ラウンド " + g.round + "/3: 餌は この コップ！ おぼえてね");
+  cupHint("ラウンド " + g.round + "/4: 餌は この コップ！ おぼえてね");
   cupLater(()=>{ // 正解のコップを持ち上げて餌を見せる
     if(!cupGame || g.phase !== "show") return;
     g.cups[g.correct].classList.add("up"); sfx("play");
@@ -1832,27 +2213,41 @@ function cupRoundStart(){
 function cupShuffle(){
   const g = cupGame; if(!g) return;
   g.phase = "shuffle";
-  cupHint("シャッフル！ よく みてて…");
-  const swaps = 2 + g.round; // ラウンドごとに 3回→4回→5回 と増える
+  g.feints = 0;
+  cupHint("シャッフル！ よく みてて…（フェイントも あるよ）");
+  const swaps = 4 + g.round; // 上級: 入れ替え回数を増やした（ラウンドごとに 5回→6回→7回→8回）
   let done = 0;
   const step = ()=>{
     if(!cupGame || g.phase !== "shuffle") return;
     if(done >= swaps){
       g.phase = "pick";
-      cupHint("ラウンド " + g.round + "/3: どれかな？ タップで 当てて！");
+      cupHint("ラウンド " + g.round + "/4: どれかな？ タップで 当てて！");
       return;
     }
-    let a = Math.floor(Math.random()*3), b;
-    do{ b = Math.floor(Math.random()*3); }while(b === a);
+    let a = Math.floor(Math.random()*4), b;
+    do{ b = Math.floor(Math.random()*4); }while(b === a);
     const cupA = g.slotOf.indexOf(a), cupB = g.slotOf.indexOf(b);
-    g.slotOf[cupA] = b; g.slotOf[cupB] = a;
     const elA = g.cups[cupA], elB = g.cups[cupB];
+    if(g.feints < 3 && Math.random() < 0.3){ // フェイント: 入れ替えるふりをして途中で戻る（位置は変わらない）
+      g.feints++;
+      const mid = (cupSlotLeft(a) + cupSlotLeft(b)) / 2;
+      elA.style.left = mid + "%"; elB.style.left = mid + "%";
+      elA.classList.add("hop"); elB.classList.add("hop");
+      cupLater(()=>{
+        if(!cupGame) return;
+        elA.style.left = cupSlotLeft(a) + "%"; elB.style.left = cupSlotLeft(b) + "%";
+        elA.classList.remove("hop"); elB.classList.remove("hop");
+        cupLater(step, 230);
+      }, 200);
+      return;
+    }
+    g.slotOf[cupA] = b; g.slotOf[cupB] = a;
     elA.style.left = cupSlotLeft(b) + "%";
     elB.style.left = cupSlotLeft(a) + "%";
     elA.classList.add("hop"); elB.classList.add("hop");
-    setTimeout(()=>{ elA.classList.remove("hop"); elB.classList.remove("hop"); }, 320);
+    setTimeout(()=>{ elA.classList.remove("hop"); elB.classList.remove("hop"); }, 260);
     done++;
-    cupLater(step, Math.max(340, 540 - g.round*55)); // ラウンドごとに少し速く
+    cupLater(step, Math.max(200, 400 - g.round*35)); // 上級: シャッフルは高速（ラウンドごとに速く）
   };
   step();
 }
@@ -1867,11 +2262,11 @@ function onCupTap(idx){
     tapped.classList.add("up");
     sfx("fanfare"); setTempAnim("happy", 1300);
     say(pick(LINES.cupWin));
-    cupHint("せいかい！（" + g.round + "/3 クリア）");
+    cupHint("せいかい！（" + g.round + "/4 クリア）");
     cupLater(()=>{
       if(!cupGame) return;
       tapped.classList.remove("up");
-      if(g.round >= 3){ cupLater(()=>{ cleanupCupGame(); finishPlay(true); }, 400); } // 3ラウンド全部当てたら成功
+      if(g.round >= 4){ cupLater(()=>{ cleanupCupGame(); finishPlay(true); }, 400); } // 4ラウンド全部当てたら成功（上級）
       else { g.round++; cupLater(()=>cupRoundStart(), 500); }
     }, 1200);
   } else {
@@ -1880,13 +2275,182 @@ function onCupTap(idx){
     say(pick(LINES.cupFail));
     cupHint("はずれ… 餌は こっちだった！");
     cupLater(()=>{ if(cupGame) g.cups[g.correct].classList.add("up"); }, 500); // 正解も開けて見せる
-    cupLater(()=>{ cleanupCupGame(); finishPlay(false); }, 1800); // 途中で外したら失敗で終了
+    cupLater(()=>{ cleanupCupGame(); finishPlay(false, true); }, 1800); // 途中で外したら失敗で終了
   }
 }
 function cleanupCupGame(){
   if(cupGame){ cupGame.timers.forEach(id=>clearTimeout(id)); cupGame = null; }
   const layer = document.getElementById("cupLayer");
   if(layer){ layer.innerHTML = ""; layer.classList.add("hidden"); }
+}
+/* ---------- あそぶ: 泡キャッチ ----------
+   下から泡が昇ってくるので、タップで割る。ふつうの泡=1点、金色の泡=3点で、
+   合計30点で成功（コンプリート）。トゲ泡を割ると その場で失敗・終了。
+   トゲ泡以外の泡を割らずに画面の上まで逃がすと「逃がした泡」として数え、
+   10個に達したら失敗・終了（トゲ泡が上まで行くのは数えない）。
+   難易度（上級）: 泡は速く昇り、出る間隔も短く同時数が多い。金色は少なく
+   （約8%）、トゲは多い（約25%）。
+   成功/失敗どちらでも、割った数は playCatches として従来のあそぶ枠組み
+   （finishPlay のご褒美・パラメータ効果）にそのまま乗せる */
+const BUBBLE_GOAL = 30;
+const BUBBLE_MISS_LIMIT = 10; // トゲ泡以外の泡を この数だけ上まで逃がすと失敗
+let bubbleGame = null; // { score, popped, missed, list:[{el,type,x,y,sp,ph}], spawnT, tickT }
+function bubbleHint(){ const el = document.getElementById("modeHint"); if(el && playKind==="bubbles") el.textContent = playHintText(); }
+function startBubbleGame(){
+  cleanupBubbleGame();
+  const layer = document.getElementById("bubbleLayer");
+  layer.innerHTML = ""; layer.classList.remove("hidden");
+  bubbleGame = { score: 0, popped: 0, missed: 0, list: [], spawnT: null, tickT: null };
+  target = { x: 160, y: 82 };
+  say("泡キャッチ！ 泡を 割ってね。金色は 3点、トゲ泡は 割っちゃ ダメ！ 10個 逃がしても ダメだよ！");
+  bubbleGame.spawnT = setInterval(spawnBubble, 340);
+  bubbleGame.tickT = setInterval(tickBubbles, 30);
+  spawnBubble(); spawnBubble(); spawnBubble();
+  bubbleHint();
+}
+function spawnBubble(){
+  if(!bubbleGame || mode!=="play" || playKind!=="bubbles" || screen!=="main") return;
+  const layer = document.getElementById("bubbleLayer"); if(!layer) return;
+  const r = Math.random();
+  const type = r < 0.08 ? "gold" : (r < 0.33 ? "spiky" : "normal"); // 金色 約8%・トゲ 約25%
+  const sz = type==="gold" ? 30 + Math.random()*10 : 34 + Math.random()*18; // 泡は少し大きめ（金色 30〜40px、ふつう/トゲ 34〜52px）
+  const el = document.createElement("div");
+  el.className = "bub" + (type==="gold" ? " gold" : type==="spiky" ? " spiky" : "");
+  el.style.width = sz + "px"; el.style.height = sz + "px";
+  const item = { el: el, type: type, x: 6 + Math.random()*88, y: 103, sp: 0.55 + Math.random()*0.5, ph: Math.random()*6.28 };
+  el.style.left = item.x + "%"; el.style.top = item.y + "%";
+  el.addEventListener("pointerdown", (e)=>{ e.preventDefault(); e.stopPropagation(); ensureAudio(); popBubble(item); });
+  layer.appendChild(el);
+  bubbleGame.list.push(item);
+}
+function tickBubbles(){
+  if(!bubbleGame) return;
+  for(let i = bubbleGame.list.length - 1; i >= 0; i--){
+    const it = bubbleGame.list[i];
+    it.y -= it.sp; it.ph += 0.05; it.x += Math.sin(it.ph) * 0.03; // ゆらゆら揺れながら昇る
+    it.el.style.top = it.y + "%"; it.el.style.left = it.x + "%";
+    if(it.y < -8){ // 割らずに画面の上まで行った泡
+      it.el.remove(); bubbleGame.list.splice(i, 1);
+      if(it.type !== "spiky"){ // トゲ泡以外の泡だけ「逃がした泡」として数える
+        bubbleGame.missed++;
+        bubbleHint();
+        if(bubbleGame.missed >= BUBBLE_MISS_LIMIT){ // 10個逃がしたら失敗で終了
+          sfx("bad"); say(pick(LINES.bubbleMiss));
+          finishPlay(false, true);
+          return;
+        }
+      }
+    }
+  }
+}
+function popBubble(item){
+  if(!bubbleGame || mode!=="play" || playKind!=="bubbles") return;
+  const idx = bubbleGame.list.indexOf(item); if(idx < 0) return;
+  bubbleGame.list.splice(idx, 1);
+  touch();
+  if(item.type === "spiky"){ // トゲ泡を割ると失敗
+    sfx("bad"); say(pick(LINES.bubbleFail));
+    item.el.remove();
+    finishPlay(false, true); // トゲ泡を割ったら失敗で終了
+    return;
+  }
+  bubbleGame.score += item.type === "gold" ? 3 : 1;
+  bubbleGame.popped++;
+  playCatches = bubbleGame.popped; // 割った数が そのまま ご褒美の数え方になる
+  blip(item.type === "gold" ? 1318 : 880 + Math.random()*220, .07, "sine", .12, 0);
+  item.el.classList.add("pop");
+  setTimeout(()=>{ try{ item.el.remove(); }catch(e){} }, 130);
+  bubbleHint();
+  if(bubbleGame.score >= BUBBLE_GOAL){
+    sfx("fanfare"); setTempAnim("happy", 1300); say(pick(LINES.bubbleWin));
+    finishPlay(true);
+  }
+}
+function cleanupBubbleGame(){
+  if(bubbleGame){ if(bubbleGame.spawnT) clearInterval(bubbleGame.spawnT); if(bubbleGame.tickT) clearInterval(bubbleGame.tickT); bubbleGame = null; }
+  const layer = document.getElementById("bubbleLayer");
+  if(layer){ layer.innerHTML = ""; layer.classList.add("hidden"); }
+}
+/* ---------- あそぶ: まねっこ（記憶ゲーム） ----------
+   キャラが泳いだ方向（左・上・右・下）の順番を覚えて、同じ順に方向パッドを
+   タップして再現する。ラウンドごとに1手ずつ増え（3手→4手→5手）、
+   3ラウンド全部できたら成功。途中で間違えると その場で失敗・終了。
+   成功したラウンド数が playCatches として従来のあそぶ枠組みに乗る */
+const MIMIC_DIRS = [
+  { pos: { x: 66, y: 82 }, f: 659 },  // 0=左
+  { pos: { x: 160, y: 42 }, f: 880 }, // 1=上
+  { pos: { x: 254, y: 82 }, f: 784 }, // 2=右
+  { pos: { x: 160, y: 122 }, f: 523 } // 3=下
+];
+let mimicGame = null; // { round, seq:[dir], inputIdx, phase, timers:[] }
+function mimicLater(fn, ms){ if(!mimicGame) return; const id = setTimeout(()=>{ if(mimicGame) fn(); }, ms); mimicGame.timers.push(id); }
+function genMimicSeq(n){ const s = []; for(let i = 0; i < n; i++){ let d = Math.floor(Math.random()*4); if(i > 0 && d === s[i-1]) d = (d + 1 + Math.floor(Math.random()*3)) % 4; s.push(d); } return s; } // 同じ方向の連続は避ける
+function mimicHintText(){
+  const g = mimicGame; if(!g) return "まねっこ！ 泳ぐ順番を 覚えて、同じ順に タップ！";
+  if(g.phase === "input") return "まねっこ ラウンド " + g.round + "/3: まねして タップ！（" + g.inputIdx + "/" + g.seq.length + "）";
+  return "まねっこ ラウンド " + g.round + "/3: 泳ぐ順番を 覚えて！";
+}
+function mimicHint(){ const el = document.getElementById("modeHint"); if(el && playKind==="mimic") el.textContent = mimicHintText(); }
+function flashMimicPad(dir){
+  document.querySelectorAll(".mimicPad").forEach(b=>{ if(+b.dataset.dir === dir){ b.classList.add("on"); setTimeout(()=>b.classList.remove("on"), 430); } });
+}
+function startMimicGame(){
+  cleanupMimicGame();
+  document.getElementById("mimicLayer").classList.remove("hidden");
+  mimicGame = { round: 1, seq: genMimicSeq(3), inputIdx: 0, phase: "between", timers: [] };
+  target = { x: 160, y: 82 };
+  say("まねっこ！ わたしが 泳ぐ順番を 覚えて、同じ順に タップしてね");
+  mimicHint();
+  mimicLater(mimicShow, 800);
+}
+function mimicShow(){
+  const g = mimicGame; if(!g || mode!=="play") return;
+  g.phase = "show"; g.inputIdx = 0; mimicHint();
+  g.seq.forEach((d, i)=>{
+    mimicLater(()=>{ if(!mimicGame) return; target = { x: MIMIC_DIRS[d].pos.x, y: MIMIC_DIRS[d].pos.y }; flashMimicPad(d); blip(MIMIC_DIRS[d].f, .12, "triangle", .10, 0); }, 500 + i * 850);
+  });
+  mimicLater(()=>{ if(!mimicGame) return; g.phase = "input"; target = { x: 160, y: 82 }; mimicHint(); }, 500 + g.seq.length * 850 + 250);
+}
+function onMimicPad(dir){
+  const g = mimicGame;
+  if(!g || g.phase !== "input" || mode !== "play" || screen !== "main") return;
+  touch();
+  if(dir === g.seq[g.inputIdx]){
+    blip(MIMIC_DIRS[dir].f, .1, "triangle", .10, 0);
+    flashMimicPad(dir);
+    target = { x: MIMIC_DIRS[dir].pos.x, y: MIMIC_DIRS[dir].pos.y }; // 自分のタップに合わせてキャラも同じ方向へ泳ぐ
+    g.inputIdx++; mimicHint();
+    if(g.inputIdx >= g.seq.length){
+      g.phase = "between"; playCatches++; // 成功ラウンド数を数える
+      sfx("play"); setTempAnim("happy", 900);
+      if(g.round >= 3){
+        sfx("fanfare"); say(pick(LINES.mimicWin));
+        mimicLater(()=>{ if(mode==="play") finishPlay(true); }, 700); // 3ラウンド全部できたら成功
+      } else {
+        g.round++; g.seq = genMimicSeq(2 + g.round); // 次のラウンドは1手増える
+        const el = document.getElementById("modeHint"); if(el) el.textContent = "ラウンド成功！ 次は " + g.seq.length + "手だよ";
+        mimicLater(()=>{ target = { x: 160, y: 82 }; mimicShow(); }, 1100);
+      }
+    }
+  } else {
+    sfx("bad"); say(pick(LINES.mimicFail));
+    finishPlay(false, true); // 間違えたら失敗で終了
+  }
+}
+function cleanupMimicGame(){
+  if(mimicGame){ mimicGame.timers.forEach(id=>clearTimeout(id)); mimicGame = null; }
+  const layer = document.getElementById("mimicLayer");
+  if(layer) layer.classList.add("hidden");
+}
+document.querySelectorAll(".mimicPad").forEach(b=>{ b.addEventListener("pointerdown", (e)=>{ e.preventDefault(); ensureAudio(); onMimicPad(+b.dataset.dir); }); });
+/* あそび選択画面のボタン: タップした遊びを開始する。「やめる」は あそぶモードを抜ける */
+document.querySelectorAll("#playSelect [data-game]").forEach(b=>{ b.addEventListener("click", ()=>{ ensureAudio(); if(mode==="play") startPlay(b.dataset.game); }); });
+document.getElementById("btnPlayCancel").addEventListener("click", ()=>{ ensureAudio(); if(mode==="play") setMode("play"); });
+/* あそぶ系の表示物をまとめて片付ける（BGMは含まない。呼び出し側で stopPlayBgm と組み合わせる） */
+function cleanupPlayGames(){
+  cleanupCupGame(); cleanupBubbleGame(); cleanupMimicGame();
+  const ps = document.getElementById("playSelect");
+  if(ps) ps.classList.add("hidden");
 }
 function refreshFoodChips(){
   document.querySelectorAll("#foodBand [data-food]").forEach(b=>{ b.classList.toggle("foodsel", b.dataset.food===selectedFood); });
@@ -2061,18 +2625,34 @@ function poopSize(){ // 表示幅はキャラの実表示幅（成長・個体�
   const h = POOP_IMG.naturalWidth ? w * POOP_IMG.naturalHeight / POOP_IMG.naturalWidth : w;
   return { w:w, h:h };
 }
+/* うんちの表示はキャラ（#char）と同じDOMの<img>方式にする。
+   以前は水槽キャンバス（320×156）へ描いていたが、実機の縦長画面では
+   キャンバスが縦に大きく引き伸ばされるため、ドットが粗くなり、
+   縦潰れして顔も読めなくなっていた。DOMの<img>ならブラウザが
+   実解像度で描き、幅だけ指定すれば高さは元の絵の比率のまま保たれるので、
+   確認済みの小さい版ドット絵がそのままの見た目で表示される。
+   要素はプールして S.poops の個数に合わせて出し入れする（位置・大きさは
+   従来どおり論理座標→%換算。掃除の当たり判定は座標計算のまま不変） */
+const poopEls = [];
 function drawPoops(){
-  if(!S || !S.poops || !S.poops.length || !POOP_IMG.naturalWidth) return;
-  const s = poopSize();
-  // 縦長画面ではキャンバス（320×156）が縦に引き伸ばされるため、そのまま描くと
-  // うんちが縦長に伸びてしまう。苔と同じ縦スケール補正（ky）を高さに掛けて、
-  // アスペクト比を保ったまま均等に縮小して見えるようにする（大きさはキャラの1/3のまま）
-  const ky = Math.max(0.2, Math.min(1.5, (tankEl.clientWidth*156) / (Math.max(1,tankEl.clientHeight)*320)));
-  const vh = s.h * ky;
-  tctx.imageSmoothingEnabled = false; // 小さい版はドット絵なので、補間を切って縮小してもドットがぼやけないようにする（この ctx で drawImage を使うのは うんちだけ）
-  for(const p of S.poops){
-    const cy = poopY(p, s);
-    tctx.drawImage(POOP_IMG, p.x - s.w/2, cy - vh/2, s.w, vh);
+  const list = (S && Array.isArray(S.poops)) ? S.poops : [];
+  while(poopEls.length < list.length){
+    const im = assetImg("assets/poop.webp");
+    im.className = "poopImg";
+    im.alt = "";
+    im.draggable = false;
+    tankEl.appendChild(im);
+    poopEls.push(im);
+  }
+  const s = (list.length && POOP_IMG.naturalWidth) ? poopSize() : null; // 画像未読込の間は出さない
+  for(let i=0;i<poopEls.length;i++){
+    const el = poopEls[i];
+    if(!s || i >= list.length){ el.style.display = "none"; continue; }
+    const p = list[i];
+    el.style.display = "block";
+    el.style.width = (s.w/320*100) + "%";
+    el.style.left = (p.x/320*100) + "%";
+    el.style.top = (poopY(p, s)/156*100) + "%";
   }
 }
 function spawnPoop(){
@@ -2155,6 +2735,7 @@ function doFeed(food){
   let gain = fav ? c.favBelly : c.belly;
   if(S.sick) gain = Math.round(gain/2);
   st.belly = clamp(st.belly+gain);
+  st.energy = clamp(st.energy + c.energy); // 食べると げんきも出る: 餌1回で+15（上限100）。この行に来るのは実際に食べた時だけ（おなか98以上は上の早期リターンで不発）
   if(st.belly > 0) S.bellyZeroSince = 0; // 食べて おなかが0でなくなったら、0の継続時間はリセット（48時間ルールの数え直し）
   if(fav) st.mood = clamp(st.mood + c.favMood);
   st.water = clamp(st.water - c.waterCost); // 汚れの発生源その2: 餌やり（食べ残し・フン）
@@ -2235,6 +2816,7 @@ function doPet(){
   if(!S) return; touch(); if(wakeTap()) return;
   inviteUntil = 0; // 「遊んでほしい」の誘いにタップで応えた時も、反応は なでる に統一
   S.stats.mood = clamp(S.stats.mood + CONFIG.CARE.pet.mood);
+  S.stats.energy = clamp(S.stats.energy + CONFIG.CARE.pet.energy); // なでなで成立で げんきも少し回復: +5（上限100）。doPet は5秒クールダウンを通過した時だけ呼ばれる
   S.pt += CONFIG.CARE.pet.pt; S.careCount++;
   sfx("pet"); approachAnim(); say(pick(LINES.pet)); checkGrowth(); afterCare();
 }
@@ -2285,7 +2867,8 @@ tankEl.addEventListener("pointerdown", (e)=>{
       const vy0 = Math.max(cr.top, tr.top), vy1 = Math.min(cr.bottom, tr.bottom);
       if(p.cx >= vx0-12 && p.cx <= vx1+12 && p.cy >= vy0-12 && p.cy <= vy1+12) catchHide(p);
     }
-    else if(p.cx >= cr.left-6 && p.cx <= cr.right+6 && p.cy >= cr.top-6 && p.cy <= cr.bottom+6) catchPlay(p);
+    else if(playKind==="chase" && p.cx >= cr.left-6 && p.cx <= cr.right+6 && p.cy >= cr.top-6 && p.cy <= cr.bottom+6) catchPlay(p);
+    /* 泡キャッチ・まねっこ・選択中は、水槽タップでは何も起きない（泡とパッドが自分のタップを受ける） */
   }
   else { // 通常モード: タップした場所へ寄ってきて、セリフを1つ話す。
     // そのまま指を滑らせて キャラの体を擦る（なぞる）と「なでる」が発動する
@@ -2322,14 +2905,14 @@ tankEl.addEventListener("pointermove", (e)=>{
   } else if(mode==="normal"){
     // 通常モードの「なでる」: キャラの体を擦る（なぞる）と発動する。
     // 体の上を擦った分だけ「撫でた」ことになる（外は無反応）。効果・セリフ・
-    // ハート演出・15秒クールダウンは旧なでるモードと全く同じ（doPet を共用）
+    // ハート演出・5秒クールダウンは旧なでるモードと全く同じ（doPet を共用）
     const cr = charEl.getBoundingClientRect();
     const inside = p.cx >= cr.left-10 && p.cx <= cr.right+10 && p.cy >= cr.top-10 && p.cy <= cr.bottom+10;
     if(inside){
       const d = Math.hypot(p.cx-lastPt.cx, p.cy-lastPt.cy);
       petStrokeAcc += d; petHeartAcc += d;
       const petRemain = PET_COOLDOWN_MS - (Date.now() - lastPetAt);
-      const petReady = !(lastPetAt && petRemain > 0); // 撫でる反応は現実時間で15秒に1回まで
+      const petReady = !(lastPetAt && petRemain > 0); // 撫でる反応は現実時間で5秒に1回まで
       if(petReady && petHeartAcc > 85){ petHeartAcc = 0; spawnHeart(p.px, p.py, false); }
       if(petStrokeAcc >= 280){
         petStrokeAcc = 0;
@@ -2390,7 +2973,8 @@ function showScreen(){
 /* 声のON/OFF（設定画面のボタンから使う） */
 function toggleVoice(){
   voiceOn = !voiceOn;
-  if(voiceOn) ensureAudio(); else { try{ if(AC) AC.suspend(); }catch(err){} }
+  if(voiceOn){ ensureAudio(); if(typeof mode!=="undefined" && mode==="play") startPlayBgm(); } // あそぶ中ならBGMも再開する
+  else { stopPlayBgm(); stopFailBgm(); try{ if(AC) AC.suspend(); }catch(err){} }
 }
 /* ---------- カメラ動き検知（保存/録画は一切しない） ----------
    設定画面でONにすると getUserMedia(映像のみ・前面カメラ優先) を取得する。
@@ -2473,6 +3057,7 @@ function doReset(){
   try{ localStorage.removeItem(CONFIG.SAVE_KEY); }catch(e){}
   S = null; memories = []; eggTaps = 0; lastInteractAt = 0; lastDecayAt = 0; lastPetAt = 0; lastShownBW = "";
   sulkHours = 0; zeroHealthHours = 0; neglectHours = 0; wasSick = false; recentLines = [];
+  reaper.active = false; reaper.nextSpawnAt = 0; hideReaperEl();
   ascending = false; ascendTimers.forEach(clearTimeout); ascendTimers = [];
   if(typeTimer){ clearInterval(typeTimer); typeTimer = null; }
   if(clearTimer){ clearTimeout(clearTimer); clearTimer = null; }
@@ -2580,7 +3165,7 @@ function refreshFromRemote(){
   // 家族の変更を取り込んだ後の画面の合わせ直し（世話・孵化・星になった等）
   mode = "normal"; cancelProj(); tempAnim = null; animQueue = [];
   if(playTimer){ clearTimeout(playTimer); playTimer = null; } playCatches = 0;
-  cleanupCupGame();
+  cleanupPlayGames(); stopPlayBgm();
   if(S){
     if(!S.species || S.species==="fluffy" || S.species==="stubby"){ S.species = "sakura"; S.speciesName = "さくらピンク"; }
     if(S.sizeMul===undefined){ S.sizeMul = 1.0; S.sizeName = "ふつう"; }
@@ -2588,6 +3173,7 @@ function refreshFromRemote(){
     if(!Array.isArray(S.poops)) S.poops = []; if(!Array.isArray(S.poopDue)) S.poopDue = []; // 旧セーブ互換: うんち
     if(!Array.isArray(S.mossSpots) || typeof S.mossAcc!=="number") ensureMoss(); // 旧セーブ互換: 苔（初回だけ今の清潔度に合わせて初期化）
     if(S.bellyZeroSince===undefined) S.bellyZeroSince = 0; // 旧セーブ互換: おなか0の継続記録（未記録は0扱い。0のままなら次回の実時間減衰で記録が始まる）
+    ensureReaperFields(); // 旧セーブ互換: 死神の出現回数・確率軽減
     if(S.voice && !S.voice.type) S.voice.type = "normal";
     if(screen!=="dead"){ screen = "main"; checkGrowth._last = growth().stage; }
     pos = {x:160, y:82}; target = {x:160, y:82};
@@ -2620,6 +3206,7 @@ function resetToFreshPet(){
   // 別の合言葉の子が混ざらないよう、状態をまっさらな卵の状態に戻す
   S = null; memories = []; eggTaps = 0; lastInteractAt = 0; lastDecayAt = 0; lastPetAt = 0; lastShownBW = "";
   sulkHours = 0; zeroHealthHours = 0; neglectHours = 0; wasSick = false; recentLines = [];
+  reaper.active = false; reaper.nextSpawnAt = 0; hideReaperEl(); // 死神の表示は前の子のものを引き継がない
   mode = "normal";
   saveLocal();
 }
@@ -2789,6 +3376,12 @@ function openSettings(){
   screen = "settings"; showScreen();
 }
 document.getElementById("btnSettingsBack").addEventListener("click", ()=>{ ensureAudio(); closeToMain(); });
+document.getElementById("btnReaperTest").addEventListener("click", ()=>{ // 死神のテスト表示: 出現回数には数えない
+  ensureAudio();
+  if(!S) return;
+  closeToMain();
+  if(!reaper.active) spawnReaper(true);
+});
 document.getElementById("btnSetUserName").addEventListener("click", ()=>{
   ensureAudio();
   saveUserName(document.getElementById("setUserName").value);
@@ -2863,6 +3456,7 @@ function finishBoot(){
     if(!Array.isArray(S.poops)) S.poops = []; if(!Array.isArray(S.poopDue)) S.poopDue = []; // 旧セーブ互換: うんち
     if(!Array.isArray(S.mossSpots) || typeof S.mossAcc!=="number") ensureMoss(); // 旧セーブ互換: 苔（初回だけ今の清潔度に合わせて初期化）
     if(S.bellyZeroSince===undefined) S.bellyZeroSince = 0; // 旧セーブ互換: おなか0の継続記録（未記録は0扱い。0のままなら直後の実時間減衰で記録が始まる）
+    ensureReaperFields(); // 旧セーブ互換: 死神の出現回数・確率軽減
     if(S.voice && !S.voice.type) S.voice.type = "normal"; // 旧セーブの声は「ふつう」として読み替える
     if(!lastInteractAt) lastInteractAt = Date.now(); // 最終操作時刻が無い旧セーブは 読み込み時刻を起点にする（即死させない）
     if(!lastDecayAt) lastDecayAt = Date.now(); // 減衰の起点が無い旧セーブは 読み込み時刻を起点にする（遡って減らさない）
@@ -2870,7 +3464,7 @@ function finishBoot(){
     applyRealDecay(); // ページを閉じている間に進んだ おなか・水の実時間減衰を反映する
     processPoopDue(); // 閉じている間に予定時刻を過ぎた うんちも出す
     renderStats();
-    checkNeglectDeath(); // ページを閉じている間に 実時間24時間が経っていたら、星になるフローへ
+    checkNeglectDeath(); // ページを閉じている間に放置が72時間を超えていたら、星になる確率抽選を行う
   } else screen = "egg";
   showScreen();
   if(screen==="main" && S) setTimeout(()=>{ try{ say(pickWithName(LINES.boot, LINES.bootName, 0.85)); }catch(e){} }, 600);
