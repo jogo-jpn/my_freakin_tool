@@ -375,6 +375,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
 .itemCard .buyRow button{margin-top:0;flex:1;padding-left:.6cqw;padding-right:.6cqw}
 .itemCard img.cover{object-fit:cover;border-radius:6px;image-rendering:auto}
 .itemCard .icSwatch{width:100%;aspect-ratio:1/1;background:#74c9de;border-radius:6px}
+/* カラーチェンジの見本: 抽象的な色見本ではなく、今のキャラクターの絵に
+   その色味フィルタをかけた姿を出す。水槽の水色を背景にして、実際の
+   見た目に近い形で変更後の姿が分かるようにする */
+.itemCard img.ccPrev{background:#74c9de;border-radius:6px}
 .itemCard .icNo{font-size:3.2cqw;color:var(--sub);font-weight:700;line-height:1}
 .itemCard .icName{font-size:3.8cqw;font-weight:700;text-align:center;line-height:1.3}
 .itemCard button{margin-top:auto;font-family:inherit;font-size:3.8cqw;font-weight:800;border-radius:99px;padding:1.2cqw 2.2cqw;cursor:pointer;border:1.5px solid var(--line);background:var(--btn);color:var(--ink);white-space:nowrap;max-width:100%;box-sizing:border-box}
@@ -386,6 +390,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
 #catAction{margin-top:2cqw;padding:2.4cqw 3cqw;border:1.5px solid var(--accent);border-radius:10px;background:var(--btn)}
 #catAction .rbText{font-size:4.9cqw;font-weight:800;line-height:1.5}
 .ptsVal{font-size:6cqw;font-weight:800}
+/* おへや画面: 見出し「おへや」の横に出す所持ポイント表示（おへやボタンを押して開いた時に見える） */
+#roomScreen h2{display:flex;align-items:center;gap:2.5cqw;flex-wrap:wrap}
+.roomPts{font-size:4.4cqw;font-weight:800;line-height:1.25;color:#7a4a12;background:#ffe1a8;border:1.5px solid rgba(217,160,90,.85);border-radius:99px;padding:.7cqw 2.6cqw;white-space:nowrap}
 .sb4{background:radial-gradient(circle at 35% 30%,#eaf6ff,#8ecdf0)}
 .memorial{align-items:center;text-align:center}
 .memorial img{width:44%;image-rendering:pixelated;filter:saturate(.25) brightness(1.05);margin-top:2cqw}
@@ -671,6 +678,23 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
     <div class="setRow"><span class="lab">ポイント</span><b class="ptsVal" id="shopPoints">0P</b></div>
     <div class="setNote">あそぶモードの ゲームで ポイントを 貯めて、家具と 壁紙を 買おう。</div>
     <div class="row" style="margin-top:2cqw"><button id="btnShopToCatalog">インテリア図鑑を 見る</button></div>
+    <div class="setSec">カラーチェンジ</div>
+    <div class="setNote" id="colorChangeNote"></div>
+    <div class="row" style="margin-top:1.5cqw"><button id="btnColorChange">🎨 カラーチェンジ（300P）</button></div>
+    <div id="colorChangePane" class="hidden">
+      <div class="setNote">見本は 今の子の 姿に その色味を あてた ものだよ。変えたい 色味を 選んでね。選んだら 300Pを 引いて、すぐ その 色味に 変わるよ（支払い 1回で 変更は 1回だけ）。</div>
+      <div class="itemGrid" id="colorVarGrid"></div>
+      <div class="row" style="margin-top:1.5cqw"><button id="btnColorChangeCancel">やめる</button></div>
+    </div>
+    <div class="setMsg" id="colorChangeMsg"></div>
+    <div class="setSec">転生</div>
+    <div class="setNote" id="rebornNote"></div>
+    <div class="row" style="margin-top:1.5cqw"><button id="btnReborn">🔄 転生（300P）</button></div>
+    <div id="rebornConfirm" class="hidden">
+      <div class="setNote" id="rebornConfirmText"></div>
+      <div class="row" style="margin-top:1.5cqw"><button id="btnRebornYes">転生する</button><button id="btnRebornNo">やめる</button></div>
+    </div>
+    <div class="setMsg" id="rebornMsg"></div>
     <div class="row" style="margin-top:2cqw"><button id="btnShopTabFn" class="tabOn">家具</button><button id="btnShopTabWp">壁紙</button></div>
     <div id="shopFnPane">
       <div class="setSec">家具（100種）</div>
@@ -701,7 +725,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
     <div class="row" style="margin-top:2.4cqw"><button id="btnCatBack" class="primary">もどる</button></div>
   </section>
   <section class="screen hidden" id="roomScreen">
-    <h2>🏠 おへや</h2>
+    <h2>🏠 おへや<span class="roomPts" id="roomPoints">ポイント 0P</span></h2>
     <div class="setNote">家具の 模様替えを したり、お店で 家具を 買ったり できるよ。</div>
     <div class="row"><button id="btnRoomArrange" class="primary">持っている家具</button></div>
     <div class="row"><button id="btnRoomShop">お店に行く</button></div>
@@ -745,44 +769,98 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
 <script>
 "use strict";
 /* ============================================================
-画像アセットの読み込み（JSONバンドル方式）
+画像アセットの読み込み（JSONバンドル方式＋遅延ロード）
 GitHub Pages へテキストファイルだけで配布するため、スプライト・卵・餌の
-画像は全て Base64 データURI化して JSON バンドル（assets/bundle-*.json、
-1ファイル2.5MB以下）に格納し、起動時に fetch して ASSET_URLS
-（"assets/..." のパス → データURI）へ展開する。相対パスでの画像読み込みはしない。
+画像は Base64 データURI化して JSON バンドルへ格納する。バンドルは
+用途別に分けてあり、起動時は必須UI素材だけの bundle-core.json を読み、
+種族スプライトは種族ごとの bundle-sp-<種族id>.json を、その種族が
+必要になった時に初めて読み込む（遅延ロード）。家具・壁紙・ゲーム素材は
+実ファイルのまま置き、画面・ゲームを開いた時にブラウザが読み込む。
 コード内では従来どおり "assets/..." のパスをキーとして参照し、実際に img へ
 設定する直前に assetUrl() / assetImg() でデータURIへ解決する。
-バンドル到着前に作られた Image は ASSET_PENDING に控えておき、到着後に
-まとめて src を設定する（HTML内の静的な img は data-asset 属性で指定）。
+バンドル到着前に作られた Image は ASSET_PENDING に控えておき、その画像が
+属するグループのバンドルが到着した時点で src を設定する
+（HTML内の静的な img は data-asset 属性で指定）。
 ============================================================ */
-const ASSET_BUNDLES = ["assets/bundle-1.json", "assets/bundle-2.json", "assets/bundle-3.json", "assets/bundle-4.json", "assets/bundle-5.json", "assets/bundle-6.json", "assets/bundle-7.json", "assets/bundle-8.json", "assets/bundle-9.json", "assets/bundle-10.json"];
+const ASSET_GROUP_FILES = {
+  core: "assets/bundle-core.json",
+  "sp-sakura": "assets/bundle-sp-sakura.json",
+  "sp-white": "assets/bundle-sp-white.json",
+  "sp-gold": "assets/bundle-sp-gold.json",
+  "sp-charcoal": "assets/bundle-sp-charcoal.json",
+  "sp-calico": "assets/bundle-sp-calico.json",
+  "sp-tall": "assets/bundle-sp-tall.json",
+  "sp-rainbow": "assets/bundle-sp-rainbow.json",
+  fn: "assets/bundle-fn.json",
+  wp: "assets/bundle-wp.json",
+  game: "assets/bundle-game.json"
+};
 const ASSET_URLS = {};
 const ASSET_PENDING = [];
-let ASSETS_LOADED = false;
+const ASSET_GROUP_STATE = {}; // グループ名 -> "loading" | "done"（読み込みは1回だけ）
+/* パスから、その画像が属するバンドルグループを返す。
+   ""（空文字）はバンドル対象外の実ファイル（家具・壁紙・ゲーム素材）で、
+   パスをそのまま src にしてブラウザに読み込ませる */
+function assetGroupOf(path){
+  if(path.indexOf("assets/sprites/") === 0){
+    const rest = path.slice("assets/sprites/".length);
+    const si = rest.indexOf("/");
+    return si >= 0 ? "sp-" + rest.slice(0, si) : "sp-sakura"; // さくら種だけサブフォルダ無し
+  }
+  if(path.indexOf("assets/fn/") === 0) return "fn";
+  if(path.indexOf("assets/wp-") === 0) return "wp";
+  if(path.indexOf("assets/block-") === 0 || path.indexOf("assets/flappy-") === 0
+    || path === "assets/cup.webp") return "game";
+  return "core";
+}
 function assetUrl(path){ return ASSET_URLS[path] || path; }
 function assetImg(path){
   const im = new Image();
   im._apath = path;
-  if(ASSETS_LOADED) im.src = assetUrl(path);
-  else ASSET_PENDING.push(im);
+  const url = ASSET_URLS[path];
+  if(url){ im.src = url; return im; }
+  const g = assetGroupOf(path);
+  if(!g){ im.src = path; return im; } // 実ファイルはそのまま読み込む
+  ASSET_PENDING.push(im);
+  loadAssetGroup(g); // そのグループのバンドルを（未読なら）読み始める
   return im;
 }
-function applyAssetUrls(){
-  ASSETS_LOADED = true;
-  for(const im of ASSET_PENDING) im.src = assetUrl(im._apath);
-  ASSET_PENDING.length = 0;
-  document.querySelectorAll("img[data-asset]").forEach(el=>{ el.src = assetUrl(el.getAttribute("data-asset")); });
+/* バンドルが1つ到着するたびに、解決できるようになった画像へ src を設定する。
+   静的な img[data-asset] は、他のコードが既に src を決めた要素（お見送り
+   画像など）には触らない（一度解決したら _assetDone を立てて以後触らない） */
+function flushAssets(){
+  for(let i = ASSET_PENDING.length - 1; i >= 0; i--){
+    const url = ASSET_URLS[ASSET_PENDING[i]._apath];
+    if(url){ ASSET_PENDING[i].src = url; ASSET_PENDING.splice(i, 1); }
+  }
+  document.querySelectorAll("img[data-asset]").forEach(el=>{
+    if(el._assetDone) return;
+    const url = ASSET_URLS[el.getAttribute("data-asset")];
+    if(url){ el.src = url; el._assetDone = true; }
+    else if(el.getAttribute("src")) el._assetDone = true; // 既に src が決まっている要素は上書きしない
+  });
   try{ if(screen === "egg") drawEggStage(); }catch(e){}
-  try{ log("🖼 画像バンドルを読み込んだ（" + Object.keys(ASSET_URLS).length + "枚）"); }catch(e){}
 }
-Promise.all(ASSET_BUNDLES.map(u=>fetch(u).then(r=>{ if(!r.ok) throw new Error(u); return r.json(); }).then(j=>{ for(const k in j) ASSET_URLS[k] = j[k]; }).catch(()=>{}))).then(applyAssetUrls);
+function loadAssetGroup(name){
+  const file = ASSET_GROUP_FILES[name];
+  if(!file || ASSET_GROUP_STATE[name]) return; // 未知のグループ／読み込み済み・読み込み中は何もしない
+  ASSET_GROUP_STATE[name] = "loading";
+  fetch(file).then(r=>{ if(!r.ok) throw new Error(name); return r.json(); }).then(j=>{
+    for(const k in j) ASSET_URLS[k] = j[k];
+    ASSET_GROUP_STATE[name] = "done";
+    flushAssets();
+    try{ log("🖼 画像を読み込んだ（" + name + "）"); }catch(e){}
+  }).catch(()=>{ ASSET_GROUP_STATE[name] = "done"; flushAssets(); });
+}
+loadAssetGroup("core");
+loadAssetGroup("fn"); loadAssetGroup("wp"); loadAssetGroup("game"); // 起動時は必須UI素材（卵・餌・うんち・死神・手紙アイコン）だけを先に読む
 
 /* ============================================================
 CONFIG — 調整値はここに集約。表示は iPhone フルスクリーン（100dvh）前提で、
 水槽ロジカル座標は 320×156 を画面いっぱいに引き伸ばして使う。
 ============================================================ */
 /* アプリのバージョン（画面右下に小さく表示する。上げる時はここだけ変える） */
-const APP_VERSION = "v2.0";
+const APP_VERSION = "v2.1";
 try{ document.getElementById("versionTag").textContent = APP_VERSION; }catch(e){}
 /* ---------- 起動時の自動アップデート確認 ----------
    ページを開いた時に、キャッシュを使わず自分のHTMLを取り直して
@@ -917,7 +995,9 @@ function framesFor(speciesId){
   }
   return FRAMES[speciesId];
 }
-framesFor("sakura");
+/* 起動時に特定の種族を先読みはしない。各フレームの Image は assetImg が
+   作る時に、その種族のバンドルの読み込みを開始する（遅延ロード）ので、
+   今の子の種族の分だけが読み込まれる */
 
 /* ---------- 性格 ---------- */
 const PERSONALITIES = [
@@ -1577,7 +1657,14 @@ const WP_LIST = [{ id:"", name:"いつもの水色", price:0 },
   { id:"wp-29", name:"水玉柄", price:200 },
   { id:"wp-30", name:"うずまき柄", price:250 }];
 const WP_IMGS = {};
-for(const w of WP_LIST){ if(w.id) WP_IMGS[w.id] = assetImg("assets/" + w.id + ".webp"); }
+/* 壁紙の画像は、適用中の1枚だけを必要になった時に読み込む（遅延ロード）。
+   起動時に全壁紙を読み込むと、それだけで読み込みが重くなるため。
+   お店・図鑑のサムネイルは <img loading="lazy"> が別途読み込む */
+function wpImage(id){
+  if(!id) return null;
+  if(!WP_IMGS[id]){ const im = new Image(); im.src = "assets/" + id + ".webp"; WP_IMGS[id] = im; }
+  return WP_IMGS[id];
+}
 function fnPath(id){ return "assets/fn/fn-" + String(id).padStart(3,"0") + ".webp"; }
 /* 廃止した家具のid（ドット絵でないイラスト調）: 83=ハロウィンの墓石、92=ケーキの家。
    お店・図鑑・模様替えには出さず、所持・配置データからも fnValid で除外する */
@@ -1833,6 +1920,22 @@ let shopTab = "fn"; // "fn" | "wp"
 /* 購入確認: 商品をタップすると即購入ではなく確認状態になり、「かう」を
    押して初めて購入が成立する。「やめる」で何もせず確認を閉じる */
 let shopConfirm = null; // null | { kind:"fn", id:数値 } | { kind:"wp", id:文字列 }
+/* カラーチェンジ: 300Pで その子の色味（誕生時の色味の個体差 COLOR_VARS）を
+   1回だけ変更できる。色を選んだ時点で支払いと適用が同時に行われ、
+   S.colorVar を書き換えて保存する（共有セーブにもそのまま反映される） */
+const COLOR_CHANGE_PRICE = 300;
+let colorChangeOpen = false; // 色味の選択パネルを開いているか
+/* 転生: カラーチェンジと同じ300Pで、その子の種族をランダムに変える。
+   抽選は誕生時と同じ出現率（rollSpecies）を使い、今と同じ種族が出たら
+   引き直すので、必ず別の種族になる。種族以外（名前・性格・大きさ・
+   色味・ポイント・所持品など）はそのまま引き継ぐ */
+const REBORN_PRICE = 300;
+let rebornConfirmOpen = false; // 転生の確認（転生する／やめる）を出しているか
+function rollSpeciesExcept(curId){
+  let s = rollSpecies();
+  while(s.id === curId) s = rollSpecies(); // 今と同じ種族は引き直す
+  return s;
+}
 function syncShopTabs(){
   const fn = shopTab === "fn";
   document.getElementById("shopFnPane").classList.toggle("hidden", !fn);
@@ -1844,6 +1947,10 @@ function openShop(from){
   if(!S) return;
   shopReturn = from || "settings";
   shopConfirm = null;
+  colorChangeOpen = false;
+  rebornConfirmOpen = false;
+  const ccMsg0 = document.getElementById("colorChangeMsg"); if(ccMsg0) ccMsg0.textContent = "";
+  const rbMsg0 = document.getElementById("rebornMsg"); if(rbMsg0) rbMsg0.textContent = "";
   screen = "shop"; buildShop(); showScreen();
 }
 function buildShop(){
@@ -1900,6 +2007,53 @@ function buildShop(){
   document.getElementById("shopWpGrid").innerHTML = wh || '<div class="setNote">いま 買える 壁紙は ないよ。あそぶで ポイントを 貯めよう。</div>';
   const wpNote = document.getElementById("shopWpNote");
   if(wpNote){ const hidWp = WP_LIST.length - wps.length; wpNote.textContent = hidWp > 0 ? "ポイントが たりない 壁紙（" + hidWp + "こ）は かくれているよ。" : ""; }
+  /* カラーチェンジ欄: 今の色味と残高に合わせて表示を更新する。
+     300P未満（無限モード以外）ではボタンを押せなくして変更できないようにする */
+  const curCv = colorVarOf(S);
+  const ccNote = document.getElementById("colorChangeNote");
+  if(ccNote) ccNote.textContent = COLOR_CHANGE_PRICE + "Pで " + S.name + " の 色味を 1回 変えられるよ。今の 色味は「" + curCv.name + "」だよ。";
+  const ccBtn = document.getElementById("btnColorChange");
+  if(ccBtn){
+    const afford = inf || S.points >= COLOR_CHANGE_PRICE;
+    ccBtn.disabled = !afford;
+    ccBtn.textContent = afford ? "🎨 カラーチェンジ（" + COLOR_CHANGE_PRICE + "P）" : "🎨 カラーチェンジ（" + COLOR_CHANGE_PRICE + "P・ポイントが たりないよ）";
+  }
+  const ccPane = document.getElementById("colorChangePane");
+  if(ccPane){
+    ccPane.classList.toggle("hidden", !colorChangeOpen);
+    if(colorChangeOpen){
+      /* 見本は抽象的な色の四角ではなく、今の子の泳ぎ姿の絵に その色味
+         フィルタをかけたものを出す（変更後の見た目がそのまま分かる） */
+      const prevSrc = assetUrl(frameSrc(S.species || "sakura", "swim", 0));
+      let ch = "";
+      for(const c of COLOR_VARS){
+        const cur = S.colorVar === c.id;
+        ch += '<div class="itemCard"><img class="ccPrev" src="' + prevSrc + '" alt="" style="filter:' + (c.css || "none") + '"><div class="icName">' + c.name + '</div>'
+          + (cur ? '<button disabled>今の色味</button>' : '<button class="buy" data-color="' + c.id + '">この色に する</button>')
+          + '</div>';
+      }
+      document.getElementById("colorVarGrid").innerHTML = ch;
+    }
+  }
+  /* 転生欄: 今の種族と残高に合わせて表示を更新する。
+     300P未満（無限モード以外）ではボタンを押せなくして転生できないようにする */
+  const curSp = SPECIES.find(s=>s.id===S.species) || SPECIES[0];
+  const rbNote = document.getElementById("rebornNote");
+  if(rbNote) rbNote.textContent = REBORN_PRICE + "Pで " + S.name + " の 種類を ランダムで 別の種類に 変えられるよ。今の 種類は「" + (S.speciesName || curSp.name) + "」だよ。";
+  const rbBtn = document.getElementById("btnReborn");
+  if(rbBtn){
+    const affordRb = inf || S.points >= REBORN_PRICE;
+    rbBtn.disabled = !affordRb;
+    rbBtn.textContent = affordRb ? "🔄 転生（" + REBORN_PRICE + "P）" : "🔄 転生（" + REBORN_PRICE + "P・ポイントが たりないよ）";
+  }
+  const rbConf = document.getElementById("rebornConfirm");
+  if(rbConf){
+    rbConf.classList.toggle("hidden", !rebornConfirmOpen);
+    if(rebornConfirmOpen){
+      const rbTxt = document.getElementById("rebornConfirmText");
+      if(rbTxt) rbTxt.textContent = "本当に 転生する？ " + REBORN_PRICE + "Pを 引いて、" + S.name + " の 種類が ランダムで 別の種類に 変わるよ（今と 同じ種類には ならないよ）。名前・性格・大きさ・色味・ポイント・持っているものは そのまま 引き継がれるよ。";
+    }
+  }
 }
 function shopGridClick(e){
   const b = e.target.closest ? e.target.closest("button[data-act]") : null;
@@ -1954,6 +2108,75 @@ document.getElementById("btnShopBack").addEventListener("click", ()=>{
 document.getElementById("btnShopToCatalog").addEventListener("click", ()=>{ ensureAudio(); openCatalog("shop"); });
 document.getElementById("btnShopTabFn").addEventListener("click", ()=>{ ensureAudio(); shopTab = "fn"; shopConfirm = null; buildShop(); blip(760,.05,"sine",.08,0); });
 document.getElementById("btnShopTabWp").addEventListener("click", ()=>{ ensureAudio(); shopTab = "wp"; shopConfirm = null; buildShop(); blip(760,.05,"sine",.08,0); });
+/* カラーチェンジ: ボタンで色味の選択パネルを開閉する。色を選ぶと その場で
+   300Pを引いて（無限モード時は引かない）S.colorVar を書き換え、保存する。
+   支払い1回につき変更は1回だけ（選んだ時点でパネルは閉じる） */
+document.getElementById("btnColorChange").addEventListener("click", ()=>{
+  if(!S) return;
+  ensureAudio();
+  if(!pointsInfinite() && S.points < COLOR_CHANGE_PRICE) return; // 残高不足では開けない（ボタン自体も無効化している）
+  colorChangeOpen = !colorChangeOpen;
+  blip(760,.05,"sine",.08,0);
+  buildShop();
+});
+document.getElementById("btnColorChangeCancel").addEventListener("click", ()=>{
+  ensureAudio();
+  colorChangeOpen = false;
+  blip(620,.05,"sine",.07,0);
+  buildShop();
+});
+document.getElementById("colorVarGrid").addEventListener("click", (e)=>{
+  const b = e.target.closest ? e.target.closest("button[data-color]") : null;
+  if(!b || b.disabled || !S) return;
+  ensureAudio();
+  const cv = COLOR_VARS.find(c=>c.id===b.getAttribute("data-color"));
+  if(!cv || S.colorVar === cv.id) return; // 今と同じ色味は選べない
+  if(!pointsInfinite() && S.points < COLOR_CHANGE_PRICE){ buildShop(); return; } // 支払えない場合は変更しない
+  if(!pointsInfinite()) S.points -= COLOR_CHANGE_PRICE;
+  S.colorVar = cv.id;
+  colorChangeOpen = false;
+  save(); // ローカル＋共有セーブに反映（表示は charFilter が S.colorVar を読むので即変わる）
+  blip(1040,.09,"sine",.13,0);
+  log("🎨 カラーチェンジで " + S.name + " の 色味を「" + cv.name + "」に 変えた（" + COLOR_CHANGE_PRICE + "P）");
+  buildShop();
+  const msg = document.getElementById("colorChangeMsg");
+  if(msg) msg.textContent = "色味が「" + cv.name + "」に 変わったよ！";
+});
+/* 転生: ボタンで確認（転生する／やめる）を出し、「転生する」を押した時だけ
+   300Pを引いて（無限モード時は引かない）種族を抽選し直す。抽選は誕生時と
+   同じ出現率で、今と同じ種族が出たら引き直す（rollSpeciesExcept）。
+   種族と種族名だけを書き換えて保存し、他は全て引き継ぐ */
+document.getElementById("btnReborn").addEventListener("click", ()=>{
+  if(!S) return;
+  ensureAudio();
+  if(!pointsInfinite() && S.points < REBORN_PRICE) return; // 残高不足では確認も出さない（ボタン自体も無効化している）
+  rebornConfirmOpen = !rebornConfirmOpen;
+  blip(760,.05,"sine",.08,0);
+  buildShop();
+});
+document.getElementById("btnRebornNo").addEventListener("click", ()=>{
+  ensureAudio();
+  rebornConfirmOpen = false;
+  blip(620,.05,"sine",.07,0);
+  buildShop();
+});
+document.getElementById("btnRebornYes").addEventListener("click", ()=>{
+  if(!S) return;
+  ensureAudio();
+  if(!pointsInfinite() && S.points < REBORN_PRICE){ rebornConfirmOpen = false; buildShop(); return; } // 支払えない場合は転生しない
+  const ns = rollSpeciesExcept(S.species || "sakura");
+  if(!pointsInfinite()) S.points -= REBORN_PRICE;
+  S.species = ns.id;
+  S.speciesName = ns.name;
+  rebornConfirmOpen = false;
+  framesFor(ns.id); // 新しい種族の画像の読み込みを開始する（遅延ロード。メイン画面に戻れば表示される）
+  save(); // ローカル＋共有セーブに反映
+  blip(1040,.09,"sine",.13,0);
+  log("🔄 転生で " + S.name + " の 種類が「" + ns.name + "」に 変わった（" + REBORN_PRICE + "P）");
+  buildShop();
+  const msg = document.getElementById("rebornMsg");
+  if(msg) msg.textContent = "「" + ns.name + "」に 転生したよ！";
+});
 /* 家具画像（カード・配置中の家具）の長押し保存メニューとドラッグを抑止する */
 document.addEventListener("contextmenu", (e)=>{ if(e.target && e.target.closest && e.target.closest(".itemCard img, .fnImg")) e.preventDefault(); });
 document.addEventListener("dragstart", (e)=>{ if(e.target && e.target.closest && e.target.closest(".itemCard img, .fnImg")) e.preventDefault(); });
@@ -2825,7 +3048,7 @@ function drawTank(){
   // 切り取り範囲は「表示上の縦横比」に合わせて計算し、表示時にちょうど
   // 比率が保たれる（歪まない）ようにする。
   // 選んでいなければ単色の水色ベタ塗り（時間帯による色味・明るさの変化は付けない）
-  const wpImg = (S.wallpaper && WP_IMGS[S.wallpaper]) ? WP_IMGS[S.wallpaper] : null;
+  const wpImg = wpImage(S.wallpaper);
   if(wpImg && wpImg.complete && wpImg.naturalWidth > 0){
     tctx.imageSmoothingEnabled = true; // イラスト壁紙は高品質に平滑化して縮小する
     try{ tctx.imageSmoothingQuality = "high"; }catch(e){}
@@ -4862,6 +5085,7 @@ function showScreen(){
   document.getElementById("shopScreen").classList.toggle("hidden", screen!=="shop");
   document.getElementById("catalogScreen").classList.toggle("hidden", screen!=="catalog");
   document.getElementById("roomScreen").classList.toggle("hidden", screen!=="room");
+  if(screen==="room"){ try{ const rp=document.getElementById("roomPoints"); if(rp) rp.textContent = "ポイント " + pointsText(); }catch(e){} } // おへやを開いたら見出しの横に所持ポイントを出す（お店・模様替えから戻った時も最新にする）
   document.getElementById("arrangeScreen").classList.toggle("hidden", screen!=="arrange");
   document.getElementById("letterScreen").classList.toggle("hidden", screen!=="letters");
   document.getElementById("winBackdrop").classList.toggle("hidden", !(screen==="settings" || screen==="shop" || screen==="catalog" || screen==="letters" || screen==="room" || screen==="arrange"));
@@ -5426,7 +5650,7 @@ function captureCharPhoto(){
     const cx = cv.getContext("2d");
     const X = (lx)=> lx/320*120, Y = (ly)=> ly/156*120; // 論理座標→写真座標
     // 1) 壁紙（選んでいなければ水色ベタ塗り。メイン画面の drawTank と同じ）
-    const wpImg = (S.wallpaper && typeof WP_IMGS!=="undefined" && WP_IMGS[S.wallpaper]) ? WP_IMGS[S.wallpaper] : null;
+    const wpImg = (typeof wpImage==="function") ? wpImage(S.wallpaper) : null;
     if(wpImg && wpImg.complete && wpImg.naturalWidth > 0){
       cx.imageSmoothingEnabled = true; // 壁紙イラストは滑らかに縮小する
       try{ cx.imageSmoothingQuality = "high"; }catch(e){}
