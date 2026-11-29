@@ -454,6 +454,30 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
 .letterItem .lText{font-size:4.2cqw;line-height:1.5;color:#2e2129;word-break:break-word;white-space:pre-wrap;margin-top:.8cqw}
 .letterItem .lDate{font-size:3.4cqw;color:#5f4656;margin-top:.8cqw}
 .letterItem .lGift{font-size:4.2cqw;font-weight:800;color:#c2437e;margin-top:.8cqw}
+/* お手紙の送信アニメーション: 送信が成功した直後だけ出す。
+   封筒アイコン＋実際に送った水槽写真のサムネイル＋メッセージ文を小さな
+   カードにして、画面の中央下寄りにポップさせ、少し浮いてから右上へ
+   小さくなりながら吸い込まれるように飛んでいく（約1.7秒）。
+   オーバーレイは pointer-events:none で操作を妨げない。
+   prefers-reduced-motion の時は JS 側で出さず、CSS 側でも隠す */
+#sendFx{position:absolute;inset:0;z-index:46;pointer-events:none;overflow:hidden}
+.sendPacket{position:absolute;left:50%;top:56%;width:58cqw;max-width:260px;transform:translate(-50%,-50%);animation:sendFly 1.7s cubic-bezier(.32,.62,.36,1) forwards;will-change:transform,opacity;filter:drop-shadow(0 10px 22px rgba(24,8,24,.35))}
+.sendCard{position:relative;display:flex;gap:2.6cqw;align-items:center;background:#fff;border:2px solid #e58bb1;border-radius:14px;padding:2.6cqw;color:#2e2129}
+.sendCard .sendPhoto{width:17cqw;height:17cqw;max-width:74px;max-height:74px;object-fit:cover;border-radius:9px;flex:0 0 auto;background:#74c9de}
+.sendCard .sendMsgText{flex:1 1 auto;min-width:0;font-size:4.2cqw;font-weight:700;line-height:1.45;word-break:break-word;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.sendCard .sendEnv{position:absolute;right:-4.5cqw;bottom:-5.5cqw;width:15cqw;max-width:64px;height:auto;transform:rotate(10deg);filter:drop-shadow(0 3px 5px rgba(24,8,24,.3))}
+@keyframes sendFly{
+  0%{transform:translate(-50%,-50%) scale(.5) rotate(-6deg);opacity:0}
+  13%{transform:translate(-50%,-60%) scale(1.07) rotate(2deg);opacity:1}
+  24%{transform:translate(-50%,-50%) scale(1) rotate(0deg);opacity:1}
+  42%{transform:translate(calc(-50% + 5cqw),calc(-50% - 9cqw)) scale(.93) rotate(-4deg);opacity:1}
+  78%{opacity:1}
+  100%{transform:translate(calc(-50% + 41cqw),calc(-50% - 60cqw)) scale(.06) rotate(18deg);opacity:0}
+}
+.sendSpark{position:absolute;left:50%;top:44%;width:3.4cqw;height:3.4cqw;max-width:15px;max-height:15px;background:#ffd166;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);opacity:0;pointer-events:none;animation:sendSparkFly .95s ease-out forwards}
+.sendSpark.pink{background:#f78fb8}
+@keyframes sendSparkFly{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}18%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1)}}
+@media (prefers-reduced-motion: reduce){#sendFx{display:none}}
 /* カメラ動き検知の作業用要素（画面には出さない。設定画面のカメラON/OFFで使う） */
 .camHidden{position:absolute;left:-9999px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}
 .camHidden video{width:1px;height:1px}
@@ -675,6 +699,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
     <div class="row" style="margin-top:2cqw"><button id="btnMsgSend" class="primary">この内容で 送る</button></div>
     <div class="row"><button id="btnLetterBack" class="primary">もどる</button></div>
   </section>
+  <!-- お手紙の送信アニメーション用オーバーレイ（中身は JS が送信成功時に作る） -->
+  <div id="sendFx" class="hidden" aria-hidden="true"></div>
   <section class="screen hidden" id="shopScreen">
     <h2>🛒 お店</h2>
     <div class="setRow"><span class="lab">ポイント</span><b class="ptsVal" id="shopPoints">0P</b></div>
@@ -883,7 +909,7 @@ CONFIG — 調整値はここに集約。表示は iPhone フルスクリーン�
 水槽ロジカル座標は 320×156 を画面いっぱいに引き伸ばして使う。
 ============================================================ */
 /* アプリのバージョン（画面右下に小さく表示する。上げる時はここだけ変える） */
-const APP_VERSION = "v2.5";
+const APP_VERSION = "v2.6";
 try{ document.getElementById("versionTag").textContent = APP_VERSION; }catch(e){}
 /* ---------- 起動時の自動アップデート確認 ----------
    ページを開いた時に、キャッシュを使わず自分のHTMLを取り直して
@@ -2707,6 +2733,8 @@ function sfx(kind){
     else if(kind==="bad"){ blip(420,.25,"sine",.16,0); blip(300,.35,"sine",.16,.22); }
     else if(kind==="play"){ blip(740,.08,"square",.06,0); blip(990,.08,"square",.06,.08); blip(740,.08,"square",.06,.16); }
     else if(kind==="heaven"){ [784,988,1175,1568].forEach((f,i)=>blip(f,.9,"sine",.16,i*.22)); blip(392,1.6,"sine",.07,0); blip(523,1.6,"sine",.07,.1); }
+    /* お手紙の送信音: 手紙が飛んでいくイメージの、軽く駆け上がる音 */
+    else if(kind==="send"){ [660,880,1174,1568].forEach((f,i)=>blip(f,.14,"sine",.1,i*.06)); }
   }catch(e){}
 }
 
@@ -3857,6 +3885,7 @@ function finishPlay(completed, failed, opts){
   stopPlayBgm(); // あそぶモードを出るのでBGMも止める
   if(!completed && failed) playFailEffect(); // 失敗した時だけ: 画面を暗くして失敗BGMを流す（自分でやめた時は failed が来ないので出ない）
   const c = playCatches; playCatches = 0;
+  playKind = "select"; // 遊び終了: 種類を未選択に戻す。playKind が "flappy" のままだと描画側の2/3縮小（フラッピー中だけ小さくする係数）が解除されず、水槽に戻っても小さいままになるため、ここで必ず通常表示に戻す（当たって終了・やめる・モード切替の全経路が finishPlay を通る）
   mode = "normal"; applyModeUI();
   if(!opts.quit){ // ゲームが終わった時だけ結果発表を出す（自分でやめた時は出さない）
     const kindNameR = { hide:"かくれんぼ", cups:"カップ当て", mimic:"まねっこ", chase:"追いかけっこ", blocks:"カラーブロック", flappy:"フラッピールーパー" }[awardKind] || "あそび";
@@ -3878,8 +3907,8 @@ function finishPlay(completed, failed, opts){
   if(completed) sfx("success"); else if(!failed) sfx("play"); // 成功した時だけ成功ジングル。失敗時は失敗BGMが流れるので通常の効果音は重ねない
   setTempAnim("dance", 2200);
   say(pick(LINES.play));
-  const kindName = { hide:"かくれんぼ", cups:"カップ当て", mimic:"まねっこ", chase:"追いかけっこ", blocks:"カラーブロック", flappy:"フラッピールーパー" }[playKind] || "あそび";
-  const verb = { hide:"みつけた", cups:"当てた", mimic:"まねできた（ラウンド）", chase:"つかまえた", blocks:"消した", flappy:"こえた" }[playKind] || "あそんだ";
+  const kindName = { hide:"かくれんぼ", cups:"カップ当て", mimic:"まねっこ", chase:"追いかけっこ", blocks:"カラーブロック", flappy:"フラッピールーパー" }[awardKind] || "あそび";
+  const verb = { hide:"みつけた", cups:"当てた", mimic:"まねできた（ラウンド）", chase:"つかまえた", blocks:"消した", flappy:"こえた" }[awardKind] || "あそんだ";
   log("🎮 あそんだ（" + kindName + "・" + c + "回 " + verb + (completed ? "・コンプリート！" : "") + "）");
   checkGrowth(); afterCare();
 }
@@ -5927,6 +5956,46 @@ function updateReplyUI(){
   }
   refreshSentPassSel(); // 返信モード中は合言葉のドロップダウンも隠す
 }
+/* ---------- 送信アニメーション ----------
+   送信が成功した時だけ sendLetter から呼ぶ。既存の手紙アイコン（白い封筒＋
+   ピンクのハート）と、実際に送った水槽写真のサムネイルとメッセージ文を
+   小さなカードにして、画面にポップさせてから右上へ小さくなりながら
+   吸い込まれるように飛ばす（約1.7秒）。オーバーレイは pointer-events:none
+   なので操作は妨げず、二重送信防止（msgSending）の挙動にも影響しない。
+   失敗時は呼ばない。prefers-reduced-motion の時は出さない */
+function playSendAnim(photoData, bodyText){
+  try{
+    if(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const fx = document.getElementById("sendFx"); if(!fx) return;
+    fx.innerHTML = "";
+    const packet = document.createElement("div"); packet.className = "sendPacket";
+    const card = document.createElement("div"); card.className = "sendCard";
+    if(photoData){
+      const im = document.createElement("img"); im.className = "sendPhoto"; im.src = photoData; im.alt = "";
+      card.appendChild(im);
+    }
+    const tx = document.createElement("div"); tx.className = "sendMsgText"; tx.textContent = bodyText || "";
+    card.appendChild(tx);
+    const env = document.createElement("img"); env.className = "sendEnv"; env.alt = "";
+    const btnImg = document.querySelector("#btnLetter img");
+    env.src = btnImg ? btnImg.src : "assets/letter-icon.png"; // 表示中の手紙アイコンの画像をそのまま使う
+    card.appendChild(env);
+    packet.appendChild(card);
+    const offs = [[-16,-13],[14,-16],[19,4],[-20,3],[2,-21],[-8,12]];
+    offs.forEach(function(o, i){
+      const sp = document.createElement("span");
+      sp.className = "sendSpark" + (i % 2 ? " pink" : "");
+      sp.style.setProperty("--dx", o[0] + "cqw");
+      sp.style.setProperty("--dy", o[1] + "cqw");
+      sp.style.animationDelay = (0.1 + i * 0.05) + "s";
+      packet.appendChild(sp);
+    });
+    fx.appendChild(packet);
+    fx.classList.remove("hidden");
+    try{ sfx("send"); }catch(e){}
+    setTimeout(()=>{ if(packet.parentNode === fx){ fx.classList.add("hidden"); fx.innerHTML = ""; } }, 1950);
+  }catch(e){}
+}
 let msgSending = false;
 async function sendLetter(){
   const err = document.getElementById("msgErr"), msg = document.getElementById("msgSendMsg");
@@ -5950,10 +6019,11 @@ async function sendLetter(){
   try{
     const giftSel = document.getElementById("msgGiftSel");
     const giftVal = giftSel ? giftSel.value : "";
+    const photoData = captureCharPhoto(); // 送信アニメーションのサムネイルにも、送る写真そのものを使う
     await fbDb.collection(MSG_COLLECTION).add({
       to: toHash, from: userName || "だれか", fromPet: S ? S.name : "",
       fromHash: sharePassHash || null, // 差出人の水槽ハッシュ。受け取った側が合言葉なしで返信できるように
-      body: body, photo: captureCharPhoto(), at: Date.now(), read: false,
+      body: body, photo: photoData, at: Date.now(), read: false,
       gift: giftVal ? giftVal : null, giftTaken: false
     });
     document.getElementById("msgBody").value = "";
@@ -5965,6 +6035,7 @@ async function sendLetter(){
     const wasReply = !!replyTo;
     if(wasReply) clearReplyTo(); // 返信を送り終えたら通常の送信フォームに戻す
     msg.textContent = wasReply ? "返信を 送ったよ！ 相手の水槽に 届きます" : "送ったよ！ 相手の水槽に 届きます";
+    playSendAnim(photoData, body); // 送信成功の合図に、手紙が相手へ飛んでいくアニメーションを出す（失敗時は出さない）
     log(wasReply ? "✉️ お手紙に返信した" : "✉️ お手紙を送った");
   }catch(e){
     err.textContent = "送れませんでした。接続を 確認して もう一度 試してね";
