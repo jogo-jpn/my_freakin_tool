@@ -684,7 +684,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
     <div class="row" style="margin-top:1.5cqw"><button id="btnColorChange">🎨 カラーチェンジ（300P）</button></div>
     <div id="colorChangePane" class="hidden">
       <div class="setNote" id="colorChangeNote"></div>
-      <div class="setNote">見本は 今の子の 姿に その色味を あてた ものだよ。変えたい 色味を 選んでね。選んだら 300Pを 引いて、すぐ その 色味に 変わるよ（支払い 1回で 変更は 1回だけ）。</div>
+      <div class="setNote">見本は 今の子の 姿に その色を あてた ものだよ。ピンクが みどりや あおに なるくらい、ガラッと 色が 変わるよ。変えたい 色を 選んでね。選んだら 300Pを 引いて、すぐ その 色に 変わるよ（支払い 1回で 変更は 1回だけ）。</div>
       <div class="itemGrid" id="colorVarGrid"></div>
       <div class="row" style="margin-top:1.5cqw"><button id="btnColorChangeCancel">やめる</button></div>
     </div>
@@ -793,6 +793,8 @@ const ASSET_GROUP_FILES = {
   "sp-calico": "assets/bundle-sp-calico.json",
   "sp-tall": "assets/bundle-sp-tall.json",
   "sp-rainbow": "assets/bundle-sp-rainbow.json",
+  "sp-ribbon": "assets/bundle-sp-ribbon.json",
+  "sp-yankee": "assets/bundle-sp-yankee.json",
   fn: "assets/bundle-fn.json",
   wp: "assets/bundle-wp.json",
   game: "assets/bundle-game.json"
@@ -881,7 +883,7 @@ CONFIG — 調整値はここに集約。表示は iPhone フルスクリーン�
 水槽ロジカル座標は 320×156 を画面いっぱいに引き伸ばして使う。
 ============================================================ */
 /* アプリのバージョン（画面右下に小さく表示する。上げる時はここだけ変える） */
-const APP_VERSION = "v2.4";
+const APP_VERSION = "v2.5";
 try{ document.getElementById("versionTag").textContent = APP_VERSION; }catch(e){}
 /* ---------- 起動時の自動アップデート確認 ----------
    ページを開いた時に、キャッシュを使わず自分のHTMLを取り直して
@@ -997,13 +999,11 @@ ACTION_DEFS.forEach(a=>{ ACTION_BY_ID[a.id] = a; });
 const ANIM_SETS = ACTION_DEFS.map(a=>a.set);
 /* ---------- 種族（孵化時に確率で抽選され、その子の見た目は一生その種族のシートで固定） ---------- */
 const SPECIES = [
- {id:"sakura", name:"さくらピンク", w:41},
- {id:"white", name:"まっしろ", w:18},
- {id:"gold", name:"きんいろ", w:14},
- {id:"charcoal", name:"すみくろ", w:10},
- {id:"calico", name:"まだら", w:9},
- {id:"tall", name:"脚長", w:7},
- {id:"rainbow", name:"にじいろ", w:1}
+ {id:"sakura", name:"さくらピンク", w:20},
+ {id:"white", name:"まっしろ", w:20},
+ {id:"charcoal", name:"すみくろ", w:20},
+ {id:"tall", name:"脚長", w:20},
+ {id:"yankee", name:"サングラス", w:20}
 ];
 function rollSpecies(){ let r = Math.random()*100; for(const s of SPECIES){ r -= s.w; if(r < 0) return s; } return SPECIES[0]; }
 function frameSrc(speciesId, set, i){ return speciesId==="sakura" ? "assets/sprites/"+set+"-"+i+".webp" : "assets/sprites/"+speciesId+"/"+set+"-"+i+".webp"; }
@@ -1941,9 +1941,11 @@ let shopTab = "fn"; // "fn" | "wp"
 /* 購入確認: 商品をタップすると即購入ではなく確認状態になり、「かう」を
    押して初めて購入が成立する。「やめる」で何もせず確認を閉じる */
 let shopConfirm = null; // null | { kind:"fn", id:数値 } | { kind:"wp", id:文字列 }
-/* カラーチェンジ: 300Pで その子の色味（誕生時の色味の個体差 COLOR_VARS）を
-   1回だけ変更できる。色を選んだ時点で支払いと適用が同時に行われ、
-   S.colorVar を書き換えて保存する（共有セーブにもそのまま反映される） */
+/* カラーチェンジ: 300Pで その子の色を 色相を大きく回す大胆な色替え
+   （SHOP_COLORS）へ 1回だけ変更できる。色を選んだ時点で支払いと適用が
+   同時に行われ、S.shopColor を書き換えて保存する（共有セーブにもそのまま
+   反映される）。誕生時の色味の個体差（S.colorVar）は そのまま残り、
+   表示は charFilter で色味の上に色替えを重ねる */
 const COLOR_CHANGE_PRICE = 300;
 let colorChangeOpen = false; // 色味の選択パネルを開いているか
 /* 転生: カラーチェンジと同じ300Pで、その子の種族をランダムに変える。
@@ -2030,11 +2032,11 @@ function buildShop(){
   resolveThumbs(document.getElementById("shopWpGrid"));
   const wpNote = document.getElementById("shopWpNote");
   if(wpNote){ const hidWp = WP_LIST.length - wps.length; wpNote.textContent = hidWp > 0 ? "ポイントが たりない 壁紙（" + hidWp + "こ）は かくれているよ。" : ""; }
-  /* カラーチェンジ欄: 今の色味と残高に合わせて表示を更新する。
+  /* カラーチェンジ欄: 今のお店カラーと残高に合わせて表示を更新する。
      300P未満（無限モード以外）ではボタンを押せなくして変更できないようにする */
-  const curCv = colorVarOf(S);
+  const curSc = shopColorOf(S);
   const ccNote = document.getElementById("colorChangeNote");
-  if(ccNote) ccNote.textContent = COLOR_CHANGE_PRICE + "Pで " + S.name + " の 色味を 1回 変えられるよ。今の 色味は「" + curCv.name + "」だよ。";
+  if(ccNote) ccNote.textContent = COLOR_CHANGE_PRICE + "Pで " + S.name + " の 色を ガラッと 1回 変えられるよ。今の 色は「" + curSc.name + "」だよ。";
   const ccBtn = document.getElementById("btnColorChange");
   if(ccBtn){
     const afford = inf || S.points >= COLOR_CHANGE_PRICE;
@@ -2045,14 +2047,18 @@ function buildShop(){
   if(ccPane){
     ccPane.classList.toggle("hidden", !colorChangeOpen);
     if(colorChangeOpen){
-      /* 見本は抽象的な色の四角ではなく、今の子の泳ぎ姿の絵に その色味
-         フィルタをかけたものを出す（変更後の見た目がそのまま分かる） */
+      /* 見本は抽象的な色の四角ではなく、今の子の泳ぎ姿の絵に その色替え
+         フィルタをかけたものを出す（変更後の見た目がそのまま分かる）。
+         実際の表示（charFilter）と同じく、誕生時の色味の上に色替えを
+         重ねた見た目で見本を作る */
       const prevSrc = assetUrl(frameSrc(S.species || "sakura", "swim", 0));
+      const cvCss = colorVarCssOf(S);
       let ch = "";
-      for(const c of COLOR_VARS){
-        const cur = S.colorVar === c.id;
-        ch += '<div class="itemCard"><img class="ccPrev" src="' + prevSrc + '" alt="" style="filter:' + (c.css || "none") + '"><div class="icName">' + c.name + '</div>'
-          + (cur ? '<button disabled>今の色味</button>' : '<button class="buy" data-color="' + c.id + '">この色に する</button>')
+      for(const c of SHOP_COLORS){
+        const cur = shopColorOf(S).id === c.id;
+        const prevFilter = [cvCss, c.css].filter(Boolean).join(" ") || "none";
+        ch += '<div class="itemCard"><img class="ccPrev" src="' + prevSrc + '" alt="" style="filter:' + prevFilter + '"><div class="icName">' + c.name + '</div>'
+          + (cur ? '<button disabled>今の色</button>' : '<button class="buy" data-color="' + c.id + '">この色に する</button>')
           + '</div>';
       }
       document.getElementById("colorVarGrid").innerHTML = ch;
@@ -2131,9 +2137,10 @@ document.getElementById("btnShopBack").addEventListener("click", ()=>{
 document.getElementById("btnShopToCatalog").addEventListener("click", ()=>{ ensureAudio(); openCatalog("shop"); });
 document.getElementById("btnShopTabFn").addEventListener("click", ()=>{ ensureAudio(); shopTab = "fn"; shopConfirm = null; buildShop(); blip(760,.05,"sine",.08,0); });
 document.getElementById("btnShopTabWp").addEventListener("click", ()=>{ ensureAudio(); shopTab = "wp"; shopConfirm = null; buildShop(); blip(760,.05,"sine",.08,0); });
-/* カラーチェンジ: ボタンで色味の選択パネルを開閉する。色を選ぶと その場で
-   300Pを引いて（無限モード時は引かない）S.colorVar を書き換え、保存する。
-   支払い1回につき変更は1回だけ（選んだ時点でパネルは閉じる） */
+/* カラーチェンジ: ボタンで色の選択パネルを開閉する。色を選ぶと その場で
+   300Pを引いて（無限モード時は引かない）S.shopColor を書き換え、保存する。
+   誕生時の色味（S.colorVar）には触らない。支払い1回につき変更は1回だけ
+   （選んだ時点でパネルは閉じる） */
 document.getElementById("btnColorChange").addEventListener("click", ()=>{
   if(!S) return;
   ensureAudio();
@@ -2152,18 +2159,18 @@ document.getElementById("colorVarGrid").addEventListener("click", (e)=>{
   const b = e.target.closest ? e.target.closest("button[data-color]") : null;
   if(!b || b.disabled || !S) return;
   ensureAudio();
-  const cv = COLOR_VARS.find(c=>c.id===b.getAttribute("data-color"));
-  if(!cv || S.colorVar === cv.id) return; // 今と同じ色味は選べない
+  const sc = SHOP_COLORS.find(c=>c.id===b.getAttribute("data-color"));
+  if(!sc || shopColorOf(S).id === sc.id) return; // 今と同じ色は選べない
   if(!pointsInfinite() && S.points < COLOR_CHANGE_PRICE){ buildShop(); return; } // 支払えない場合は変更しない
   if(!pointsInfinite()) S.points -= COLOR_CHANGE_PRICE;
-  S.colorVar = cv.id;
+  S.shopColor = sc.id;
   colorChangeOpen = false;
-  save(); // ローカル＋共有セーブに反映（表示は charFilter が S.colorVar を読むので即変わる）
+  save(); // ローカル＋共有セーブに反映（表示は charFilter が S.shopColor を読むので即変わる）
   blip(1040,.09,"sine",.13,0);
-  log("🎨 カラーチェンジで " + S.name + " の 色味を「" + cv.name + "」に 変えた（" + COLOR_CHANGE_PRICE + "P）");
+  log("🎨 カラーチェンジで " + S.name + " の 色を「" + sc.name + "」に 変えた（" + COLOR_CHANGE_PRICE + "P）");
   buildShop();
   const msg = document.getElementById("colorChangeMsg");
-  if(msg) msg.textContent = "色味が「" + cv.name + "」に 変わったよ！";
+  if(msg) msg.textContent = "色が「" + sc.name + "」に 変わったよ！";
 });
 /* 転生: ボタンで確認（転生する／やめる）を出し、「転生する」を押した時だけ
    300Pを引いて（無限モード時は引かない）種族を抽選し直す。抽選は誕生時と
@@ -3197,10 +3204,26 @@ function rollColorVar(){
 }
 function colorVarOf(s){ if(!s || !s.colorVar) return COLOR_VARS[0]; return COLOR_VARS.find(c=>c.id===s.colorVar) || COLOR_VARS[0]; }
 function colorVarCssOf(s){ return colorVarOf(s).css; }
+/* お店のカラーチェンジ（300P）で選ぶ色: 誕生時の色味個体差（COLOR_VARS、
+   さりげない微調整）とは別の選択肢セットで、S.shopColor に保存する。
+   色相を大きく回すので、ピンク/赤系が みどり・あお・むらさき等に
+   ひと目で分かるほど変わる。charFilter で色味の上に重ねて表示する。
+   「もとの色」は色替え無し（色味だけの元の見た目）に戻す選択肢 */
+const SHOP_COLORS = [
+  { id:"none",     name:"もとの色",   css:"" },
+  { id:"midori",   name:"みどり",     css:"hue-rotate(115deg) saturate(1.35)" },
+  { id:"ao",       name:"あお",       css:"hue-rotate(240deg) saturate(1.3)" },
+  { id:"murasaki", name:"むらさき",   css:"hue-rotate(285deg) saturate(1.3)" },
+  { id:"kiiro",    name:"きいろ",     css:"hue-rotate(60deg) saturate(1.4)" },
+  { id:"mizuiro",  name:"みずいろ",   css:"hue-rotate(195deg) saturate(1.3)" }
+];
+function shopColorOf(s){ if(!s || !s.shopColor) return SHOP_COLORS[0]; return SHOP_COLORS.find(c=>c.id===s.shopColor) || SHOP_COLORS[0]; }
+function shopColorCssOf(s){ return shopColorOf(s).css; }
 function charFilter(){
   if(!S) return "";
   const parts = [];
   const cv = colorVarCssOf(S); if(cv) parts.push(cv); // その子専用の色味を先に重ねる
+  const sc = shopColorCssOf(S); if(sc) parts.push(sc); // お店で買った大胆な色替えをその上に重ねる
   if(S.sick) parts.push("saturate(.5) brightness(1.08)"); // 病気の時は従来通り くすませる
   return parts.join(" ");
 }
@@ -3256,6 +3279,7 @@ function hatch(){
     species: species.id, speciesName: species.name,
     sizeName: size.name, sizeMul: size.mul,
     colorVar: colorVar.id, // 色味の個体差（誕生時に抽選。その子専用の色として保存し、表示は charFilter で反映）
+    shopColor: "none", // お店のカラーチェンジで選んだ色（誕生時は色替え無し。色味とは別に S.shopColor へ保存）
     ownerName: userName || "", // この子を つくった人（卵を産んだ飼い主）の名前。リセット時は この名前の正確な入力が必要
     stats: { belly:75, mood:75, energy:85, water:100, health:95 }, // 誕生時は水槽を綺麗に: 清潔度は満タン（100）から始める
     pt:0, days:1, hour:new Date(bornNow).getHours(), bornAt:bornNow, lastHourAt:hourStartOf(bornNow), careCount:0, feedCount:0, growthAppliedFeedCount:0, sleeping:false, sick:false, sulking:false,
@@ -3391,7 +3415,7 @@ function die(reason){
     "いっしょに 過ごした日数：" + S.days + "日<br>世話回数：" + S.careCount + "回";
   const di = document.getElementById("deadImg");
   di.src = assetUrl(frameSrc(S.species||"sakura", "sleep", 0)); // その子の種族の寝顔で見送る
-  di.style.filter = colorVarCssOf(S); // お見送りの姿も その子専用の色味のまま
+  di.style.filter = [colorVarCssOf(S), shopColorCssOf(S)].filter(Boolean).join(" "); // お見送りの姿も その子の色味＋お店で選んだ色のまま
   // お見送り演出の状態を初期化（前回の昇天が残っていたら戻す）
   ascending = false; ascendTimers.forEach(clearTimeout); ascendTimers = [];
   const ds = document.getElementById("deadScreen");
@@ -5420,6 +5444,7 @@ function refreshFromRemote(){
     if(!S.species || S.species==="fluffy" || S.species==="stubby"){ S.species = "sakura"; S.speciesName = "さくらピンク"; }
     if(S.sizeMul===undefined){ S.sizeMul = 1.0; S.sizeName = "ふつう"; }
     if(S.colorVar===undefined) S.colorVar = "normal"; // 旧セーブ互換: 色味の個体差（未記録は「ふつう」）
+    if(S.shopColor===undefined) S.shopColor = "none"; // 旧セーブ互換: お店のカラーチェンジ色（未記録は色替え無し）
     if(S.ownerName===undefined) S.ownerName = ""; // 旧セーブ互換: 飼い主の名前（未記録は空）
     if(S.feedCount===undefined) S.feedCount = 0; if(S.growthAppliedFeedCount===undefined) S.growthAppliedFeedCount = 0; // 旧セーブ互換: 餌の累計回数と朝反映済み回数
     if(!Array.isArray(S.poops)) S.poops = []; if(!Array.isArray(S.poopDue)) S.poopDue = []; // 旧セーブ互換: うんち
@@ -6340,9 +6365,11 @@ function finishBoot(){
   }
   if(S){
     // 旧セーブ互換: 種族が無いデータ／廃止されたモフエラ・尾なしは さくらピンク として読み替える
+    // （抽選から外れた きんいろ・まだら・にじいろ・リボン は、既存の子はそのままの種族で残す）
     if(!S.species || S.species === "fluffy" || S.species === "stubby"){ S.species = "sakura"; S.speciesName = "さくらピンク"; }
     if(S.sizeMul===undefined){ S.sizeMul = 1.0; S.sizeName = "ふつう"; }
     if(S.colorVar===undefined) S.colorVar = "normal"; // 旧セーブ互換: 色味の個体差（未記録は「ふつう」として今の見た目のまま）
+    if(S.shopColor===undefined) S.shopColor = "none"; // 旧セーブ互換: お店のカラーチェンジ色（未記録は色替え無しとして今の見た目のまま）
     if(S.ownerName===undefined) S.ownerName = ""; // 旧セーブ互換: 飼い主の名前（未記録は空＝リセット時の名前確認は無し）
     if(S.feedCount===undefined) S.feedCount = 0; if(S.growthAppliedFeedCount===undefined) S.growthAppliedFeedCount = 0; // 旧セーブ互換: 餌の累計回数と朝反映済み回数
     if(!Array.isArray(S.poops)) S.poops = []; if(!Array.isArray(S.poopDue)) S.poopDue = []; // 旧セーブ互換: うんち
