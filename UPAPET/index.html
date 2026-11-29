@@ -341,8 +341,6 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
     <input id="setRoomPass" type="text" placeholder="行きたい部屋の合言葉（日本語もOK）" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="ja">
     <div class="gateErr" id="roomErr"></div>
     <div class="row" style="margin-top:2cqw"><button id="btnGoRoom" class="primary">この部屋に行く</button></div>
-    <div class="setSec">死神（テスト）</div>
-    <div class="setRow"><span class="lab">リスク状態でなくても 死神を その場で 出して、付き纏い・100回タッチで消える・確率が下がる挙動を 確認できます。テスト表示は 出現回数の累計には 数えません。</span><button id="btnReaperTest">死神をテスト表示</button></div>
     <div class="setSec">リセット</div>
     <div class="setRow"><span class="lab">現在の子・セーブデータを 全て消して、新しい卵から 始めます。</span><button id="btnSetReset">リセット</button></div>
     <div id="setResetConfirm" class="hidden">
@@ -769,7 +767,6 @@ function applyRealDecay(){
   5回目の出現で強制的に星になる
 ・リスクが解消されたら死神は消える（空腹: 餌を食べて おなかが
   0でなくなる／放置: 世話をする）。出現カウントは保持される
-・設定画面の「死神をテスト表示」で出した死神は出現回数に数えない
 ============================================================ */
 const REAPER_IMGS = [0,1,2,3].map(i=>assetImg("assets/shinigami-"+i+".webp"));
 const reaperEl = document.getElementById("reaper");
@@ -3376,12 +3373,6 @@ function openSettings(){
   screen = "settings"; showScreen();
 }
 document.getElementById("btnSettingsBack").addEventListener("click", ()=>{ ensureAudio(); closeToMain(); });
-document.getElementById("btnReaperTest").addEventListener("click", ()=>{ // 死神のテスト表示: 出現回数には数えない
-  ensureAudio();
-  if(!S) return;
-  closeToMain();
-  if(!reaper.active) spawnReaper(true);
-});
 document.getElementById("btnSetUserName").addEventListener("click", ()=>{
   ensureAudio();
   saveUserName(document.getElementById("setUserName").value);
