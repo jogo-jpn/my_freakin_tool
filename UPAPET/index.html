@@ -198,7 +198,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
 /* 設定画面（画面下の歯車ボタンから開く。消灯の暗幕より手前に出す） */
 #settingsScreen{z-index:40}
 #settingsScreen{overflow-y:auto;touch-action:pan-y}
-.screen select{font-family:inherit;font-size:5.2cqw;padding:2cqw;border:1.5px solid var(--line);border-radius:8px;background:var(--btn);color:var(--ink)}
+.screen select{font-family:inherit;font-size:5.2cqw;line-height:1.5;padding:2.8cqw 2.4cqw;min-height:11.5cqw;border:1.5px solid var(--line);border-radius:8px;background:var(--btn);color:var(--ink);flex:0 0 auto;box-sizing:border-box}
+.setRow select{flex:0 0 auto;min-height:10.5cqw}
+.screen input[type="password"],.screen input[type="text"]{line-height:1.5;min-height:11.5cqw;flex:0 0 auto;box-sizing:border-box}
 .setSec{font-size:5.8cqw;font-weight:800;margin:3.6cqw 0 0;padding-top:2.8cqw;border-top:1px solid var(--line)}
 .setSec.first{margin-top:1cqw;padding-top:0;border-top:0}
 .setRow{display:flex;align-items:center;gap:2cqw;margin-top:2cqw;font-size:5.2cqw}
@@ -318,11 +320,11 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
   </div>
   <div id="playSelect" class="hidden">
     <div class="psTitle">なにで あそぶ？</div>
-    <button data-game="chase">追いかけっこ<small>逃げる子を タップで 捕まえる。7回 捕まえれば 成功。</small></button>
-    <button data-game="hide">かくれんぼ<small>少しだけ 体を 出して 隠れている子を、タップで 5回 見つける。</small></button>
-    <button data-game="cups">カップ当て<small>餌の 入った カップを 当てる。4ラウンド 当てれば 成功。</small></button>
-    <button data-game="bubbles">泡キャッチ<small>泡を 割って 30点 集める。金色は 3点。トゲ泡を 割るか、泡を 10個 逃がすと 失敗。</small></button>
-    <button data-game="mimic">まねっこ<small>泳いだ 方向の 順番を 覚えて、同じ 順に タップ。3ラウンド 続けば 成功。</small></button>
+    <button data-game="chase">追いかけっこ<small>7回 捕まえれば 成功。</small></button>
+    <button data-game="hide">かくれんぼ<small>隠れた子を 5回 見つける。</small></button>
+    <button data-game="cups">カップ当て<small>餌入りカップを 当てる。4回で 成功。</small></button>
+    <button data-game="bubbles">泡キャッチ<small>泡を割って 30点。金色は 3点。</small></button>
+    <button data-game="mimic">まねっこ<small>方向の順番を 覚えて タップ。3回で 成功。</small></button>
     <button class="psCancel" id="btnPlayCancel">やめる</button>
   </div>
 
@@ -349,14 +351,14 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
       <div class="line">共有の 水槽に つないでいます…</div>
     </div>
     <div id="gateSetup" class="hidden">
-      <div class="line">家族で 同じ子を 育てるための「合言葉」を 決めてね。合言葉ごとに 子は 別々で、使われていない合言葉では 新しい子から 始まります。</div>
+      <div class="line">家族で育てるための「合言葉」を決めてね。</div>
       <input id="passNew1" type="text" placeholder="合言葉（4文字以上・日本語もOK）" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="ja">
       <input id="passNew2" type="text" placeholder="合言葉を もう一度" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="ja">
       <div class="gateErr" id="setupErr"></div>
       <div class="row"><button id="btnPassSetup" class="primary">合言葉を決めて 共有をはじめる</button></div>
     </div>
     <div id="gateEnter" class="hidden">
-      <div class="line">合言葉を 入れると、その部屋の子に 会えます。使われていない合言葉（4文字以上）では 新しい子から 始まります。</div>
+      <div class="line">合言葉で その部屋の子に 会えます。</div>
       <input id="passIn" type="text" placeholder="合言葉（日本語もOK）" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="ja">
       <div class="gateErr" id="enterErr"></div>
       <div class="row"><button id="btnPassEnter" class="primary">ひらく</button></div>
@@ -368,7 +370,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
   </section>
   <section class="screen hidden" id="nameScreen">
     <h2>👋 あなたの なまえ</h2>
-    <div class="line">あなたの 名前を 教えてね。その名前で 呼びかけます。名前は このスマホの中だけに 保存されます。</div>
+    <div class="line">名前を 教えてね。その名前で 呼ぶよ。</div>
     <input id="userNameInput" type="text" placeholder="あなたの名前（10文字まで）" maxlength="10" autocomplete="off">
     <div class="gateErr" id="nameErr"></div>
     <div class="row"><button id="btnNameSkip">あとで</button><button id="btnNameSave" class="primary">この名前で はじめる</button></div>
@@ -377,10 +379,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
     <h2>⚙️ せってい</h2>
     <div class="setSec first">あなたの名前（この端末）</div>
     <input id="setUserName" type="text" placeholder="あなたの名前（10文字まで）" maxlength="10" autocomplete="off">
-    <div class="setRow"><span class="lab">この名前で 呼びかけます（この端末だけに 保存）。</span><button id="btnSetUserName">変更</button></div>
+    <div class="setRow"><span class="lab">この名前で 呼ぶよ。</span><button id="btnSetUserName">変更</button></div>
     <div class="setSec">表示</div>
-    <div class="setRow"><span class="lab">時計表示（5秒 さわらないと 出てくる 時計）</span><button id="btnSetClock">ON</button></div>
-    <div class="setRow"><span class="lab">まわりの かざり（がめんの まわりの もよう）</span><select id="setDecoSel">
+    <div class="setRow"><span class="lab">時計表示</span><button id="btnSetClock">ON</button></div>
+    <div class="setRow"><span class="lab">まわりの かざり</span><select id="setDecoSel">
       <option value="star">ほしと ハート</option>
       <option value="dots">みずたま</option>
       <option value="flower">おはな</option>
@@ -395,28 +397,28 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
     <div class="setRow setGone"><span class="lab">速度</span><select id="setSpeedSel">
       <option value="normal">実時間（現実と同じ・1時間＝1時間）</option>
     </select></div>
-    <div class="setNote">時間は現実と同じ速さで進みます（1倍速に固定）。</div>
+    <div class="setNote">時間は 現実と 同じ速さです。</div>
     <div class="setSec">この部屋の合言葉</div>
     <div class="roomPassBox" id="setCurrentPass">—</div>
     <div class="setNote" id="setCurrentPassNote">この部屋の合言葉を家族や友達に教えると、一緒にこの子を育てられます。</div>
     <div id="passRevealBox" class="hidden">
-      <div class="setNote">下に 合言葉を 入れて「表示する」を 押すと、この部屋のものか 確認して 表示します。合えば この端末に 覚えます。</div>
+      <div class="setNote">合言葉を 入れて「表示する」を 押してね。</div>
       <input id="setPassReveal" type="text" placeholder="いまの部屋の合言葉" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="ja">
       <div class="gateErr" id="passRevealErr"></div>
       <div class="row" style="margin-top:2cqw"><button id="btnPassReveal" class="primary">合言葉を 表示する</button></div>
     </div>
     <div class="setSec">他の部屋に行く</div>
-    <div class="setNote">合言葉を 入れると、その部屋の子に 会えます。いまの子は この部屋に 残るので、また 戻ってこられます。</div>
+    <div class="setNote">合言葉で 別の部屋の子に 会えます。</div>
     <input id="setRoomPass" type="text" placeholder="行きたい部屋の合言葉（日本語もOK）" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="ja">
     <div class="gateErr" id="roomErr"></div>
     <div class="row" style="margin-top:2cqw"><button id="btnGoRoom" class="primary">この部屋に行く</button></div>
     <div class="setSec">紹介リンク</div>
-    <div class="setNote">QRコードを 読み取るか、下の リンクを 送ると UPAPETの ページが 開きます。</div>
+    <div class="setNote">QRか リンクで ページが 開きます。</div>
     <div class="setRow"><span class="lab introUrl" id="introUrlText">https://jogo-jpn.github.io/my_freakin_tool/UPAPET/</span><button id="btnCopyIntro">コピー</button></div>
     <div class="setMsg" id="introCopyMsg"></div>
     <div class="qrBox"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 41 41" role="img" aria-label="UPAPETのページを開くQRコード"><rect width="41" height="41" fill="#fff"/><path d="M4 4h7v1h-7zM13 4h1v1h-1zM16 4h2v1h-2zM21 4h1v1h-1zM23 4h1v1h-1zM26 4h2v1h-2zM30 4h7v1h-7zM4 5h1v1h-1zM10 5h1v1h-1zM15 5h1v1h-1zM17 5h3v1h-3zM22 5h1v1h-1zM25 5h4v1h-4zM30 5h1v1h-1zM36 5h1v1h-1zM4 6h1v1h-1zM6 6h3v1h-3zM10 6h1v1h-1zM13 6h3v1h-3zM17 6h1v1h-1zM20 6h1v1h-1zM22 6h1v1h-1zM26 6h2v1h-2zM30 6h1v1h-1zM32 6h3v1h-3zM36 6h1v1h-1zM4 7h1v1h-1zM6 7h3v1h-3zM10 7h1v1h-1zM13 7h2v1h-2zM16 7h3v1h-3zM20 7h3v1h-3zM24 7h3v1h-3zM28 7h1v1h-1zM30 7h1v1h-1zM32 7h3v1h-3zM36 7h1v1h-1zM4 8h1v1h-1zM6 8h3v1h-3zM10 8h1v1h-1zM14 8h1v1h-1zM16 8h1v1h-1zM18 8h1v1h-1zM22 8h4v1h-4zM30 8h1v1h-1zM32 8h3v1h-3zM36 8h1v1h-1zM4 9h1v1h-1zM10 9h1v1h-1zM12 9h5v1h-5zM19 9h2v1h-2zM22 9h2v1h-2zM28 9h1v1h-1zM30 9h1v1h-1zM36 9h1v1h-1zM4 10h7v1h-7zM12 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM22 10h1v1h-1zM24 10h1v1h-1zM26 10h1v1h-1zM28 10h1v1h-1zM30 10h7v1h-7zM13 11h1v1h-1zM15 11h2v1h-2zM18 11h5v1h-5zM25 11h4v1h-4zM4 12h1v1h-1zM7 12h1v1h-1zM9 12h2v1h-2zM12 12h1v1h-1zM15 12h4v1h-4zM25 12h1v1h-1zM27 12h3v1h-3zM31 12h1v1h-1zM4 13h2v1h-2zM7 13h2v1h-2zM13 13h1v1h-1zM17 13h1v1h-1zM20 13h2v1h-2zM24 13h3v1h-3zM29 13h3v1h-3zM35 13h2v1h-2zM4 14h3v1h-3zM8 14h1v1h-1zM10 14h2v1h-2zM14 14h2v1h-2zM17 14h2v1h-2zM20 14h1v1h-1zM22 14h3v1h-3zM30 14h3v1h-3zM34 14h1v1h-1zM36 14h1v1h-1zM4 15h2v1h-2zM8 15h2v1h-2zM11 15h1v1h-1zM14 15h1v1h-1zM17 15h1v1h-1zM19 15h2v1h-2zM22 15h2v1h-2zM25 15h6v1h-6zM32 15h2v1h-2zM36 15h1v1h-1zM4 16h1v1h-1zM6 16h2v1h-2zM9 16h3v1h-3zM14 16h1v1h-1zM18 16h3v1h-3zM22 16h1v1h-1zM24 16h1v1h-1zM27 16h1v1h-1zM29 16h3v1h-3zM33 16h1v1h-1zM35 16h2v1h-2zM4 17h1v1h-1zM6 17h3v1h-3zM12 17h1v1h-1zM14 17h6v1h-6zM21 17h2v1h-2zM24 17h2v1h-2zM27 17h2v1h-2zM30 17h1v1h-1zM32 17h2v1h-2zM35 17h2v1h-2zM5 18h1v1h-1zM8 18h4v1h-4zM14 18h1v1h-1zM16 18h5v1h-5zM22 18h2v1h-2zM26 18h2v1h-2zM29 18h3v1h-3zM34 18h2v1h-2zM5 19h1v1h-1zM7 19h1v1h-1zM9 19h1v1h-1zM12 19h1v1h-1zM14 19h2v1h-2zM17 19h1v1h-1zM20 19h2v1h-2zM24 19h2v1h-2zM28 19h1v1h-1zM30 19h1v1h-1zM32 19h1v1h-1zM35 19h1v1h-1zM4 20h1v1h-1zM6 20h1v1h-1zM8 20h3v1h-3zM12 20h6v1h-6zM19 20h1v1h-1zM21 20h2v1h-2zM25 20h4v1h-4zM30 20h1v1h-1zM32 20h1v1h-1zM35 20h1v1h-1zM4 21h1v1h-1zM6 21h1v1h-1zM9 21h1v1h-1zM12 21h6v1h-6zM20 21h2v1h-2zM25 21h1v1h-1zM27 21h3v1h-3zM31 21h1v1h-1zM33 21h1v1h-1zM35 21h1v1h-1zM4 22h5v1h-5zM10 22h1v1h-1zM12 22h3v1h-3zM17 22h1v1h-1zM21 22h1v1h-1zM26 22h1v1h-1zM29 22h1v1h-1zM34 22h3v1h-3zM7 23h3v1h-3zM13 23h5v1h-5zM25 23h2v1h-2zM28 23h4v1h-4zM36 23h1v1h-1zM6 24h1v1h-1zM8 24h3v1h-3zM13 24h1v1h-1zM15 24h3v1h-3zM19 24h1v1h-1zM21 24h1v1h-1zM23 24h1v1h-1zM27 24h3v1h-3zM31 24h2v1h-2zM7 25h1v1h-1zM9 25h1v1h-1zM11 25h3v1h-3zM15 25h1v1h-1zM18 25h2v1h-2zM23 25h1v1h-1zM29 25h2v1h-2zM33 25h4v1h-4zM4 26h4v1h-4zM10 26h1v1h-1zM13 26h5v1h-5zM20 26h2v1h-2zM23 26h1v1h-1zM25 26h2v1h-2zM28 26h2v1h-2zM32 26h2v1h-2zM36 26h1v1h-1zM5 27h1v1h-1zM9 27h1v1h-1zM11 27h2v1h-2zM14 27h1v1h-1zM18 27h2v1h-2zM25 27h1v1h-1zM28 27h2v1h-2zM32 27h2v1h-2zM35 27h1v1h-1zM4 28h1v1h-1zM6 28h5v1h-5zM12 28h1v1h-1zM15 28h2v1h-2zM18 28h1v1h-1zM20 28h2v1h-2zM23 28h10v1h-10zM36 28h1v1h-1zM12 29h1v1h-1zM15 29h2v1h-2zM18 29h1v1h-1zM20 29h2v1h-2zM23 29h6v1h-6zM32 29h2v1h-2zM35 29h2v1h-2zM4 30h7v1h-7zM13 30h1v1h-1zM16 30h2v1h-2zM21 30h2v1h-2zM24 30h1v1h-1zM28 30h1v1h-1zM30 30h1v1h-1zM32 30h4v1h-4zM4 31h1v1h-1zM10 31h1v1h-1zM12 31h1v1h-1zM14 31h1v1h-1zM20 31h3v1h-3zM24 31h3v1h-3zM28 31h1v1h-1zM32 31h1v1h-1zM35 31h2v1h-2zM4 32h1v1h-1zM6 32h3v1h-3zM10 32h1v1h-1zM16 32h4v1h-4zM22 32h3v1h-3zM26 32h1v1h-1zM28 32h6v1h-6zM36 32h1v1h-1zM4 33h1v1h-1zM6 33h3v1h-3zM10 33h1v1h-1zM12 33h1v1h-1zM15 33h3v1h-3zM19 33h4v1h-4zM24 33h1v1h-1zM26 33h3v1h-3zM30 33h1v1h-1zM32 33h1v1h-1zM34 33h1v1h-1zM4 34h1v1h-1zM6 34h3v1h-3zM10 34h1v1h-1zM13 34h1v1h-1zM16 34h1v1h-1zM19 34h2v1h-2zM22 34h1v1h-1zM24 34h2v1h-2zM27 34h1v1h-1zM32 34h3v1h-3zM36 34h1v1h-1zM4 35h1v1h-1zM10 35h1v1h-1zM13 35h2v1h-2zM16 35h2v1h-2zM21 35h2v1h-2zM24 35h7v1h-7zM4 36h7v1h-7zM12 36h2v1h-2zM16 36h1v1h-1zM18 36h3v1h-3zM25 36h1v1h-1zM28 36h3v1h-3zM32 36h2v1h-2zM35 36h1v1h-1z" fill="#3a2b33"/></svg></div>
     <div class="setSec">リセット</div>
-    <div class="setRow"><span class="lab">子と セーブを 全て消して、新しい卵から 始めます。</span><button id="btnSetReset">リセット</button></div>
+    <div class="setRow"><span class="lab">全て消して 卵から 始めます。</span><button id="btnSetReset">リセット</button></div>
     <div id="setResetConfirm" class="hidden">
       <div class="setMsg" style="color:#c0392b">本当に 全て消しますか？ 元には 戻せません。</div>
       <div id="resetOwnerBox" class="hidden">
@@ -431,18 +433,19 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
   <section class="screen hidden" id="letterScreen">
     <h2>✉️ お手紙</h2>
     <div class="setSec first">届いた お手紙</div>
-    <div class="setNote">タップで 選ぶと「返信する」「消す」ボタンが 出ます。返信は 合言葉なしで 相手の水槽に 送れます。</div>
+    <div class="setNote">タップで 返信・削除が できます。</div>
     <div id="letterList" style="margin-top:2cqw"></div>
     <div class="setSec">お手紙を 送る</div>
-    <div class="setNote">相手の部屋の「合言葉」を 入れてね。いまの子の 写真も 一緒に 届きます。</div>
+    <div class="setNote">相手の合言葉を 入れてね。写真も 一緒に 届きます。</div>
     <div id="replyBanner" class="hidden">
       <div class="rbText" id="replyBannerText"></div>
       <div class="row" style="margin-top:1.5cqw"><button id="btnReplyCancel">返信を やめる（宛先を 入れ直す）</button></div>
     </div>
+    <select id="msgToSel" class="hidden" aria-label="前に送った合言葉から選ぶ" style="width:100%;margin-top:2cqw"><option value="">前に送った合言葉から 選ぶ</option></select>
     <input id="msgToInput" type="text" placeholder="相手の合言葉（4文字以上・日本語もOK）" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="ja">
     <input id="msgBody" type="text" placeholder="メッセージ（100文字まで）" maxlength="100" autocomplete="off" lang="ja" style="margin-top:2cqw">
     <div class="setRow"><span class="lab">プレゼントに 餌を 添える</span><select id="msgGiftSel"><option value="">（なし）</option><option value="ケーキ">ケーキ</option><option value="せんべい">せんべい</option><option value="ラーメン">ラーメン</option></select></div>
-    <div class="setNote">添えた餌は 相手の水槽で 1回分の餌として 使えます。食べると おなかと きげんが 最大になります。</div>
+    <div class="setNote">食べると おなかと きげんが 最大に なります。</div>
     <div class="gateErr" id="msgErr"></div>
     <div class="setMsg" id="msgSendMsg"></div>
     <div class="row" style="margin-top:2cqw"><button id="btnMsgSend" class="primary">この内容で 送る</button></div>
@@ -498,7 +501,7 @@ CONFIG — 調整値はここに集約。表示は iPhone フルスクリーン�
 水槽ロジカル座標は 320×156 を画面いっぱいに引き伸ばして使う。
 ============================================================ */
 /* アプリのバージョン（画面右下に小さく表示する。上げる時はここだけ変える） */
-const APP_VERSION = "v1.7";
+const APP_VERSION = "v1.8";
 try{ document.getElementById("versionTag").textContent = APP_VERSION; }catch(e){}
 /* ---------- 起動時の自動アップデート確認 ----------
    ページを開いた時に、キャッシュを使わず自分のHTMLを取り直して
@@ -3538,8 +3541,9 @@ function updateRoomPassUI(){
     if(reveal) reveal.classList.add("hidden");
   }
 }
-/* 廃止した「送ったことがある相手」の履歴が端末に残っていたら消しておく */
-try{ localStorage.removeItem("upapet_msg_recipients"); }catch(e){}
+/* お手紙で「送ったことがある合言葉」の履歴は この端末の中だけに保存し、
+   送信画面のドロップダウンから選べるようにする（読み書きはお手紙まわりの
+   loadSentPasses / rememberSentPass が担当。共有ドキュメントには書かない） */
 let sharedUpdatedAt = 0; // いま手元にある共有データの updatedAt（これより新しいものだけ取り込む）
 let applyingRemote = false, shareDirty = false, shareSaveTimer = null;
 function setShareState(t){ log("🐾 " + t); }
@@ -3833,6 +3837,7 @@ function openLetters(){
   screen = "letters"; showScreen();
   selectedLetterId = null; confirmDeleteId = null;
   clearReplyTo(); // 開き直した時は返信モードを解除して通常の送信フォームにする
+  refreshSentPassSel(); // 送ったことがある合言葉のドロップダウンを最新の履歴に合わせる
   renderLetters();
   document.getElementById("msgErr").textContent = "";
   // 開いたら未読を既読にする（履歴としては残る。消す時は手紙を選んで「消す」ボタンから）
@@ -3849,7 +3854,40 @@ function openLetters(){
     renderLetters(); updateLetterBtn();
   }
 }
-/* ---------- お手紙を送る（宛先は相手の合言葉を直接入力） ---------- */
+/* ---------- 送ったことがある合言葉（この端末だけの履歴） ----------
+   お手紙を送れた合言葉を この端末に覚えておき、送信画面のドロップダウン
+   （#msgToSel）から選べるようにする。新しい合言葉の直接入力も今まで通り。
+   履歴は端末の中だけ（localStorage）で、共有ドキュメントには書かない */
+const MSG_RECIPIENTS_KEY = "upapet_msg_recipients";
+function loadSentPasses(){
+  try{
+    const arr = JSON.parse(localStorage.getItem(MSG_RECIPIENTS_KEY) || "[]");
+    return Array.isArray(arr) ? arr.filter(x=>typeof x === "string" && x) : [];
+  }catch(e){ return []; }
+}
+function rememberSentPass(plain){
+  const p = String(plain == null ? "" : plain).normalize("NFC").trim();
+  if(!p) return;
+  let arr = loadSentPasses().filter(x=>x !== p); // 重複は新しい順に並べ直す
+  arr.unshift(p);
+  arr = arr.slice(0, 20); // 履歴は新しいものから20件まで
+  try{ localStorage.setItem(MSG_RECIPIENTS_KEY, JSON.stringify(arr)); }catch(e){}
+  refreshSentPassSel();
+}
+/* ドロップダウンの中身を履歴に合わせる。履歴が無い時と返信モード中は隠す */
+function refreshSentPassSel(){
+  const sel = document.getElementById("msgToSel"); if(!sel) return;
+  const arr = loadSentPasses();
+  sel.innerHTML = "";
+  const ph = document.createElement("option"); ph.value = ""; ph.textContent = "前に送った合言葉から 選ぶ";
+  sel.appendChild(ph);
+  for(const p of arr){
+    const o = document.createElement("option"); o.value = p; o.textContent = p; sel.appendChild(o);
+  }
+  sel.value = "";
+  sel.classList.toggle("hidden", !arr.length || !!replyTo);
+}
+/* ---------- お手紙を送る（宛先は相手の合言葉。履歴からも選べる） ---------- */
 /* 送信時のキャラ写真: いま水槽に表示されているキャラの姿を小さい画像にする */
 function captureCharPhoto(){
   try{
@@ -3892,6 +3930,7 @@ function updateReplyUI(){
     banner.classList.add("hidden");
     if(inp) inp.style.display = "";
   }
+  refreshSentPassSel(); // 返信モード中は合言葉のドロップダウンも隠す
 }
 let msgSending = false;
 async function sendLetter(){
@@ -3924,7 +3963,10 @@ async function sendLetter(){
     });
     document.getElementById("msgBody").value = "";
     if(giftSel) giftSel.value = "";
-    if(!replyTo) document.getElementById("msgToInput").value = "";
+    if(!replyTo){
+      rememberSentPass(passText); // 送れた合言葉は履歴に覚えて、次回ドロップダウンから選べるようにする
+      document.getElementById("msgToInput").value = "";
+    }
     const wasReply = !!replyTo;
     if(wasReply) clearReplyTo(); // 返信を送り終えたら通常の送信フォームに戻す
     msg.textContent = wasReply ? "返信を 送ったよ！ 相手の水槽に 届きます" : "送ったよ！ 相手の水槽に 届きます";
@@ -3938,6 +3980,11 @@ document.getElementById("btnLetter").addEventListener("pointerdown", (e)=>{ e.st
 document.getElementById("btnLetter").addEventListener("click", ()=>{ if(screen==="main") openLetters(); });
 document.getElementById("btnLetterBack").addEventListener("click", ()=>{ ensureAudio(); closeToMain(); });
 document.getElementById("btnMsgSend").addEventListener("click", ()=>{ sendLetter(); });
+/* ドロップダウンで合言葉を選んだら、そのまま合言葉入力欄へ入れる（直接入力もそのまま使える） */
+document.getElementById("msgToSel").addEventListener("change", (e)=>{
+  const v = e.target.value;
+  if(v) document.getElementById("msgToInput").value = v;
+});
 document.getElementById("btnReplyCancel").addEventListener("click", ()=>{ ensureAudio(); clearReplyTo(); });
 function shareDocRefFor(hash){ return fbDb.collection(SHARE_COLLECTION).doc(hash); }
 function resetToFreshPet(){
