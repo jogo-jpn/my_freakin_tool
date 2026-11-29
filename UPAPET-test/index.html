@@ -827,6 +827,25 @@ function assetImg(path){
   loadAssetGroup(g); // そのグループのバンドルを（未読なら）読み始める
   return im;
 }
+/* HTML文字列で組み立てた一覧のサムネイル用。img に data-thumb="パス" を付けて
+   おき、一覧を差し込んだ後に resolveThumbs で実 src を解決する。
+   バンドル内にしか無い画像を assetUrl() で先に確定させると、そのグループが
+   未読の間は生パスになり公開先で 404 になるため、assetImg と同じく
+   ASSET_PENDING に登録してバンドル到着時に解決させる */
+function resolveThumb(el, path){
+  if(!el || !path) return;
+  el._apath = path;
+  const url = ASSET_URLS[path];
+  if(url){ el.src = url; return; }
+  const g = assetGroupOf(path);
+  if(!g){ el.src = path; return; } // 実ファイルはそのまま読み込む
+  if(ASSET_PENDING.indexOf(el) < 0) ASSET_PENDING.push(el);
+  loadAssetGroup(g); // そのグループのバンドルを（未読なら）読み始める
+}
+function resolveThumbs(root){
+  if(!root) return;
+  root.querySelectorAll("img[data-thumb]").forEach(el=>resolveThumb(el, el.getAttribute("data-thumb")));
+}
 /* バンドルが1つ到着するたびに、解決できるようになった画像へ src を設定する。
    静的な img[data-asset] は、他のコードが既に src を決めた要素（お見送り
    画像など）には触らない（一度解決したら _assetDone を立てて以後触らない） */
@@ -862,7 +881,7 @@ CONFIG — 調整値はここに集約。表示は iPhone フルスクリーン�
 水槽ロジカル座標は 320×156 を画面いっぱいに引き伸ばして使う。
 ============================================================ */
 /* アプリのバージョン（画面右下に小さく表示する。上げる時はここだけ変える） */
-const APP_VERSION = "v2.2";
+const APP_VERSION = "v2.3";
 try{ document.getElementById("versionTag").textContent = APP_VERSION; }catch(e){}
 /* ---------- 起動時の自動アップデート確認 ----------
    ページを開いた時に、キャッシュを使わず自分のHTMLを取り直して
@@ -1664,7 +1683,7 @@ const WP_IMGS = {};
    お店・図鑑のサムネイルは <img loading="lazy"> が別途読み込む */
 function wpImage(id){
   if(!id) return null;
-  if(!WP_IMGS[id]){ const im = new Image(); im.src = "assets/" + id + ".webp"; WP_IMGS[id] = im; }
+  if(!WP_IMGS[id]){ WP_IMGS[id] = assetImg("assets/" + id + ".webp"); }
   return WP_IMGS[id];
 }
 function fnPath(id){ return "assets/fn/fn-" + String(id).padStart(3,"0") + ".webp"; }
@@ -1975,7 +1994,7 @@ function buildShop(){
   let html = "";
   for(const f of fns){
     const conf = !f.owned && shopConfirm && shopConfirm.kind==="fn" && shopConfirm.id===f.id;
-    html += '<div class="itemCard"' + (f.owned ? "" : ' data-buy="fn" data-id="' + f.id + '"') + '><img src="' + assetUrl(fnPath(f.id)) + '" alt="" loading="lazy"><div class="icName">' + FN_NAMES[f.id-1] + '</div>'
+    html += '<div class="itemCard"' + (f.owned ? "" : ' data-buy="fn" data-id="' + f.id + '"') + '><img data-thumb="' + fnPath(f.id) + '" alt="" loading="lazy"><div class="icName">' + FN_NAMES[f.id-1] + '</div>'
       + (f.owned
         ? '<button data-act="place" data-id="' + f.id + '">' + (f.placed ? "はずす" : "水槽に置く") + '</button>'
         : conf
@@ -1984,6 +2003,7 @@ function buildShop(){
       + '</div>';
   }
   document.getElementById("shopFnGrid").innerHTML = html || '<div class="setNote">いま 買える 家具は ないよ。あそぶで ポイントを 貯めよう。</div>';
+  resolveThumbs(document.getElementById("shopFnGrid"));
   const fnNote = document.getElementById("shopFnNote");
   if(fnNote){ const hidFn = FN_TOTAL - fns.length; fnNote.textContent = hidFn > 0 ? "ポイントが たりない 家具（" + hidFn + "こ）は かくれているよ。あそぶで 貯めると 出てくるよ。" : ""; }
   const wps = [];
@@ -1997,7 +2017,7 @@ function buildShop(){
   for(const e of wps){
     const w = e.w;
     const wconf = !e.owned && shopConfirm && shopConfirm.kind==="wp" && shopConfirm.id===w.id;
-    wh += '<div class="itemCard"' + (e.owned ? "" : ' data-buy="wp" data-id="' + w.id + '"') + '>' + (w.id ? '<img class="cover" src="' + assetUrl("assets/" + w.id + ".webp") + '" alt="">' : '<div class="icSwatch"></div>')
+    wh += '<div class="itemCard"' + (e.owned ? "" : ' data-buy="wp" data-id="' + w.id + '"') + '>' + (w.id ? '<img class="cover" data-thumb="assets/' + w.id + '.webp" alt="">' : '<div class="icSwatch"></div>')
       + '<div class="icName">' + w.name + '</div>'
       + (e.owned
         ? (e.applied ? '<button disabled>使用中</button>' : '<button data-act="applywp" data-id="' + w.id + '">背景にする</button>')
@@ -2007,6 +2027,7 @@ function buildShop(){
       + '</div>';
   }
   document.getElementById("shopWpGrid").innerHTML = wh || '<div class="setNote">いま 買える 壁紙は ないよ。あそぶで ポイントを 貯めよう。</div>';
+  resolveThumbs(document.getElementById("shopWpGrid"));
   const wpNote = document.getElementById("shopWpNote");
   if(wpNote){ const hidWp = WP_LIST.length - wps.length; wpNote.textContent = hidWp > 0 ? "ポイントが たりない 壁紙（" + hidWp + "こ）は かくれているよ。" : ""; }
   /* カラーチェンジ欄: 今の色味と残高に合わせて表示を更新する。
@@ -2197,18 +2218,20 @@ function buildCatalog(){
     if(!fnValid(id)) continue; // 廃止した家具は図鑑に出さない
     const owned = S.ownedFn.indexOf(id)>=0;
     html += '<div class="itemCard' + (catSel && catSel.kind==="fn" && catSel.id===id ? " sel" : "") + '" data-sel="fn" data-id="' + id + '">'
-      + '<img class="' + (owned ? "" : "sil") + '" src="' + assetUrl(fnPath(id)) + '" alt="" loading="lazy">'
+      + '<img class="' + (owned ? "" : "sil") + '" data-thumb="' + fnPath(id) + '" alt="" loading="lazy">'
       + '<div class="icNo">No.' + id + '</div><div class="icName">' + (owned ? FN_NAMES[id-1] : "？？？") + '</div></div>';
   }
   document.getElementById("catFnGrid").innerHTML = html;
+  resolveThumbs(document.getElementById("catFnGrid"));
   let wh = "";
   for(const w of WP_LIST){
     const owned = wpOwned(w.id);
     wh += '<div class="itemCard' + (catSel && catSel.kind==="wp" && catSel.id===w.id ? " sel" : "") + '" data-sel="wp" data-id="' + w.id + '">'
-      + (w.id ? '<img class="cover' + (owned ? "" : " sil") + '" src="' + assetUrl("assets/" + w.id + ".webp") + '" alt="">' : '<div class="icSwatch' + (owned ? "" : " sil") + '"></div>')
+      + (w.id ? '<img class="cover' + (owned ? "" : " sil") + '" data-thumb="assets/' + w.id + '.webp" alt="">' : '<div class="icSwatch' + (owned ? "" : " sil") + '"></div>')
       + '<div class="icName">' + (owned ? w.name : "？？？") + '</div></div>';
   }
   document.getElementById("catWpGrid").innerHTML = wh;
+  resolveThumbs(document.getElementById("catWpGrid"));
   syncCatAction();
 }
 function syncCatAction(){
@@ -2300,11 +2323,12 @@ function buildArrange(){
     if(!fnValid(id)) continue; // 廃止した家具は出さない（通常は ensureShopFields で除去済み）
     const placed = S.placedFn.some(p=>p.id===id);
     html += '<div class="itemCard' + (arrSel===id ? " sel" : "") + '" data-arr="' + id + '">'
-      + '<img src="' + assetUrl(fnPath(id)) + '" alt="" loading="lazy">'
+      + '<img data-thumb="' + fnPath(id) + '" alt="" loading="lazy">'
       + '<div class="icName">' + FN_NAMES[id-1] + '</div>'
       + (placed ? '<div class="icNo">おへやに 置いてある</div>' : "") + '</div>';
   }
   document.getElementById("arrFnGrid").innerHTML = html || '<div class="setNote">まだ 家具を 持っていないよ。「お店に行く」から 買ってね。</div>';
+  resolveThumbs(document.getElementById("arrFnGrid"));
   const mv = document.getElementById("btnArrangeMove");
   if(mv) mv.disabled = S.placedFn.length===0; // 置いてある家具が無いと配置変更はできない
   /* 壁紙タブ: 所持している壁紙の一覧。選んで「背景にする」で適用し、メイン画面へ戻る */
@@ -2313,11 +2337,12 @@ function buildArrange(){
     if(!wpOwned(w.id)) continue;
     const applied = S.wallpaper === w.id;
     wh += '<div class="itemCard' + (arrWpSel===w.id ? " sel" : "") + '" data-arrwp="' + w.id + '">'
-      + (w.id ? '<img class="cover" src="' + assetUrl("assets/" + w.id + ".webp") + '" alt="">' : '<div class="icSwatch"></div>')
+      + (w.id ? '<img class="cover" data-thumb="assets/' + w.id + '.webp" alt="">' : '<div class="icSwatch"></div>')
       + '<div class="icName">' + w.name + '</div>'
       + (applied ? '<div class="icNo">いまの背景</div>' : "") + '</div>';
   }
   document.getElementById("arrWpGrid").innerHTML = wh || '<div class="setNote">まだ 壁紙を 持っていないよ。「お店に行く」から 買ってね。</div>';
+  resolveThumbs(document.getElementById("arrWpGrid"));
   syncArrWpAction();
 }
 function syncArrWpAction(){
@@ -2338,7 +2363,7 @@ function syncArrWpAction(){
 function openArrFnPop(){
   if(!S || arrSel===null || !fnValid(arrSel)) return;
   const pop = document.getElementById("arrFnPop"); if(!pop) return;
-  document.getElementById("arrFnPopImg").src = assetUrl(fnPath(arrSel));
+  resolveThumb(document.getElementById("arrFnPopImg"), fnPath(arrSel));
   document.getElementById("arrFnPopName").textContent = FN_NAMES[arrSel-1];
   const placed = S.placedFn.some(p=>p.id===arrSel);
   document.getElementById("arrFnPopState").textContent = placed ? "おへやに 置いてある" : "";
@@ -3589,7 +3614,7 @@ function setMode(next){
 /* ---------- あそぶモード: 選択画面で遊びを選び、難易度は全て上級に固定 ----------
    あそぶボタンで入ると選択画面（#playSelect）が出て、タップした遊びが始まる。
    追いかけっこ（上級）: 逃げ足アップ＋フェイント（急な方向転換）あり、制限時間10秒で捕獲7回。成功で50P。
-   カップ当て（上級）: コップ4つ・高速シャッフル＋フェイント移動、1回の挑戦で当てれば成功。成功で30P。
+   カップ当て（上級）: コップ4つ・高速シャッフル＋フェイント移動、1回の挑戦で当てれば成功。成功で70P。
    まねっこ: キャラが泳ぐ方向の順番を覚えて再現する記憶ゲーム（ラウンドごとに1手増える）。成功で100P。
    かくれんぼ・泡キャッチは廃止（選択画面から削除）。
    成功/失敗・ご褒美・パラメータ効果は全て共通の枠組み（finishPlay） */
@@ -3785,7 +3810,7 @@ document.getElementById("btnPlayResultOk").addEventListener("click", ()=>{ ensur
 function finishPlay(completed, failed, opts){
   opts = opts || {};
   /* あそびのポイント報酬（お仕事モード廃止に伴い、あそぶでポイントがもらえる）:
-     追いかけっこ成功=50P／カップ当て成功=30P／まねっこ成功=100P */
+     追いかけっこ成功=50P／カップ当て成功=70P／まねっこ成功=100P */
   const awardKind = playKind;
   const awardTimedOut = playTimedOut; playTimedOut = false;
   const awardBlocks = (typeof blockAward!=="undefined") ? blockAward : 0; blockAward = 0; // カラーブロックは積み上がって終わった時だけ、スコアがそのままポイントになる
@@ -3798,7 +3823,7 @@ function finishPlay(completed, failed, opts){
   const awardCleared = awardKind==="blocks" ? ((typeof blockGame!=="undefined" && blockGame && typeof blockGame.cleared==="number") ? blockGame.cleared : playCatches) : 0;
   let award = 0;
   if(awardKind==="chase" && completed) award = 50;
-  else if(awardKind==="cups" && completed) award = 30;
+  else if(awardKind==="cups" && completed) award = 70;
   else if(awardKind==="mimic" && completed) award = 100;
   else if(awardKind==="blocks") award = awardBlocks;
   else if(awardKind==="flappy") award = awardFlappy; // フラッピールーパー: 越えた土管の合計ポイント（1本 5P〜、速くなるほど上がって最大10P）
@@ -3881,9 +3906,8 @@ function startCupGame(){
     const food = document.createElement("img");
     food.className = "cupFood"; food.alt = ""; food.draggable = false;
     food.src = assetUrl(FOOD_IMG["あかむし"]);
-    const img = document.createElement("img");
+    const img = assetImg(CUP_IMG_PATH); // assetUrl で先に確定させるとバンドル未読時に公開先で 404 になるため assetImg 経由にする
     img.className = "cupImg"; img.alt = "コップ"; img.draggable = false;
-    img.src = assetUrl(CUP_IMG_PATH);
     d.appendChild(food); d.appendChild(img);
     (function(idx){ d.addEventListener("pointerdown", (e)=>{ e.preventDefault(); ensureAudio(); onCupTap(idx); }); })(i);
     layer.appendChild(d);
@@ -4067,7 +4091,7 @@ document.querySelectorAll(".mimicPad").forEach(b=>{ b.addEventListener("pointerd
    一覧側の「やめる」（#btnPlayCancel）は従来どおり あそぶモードを抜ける */
 const PS_DESCS = {
   chase: "10秒で 7回 捕まえれば 成功・50P もらえる。",
-  cups: "餌入りカップを 当てれば 成功・30P もらえる。",
+  cups: "餌入りカップを 当てれば 成功・70P もらえる。",
   mimic: "方向の順番を 覚えて タップ。3回で 成功・100P もらえる。",
   blocks: "落ちてくる 2個セットの ブロックを 積む 落ちゲー。同じ色が 4つ そろうと 消える。積み上がったら 終わり、スコアが そのまま ポイントに なる。",
   flappy: "タップで 羽ばたいて、右から 流れてくる 土管の すき間を くぐる。土管を 1本 こえるごとに 5P、速くなるほど 1本の ポイントが 上がって 最大10P。土管や 上下の 端に 当たったら 終わり。"
@@ -4117,7 +4141,12 @@ function cleanupPlayGames(){
    （失敗演出・失敗BGM・暗転は使わない）: 終了したら結果発表に進み、
    終了時点のスコアがそのままポイントになる（finishPlay の blocks 報酬） */
 const BLK_COLS = 7, BLK_ROWS = 10;
-const BLK_IMGS = [0,1,2,3].map(i=>assetUrl("assets/block-" + i + ".webp"));
+/* ブロック画像は assetImg で作った Image 配列にする。assetUrl で読み込み時に
+   一度だけ確定させると、バンドル未読の間は生パスになって公開先で 404 に
+   なる（「？」表示）。盤面は毎手・毎tick 描き直されるので、バンドル到着後に
+   BLK_IMGS[i].src が解決されれば自然に表示される */
+const BLK_IMGS = [0,1,2,3].map(i=>assetImg("assets/block-" + i + ".webp"));
+function blkImgTag(c){ const u = BLK_IMGS[c].src; return u ? '<img src="' + u + '" alt="">' : ""; }
 const BLK_DX = [1, 0, -1, 0], BLK_DY = [0, 1, 0, -1]; // 回転0..3での相方ブロックの相対位置
 let blockGame = null; // { grid, piece:{x,y,rot,c1,c2}, next:{c1,c2}, score, cleared, tickT, fast, over, busy, flash }
 let blockAward = 0;   // 積み上がって終了した時に finishPlay へ渡すスコア
@@ -4126,8 +4155,8 @@ function blkRandPair(){ return { c1: Math.floor(Math.random()*4), c2: Math.floor
 function blkRenderNext(){
   const g = blockGame; if(!g || !g.next) return;
   const n1 = document.getElementById("blkNext1"), n2 = document.getElementById("blkNext2");
-  if(n1) n1.src = BLK_IMGS[g.next.c1];
-  if(n2) n2.src = BLK_IMGS[g.next.c2];
+  if(n1 && BLK_IMGS[g.next.c1].src) n1.src = BLK_IMGS[g.next.c1].src; // 未読の間は空のまま（次の出現時に解決済みになる）
+  if(n2 && BLK_IMGS[g.next.c2].src) n2.src = BLK_IMGS[g.next.c2].src;
 }
 function blkCells(p){ return [ { x: p.x, y: p.y, c: p.c1 }, { x: p.x + BLK_DX[p.rot], y: p.y + BLK_DY[p.rot], c: p.c2 } ]; }
 function blkFree(x, y){ return x>=0 && x<BLK_COLS && y>=0 && y<BLK_ROWS && blockGame.grid[y][x]===0; }
@@ -4143,8 +4172,8 @@ function blkRender(){
     for(let x=0; x<BLK_COLS; x++){
       const key = x + "," + y;
       let img = "", cls = "blkCell";
-      if(key in cur){ img = '<img src="' + BLK_IMGS[cur[key]] + '" alt="">'; cls += " cur"; }
-      else if(g.grid[y][x]){ img = '<img src="' + BLK_IMGS[g.grid[y][x]-1] + '" alt="">'; if(g.flash && g.flash[key]) cls += " flash"; }
+      if(key in cur){ img = blkImgTag(cur[key]); cls += " cur"; }
+      else if(g.grid[y][x]){ img = blkImgTag(g.grid[y][x]-1); if(g.flash && g.flash[key]) cls += " flash"; }
       html += '<div class="' + cls + '">' + img + '</div>';
     }
   }
@@ -4402,13 +4431,13 @@ function flMakePipe(x){
   el.className = "flPipe"; el.style.left = x + "%";
   const top = document.createElement("div");
   top.className = "flSeg flTop"; top.style.height = gapTop + "%";
-  const tb = document.createElement("img"); tb.className = "flBody"; tb.src = assetUrl(FL_BODY_PATH); tb.alt = ""; tb.draggable = false;
-  const tr = document.createElement("img"); tr.className = "flRim"; tr.src = assetUrl(FL_RIM_PATH); tr.alt = ""; tr.draggable = false;
+  const tb = assetImg(FL_BODY_PATH); tb.className = "flBody"; tb.alt = ""; tb.draggable = false;
+  const tr = assetImg(FL_RIM_PATH); tr.className = "flRim"; tr.alt = ""; tr.draggable = false;
   top.appendChild(tb); top.appendChild(tr);
   const bot = document.createElement("div");
   bot.className = "flSeg flBot"; bot.style.height = (100 - gapBot) + "%";
-  const bb = document.createElement("img"); bb.className = "flBody"; bb.src = assetUrl(FL_BODY_PATH); bb.alt = ""; bb.draggable = false;
-  const br = document.createElement("img"); br.className = "flRim"; br.src = assetUrl(FL_RIM_PATH); br.alt = ""; br.draggable = false;
+  const bb = assetImg(FL_BODY_PATH); bb.className = "flBody"; bb.alt = ""; bb.draggable = false;
+  const br = assetImg(FL_RIM_PATH); br.className = "flRim"; br.alt = ""; br.draggable = false;
   bot.appendChild(bb); bot.appendChild(br);
   el.appendChild(top); el.appendChild(bot);
   document.getElementById("flPipes").appendChild(el);
