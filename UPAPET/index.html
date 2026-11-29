@@ -12,6 +12,11 @@
 :root{--bg:#fdf3e7;--panel:#fffaf2;--ink:#3a2b33;--sub:#7a6672;--accent:#e85d8a;--accent2:#2e9db4;--line:#e8d5c4;--btn:#fff;--sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom)}
 @media (prefers-color-scheme: dark){:root{--bg:#1d1820;--panel:#2a2230;--ink:#f5e9ee;--sub:#bfaebb;--line:#4a3d4e;--btn:#352b3c}}
 *{box-sizing:border-box}
+/* 長押しでテキスト選択・コピー用コールアウトが出ないようにする（ボタン・ラベル類が対象。
+   入力欄だけは文字入力・選択ができるよう戻す） */
+*{-webkit-touch-callout:none}
+button,.btnband,.shellBtns,.speech,.status,.st,.modeHint,#playSelect,#playResult,.itemCard,.screen h2,.setRow,.setSec,.psTitle,.prTitle,.prGame,.prOutcome,.prPoints,.blkScoreBox,.blkNextBox,.flScoreBox,.flInfoBox,.letterItem,.sbLab{user-select:none;-webkit-user-select:none}
+input,textarea,select{user-select:text;-webkit-user-select:text;-webkit-touch-callout:default}
 /* ページ全体の引っ張り（バウンス）・引っ張って更新を抑止する */
 html,body{overscroll-behavior:none}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic",sans-serif;-webkit-tap-highlight-color:transparent}
@@ -56,6 +61,11 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
    pointer-events:none なので時計へのタップも下の水槽・画面全体の操作として扱われる） */
 #idleClock{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:12;font-size:16cqw;font-weight:800;letter-spacing:.04em;color:#fff;background:rgba(30,24,20,.55);padding:.6cqw 4.5cqw;border-radius:3.5cqw;pointer-events:none;opacity:0;transition:opacity .6s ease;font-variant-numeric:tabular-nums;line-height:1.2;text-align:center;white-space:nowrap}
 #idleClock.show{opacity:1;pointer-events:auto;cursor:grab;touch-action:none}
+/* 部屋への接続中表示（画面の真ん中。トップページ＝合言葉の画面で接続している間と、
+   部屋に入った直後にだけ出す。文字は JS の updateRoomConn が
+   「○○のお部屋に接続中。」に合わせる。pointer-events:none で操作は妨げない） */
+#roomConn{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:35;max-width:88%;background:rgba(30,24,20,.62);color:#fff;font-size:5.4cqw;font-weight:800;letter-spacing:.03em;line-height:1.5;text-align:center;padding:2.2cqw 5cqw;border-radius:3.5cqw;pointer-events:none}
+.device.blkFull #roomConn,.device.flFull #roomConn{display:none!important}
 /* セリフ帯（1行スクロール、水槽に重ねる半透明オーバーレイ） */
 .speech{position:absolute;left:0;right:0;top:var(--sat);z-index:8;min-height:max(40px,10.5cqw);display:flex;align-items:center;gap:1.6cqw;padding:.6cqw 2cqw;background:rgba(43,33,24,.82);color:#ffe9c9;pointer-events:none}
 .speech .nm{flex:0 0 auto;font-size:4.2cqw;color:#ffb7cd;font-weight:700;white-space:nowrap;max-width:26%;overflow:hidden;text-overflow:ellipsis;padding-right:1.4cqw;border-right:1px solid rgba(255,233,201,.28)}
@@ -64,6 +74,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
 /* 水槽（画面いっぱい） */
 .tank{position:absolute;inset:0;overflow:hidden;cursor:pointer;touch-action:none}
 .tank canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges}
+/* 水槽キャンバスだけは壁紙イラストを原画質で滑らかに出す（内部解像度は JS 側で
+   表示サイズ×端末ピクセル比に合わせる。ドット絵の苔キャンバスは従来どおり） */
+#tankCanvas{image-rendering:auto}
 #mossCanvas{z-index:3;pointer-events:none}
 #char{position:absolute;z-index:2;width:46%;transform:translate(-50%,-50%);image-rendering:pixelated;pointer-events:none;transition:filter .4s}
 /* うんち: キャラと同じDOMの<img>で描く。水槽キャンバス(320×156)に描くと実機では画面いっぱいに引き伸ばされてドットが粗く潰れるため */
@@ -138,6 +151,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
 .foodChips button .giftCnt:empty{display:none}
 /* 餌やりクールダウン表示（食べた後10秒、次の餌を投げられない間だけ、水槽内の上の方＝セリフ帯とモードヒントの下に出す） */
 .feedCooldown{position:absolute;left:50%;top:calc(var(--sat) + max(40px,10.5cqw) + max(36px,10cqw) + 20px);transform:translateX(-50%);z-index:10;background:rgba(30,24,20,.85);color:#ffe9c9;font-size:4.4cqw;font-weight:700;line-height:1.4;text-align:center;padding:1.8cqw 3.6cqw;border-radius:99px;pointer-events:none;white-space:nowrap}
+/* 追いかけっこの残り時間表示: セリフ帯・モードヒントの下（餌クールダウン帯と同じ段）に
+   出す。キャラの泳ぐ範囲（水槽中央〜下寄り）・ステータス帯（画面下）とは重ならない位置 */
+#chaseTimer{position:absolute;left:50%;top:calc(var(--sat) + max(40px,10.5cqw) + max(36px,10cqw) + 20px);transform:translateX(-50%);z-index:10;background:rgba(30,24,20,.85);color:#ffe9c9;font-size:5cqw;font-weight:800;line-height:1.4;text-align:center;padding:1.6cqw 4cqw;border-radius:99px;pointer-events:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+#chaseTimer.low{color:#ff9d9d}
 /* カップ当てゲーム（あそぶモードの遊びの1種）: コップ3つと、その下の餌 */
 #cupLayer{position:absolute;inset:0;z-index:5;pointer-events:none}
 .cup{position:absolute;top:50%;width:24%;transform:translateX(-50%);transition:left .45s ease-in-out;pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:none}
@@ -150,17 +167,79 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
 .cup.up .cupImg{transform:translateY(-54%)}
 .cup.hop .cupImg{transform:translateY(-15%)}
 .cup.fast{transition:left .24s ease-in-out}
-/* 泡キャッチ（あそぶの新ゲーム）: 下から昇る泡をタップで割る。金色は高得点、トゲ泡は失敗 */
-#bubbleLayer{position:absolute;inset:0;z-index:5;pointer-events:none;overflow:hidden}
-.bub{position:absolute;border-radius:50%;pointer-events:auto;cursor:pointer;touch-action:none;transform:translate(-50%,-50%);border:2px solid rgba(255,255,255,.9);background:radial-gradient(circle at 32% 30%,rgba(255,255,255,.95),rgba(190,235,255,.35) 45%,rgba(120,200,240,.28));box-shadow:inset 0 0 6px rgba(255,255,255,.65)}
-.bub.gold{border-color:#ffe066;background:radial-gradient(circle at 32% 30%,#fffbe8,#ffd94d 55%,#f5a623);box-shadow:0 0 12px rgba(255,200,40,.85)}
-.bub.spiky{border-color:#241f31;background:radial-gradient(circle at 40% 35%,#9a8fb0,#4a4258 60%,#2e2a3a);clip-path:polygon(50% 0%,59% 12%,72% 6%,76% 19%,90% 16%,90% 30%,100% 36%,94% 48%,100% 60%,90% 66%,92% 80%,80% 82%,78% 95%,66% 90%,56% 100%,47% 89%,34% 96%,32% 83%,18% 84%,18% 70%,4% 64%,10% 52%,2% 40%,13% 34%,12% 20%,25% 20%,30% 7%,42% 13%)}
-.bub.pop{transform:translate(-50%,-50%) scale(1.7);opacity:0;transition:transform .13s ease,opacity .13s ease}
 /* まねっこ（あそぶの新ゲーム）: 方向パッド */
 #mimicLayer{position:absolute;left:0;right:0;z-index:6;display:flex;gap:2.5cqw;justify-content:center;bottom:calc(max(60px,15cqw) + max(44px,11.5cqw) + env(safe-area-inset-bottom) + 10px)}
 .mimicPad{width:15cqw;height:15cqw;max-width:64px;max-height:64px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(30,24,20,.72);color:#ffe9c9;font-size:7cqw;font-weight:800;cursor:pointer;padding:0;line-height:1;font-family:inherit}
 .mimicPad.on{background:#e85d8a;color:#fff;transform:scale(1.12)}
 .mimicPad:active{transform:scale(.94)}
+/* カラーブロック（あそぶの新ゲーム）: 2個セットのブロックを落とす落ちゲー。
+   ゲームが始まったらウインドウ全体をゲーム画面に切り替える（.device.blkFull で
+   セリフ・ステータス・モードボタン・水槽などの通常UIを隠し、ゲーム終了・中断で戻す）。
+   画面構成: 上段=スコア（左）・やめる（中）・NEXT表示（右上。次に落ちてくる2個セット）、
+   中央=盤面、下段=左側に十字キー（左・下・右。下は早落とし）、右側に回転ボタン */
+#blockLayer{position:absolute;inset:0;z-index:15;overflow:hidden;display:flex;flex-direction:column;background:linear-gradient(180deg,#2a546e 0%,#1b3247 58%,#122433 100%)}
+.device.blkFull .speech,.device.blkFull .status,.device.blkFull .btnband,.device.blkFull .tank,.device.blkFull #btnLight,.device.blkFull #idleClock,.device.blkFull #placeBar,.device.blkFull .foodChips,.device.blkFull .heldFood,.device.blkFull #feedCooldown,.device.blkFull #chaseTimer{display:none!important}
+.blkTop{display:flex;align-items:flex-start;justify-content:space-between;gap:2cqw;padding:calc(2.6cqw + var(--sat)) 3.5cqw 0}
+.blkScoreBox{background:rgba(10,22,34,.55);border:1.5px solid rgba(255,255,255,.4);border-radius:10px;padding:1cqw 3cqw;color:#ffe9c9;min-width:30cqw}
+.blkScoreBox .blkLab{display:block;font-size:3.4cqw;font-weight:700;color:#bcd9ea;line-height:1.2}
+#blkScore{font-size:6.4cqw;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums}
+.blkScoreBox .blkP{font-size:4cqw;font-weight:800}
+.blkQuit{align-self:center;font-family:inherit;font-size:4cqw;font-weight:800;border:1.5px solid rgba(255,255,255,.5);background:rgba(10,22,34,.45);color:#ffe9c9;border-radius:99px;padding:1.2cqw 3.6cqw;cursor:pointer}
+.blkQuit:active{transform:scale(.95)}
+.blkNextBox{background:rgba(10,22,34,.55);border:1.5px solid rgba(255,255,255,.4);border-radius:10px;padding:1cqw 2.4cqw;text-align:center}
+.blkNextBox .blkLab{display:block;font-size:3.4cqw;font-weight:700;color:#bcd9ea;line-height:1.2;margin-bottom:.6cqw}
+.blkNext{display:flex;gap:1cqw;justify-content:center}
+.blkNext img{width:9.5cqw;height:9.5cqw;max-width:42px;max-height:42px;image-rendering:pixelated;display:block}
+.blkStage{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;padding:2cqw 3cqw}
+.blkBoard{height:min(100%,134cqw);aspect-ratio:7/10;background:rgba(10,24,38,.55);border:2px solid rgba(255,255,255,.55);border-radius:10px;display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(10,1fr);gap:1.5px;padding:3px;box-sizing:border-box;touch-action:none}
+.blkCell{position:relative;border-radius:3px;background:rgba(255,255,255,.07)}
+.blkCell img{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;pointer-events:none}
+.blkCell.cur img{filter:drop-shadow(0 0 4px rgba(255,255,255,.95))}
+/* 消えるブロックの点滅（消去が決まったブロックを少し点滅させてから消す） */
+.blkCell.flash img{animation:blkFlash .11s steps(2,start) infinite}
+@keyframes blkFlash{0%{opacity:1;filter:brightness(2.1) drop-shadow(0 0 5px #fff)}50%{opacity:.1;filter:brightness(.5)}}
+@media (prefers-reduced-motion: reduce){.blkCell.flash img{animation-duration:.24s}}
+.blkMsg{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);z-index:3;background:rgba(10,22,34,.85);color:#ffe9c9;font-size:5.6cqw;font-weight:800;line-height:1.5;text-align:center;padding:3cqw 5cqw;border-radius:14px;border:1.5px solid rgba(255,255,255,.45);white-space:nowrap}
+.blkPad{display:flex;align-items:center;justify-content:space-between;padding:1cqw 4.5cqw calc(3cqw + var(--sab))}
+.blkCross{display:grid;grid-template-columns:repeat(3,min(15cqw,64px));grid-template-rows:repeat(2,min(15cqw,64px));gap:1.2cqw}
+.blkCross #blkLeft{grid-area:1/1}
+.blkCross #blkRight{grid-area:1/3}
+.blkCross #blkDown{grid-area:2/2}
+.blkBtn{width:15cqw;height:15cqw;max-width:64px;max-height:64px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(30,24,20,.72);color:#ffe9c9;font-size:7cqw;font-weight:800;cursor:pointer;padding:0;line-height:1;font-family:inherit;touch-action:none}
+.blkBtn:active{transform:scale(.94);background:#e85d8a;color:#fff}
+.blkRotBtn{width:20cqw;height:20cqw;max-width:88px;max-height:88px;font-size:10cqw}
+/* フラッピールーパー（あそぶの新ゲーム）: タップで羽ばたくフラッピーバード風。
+   カラーブロックと同じく専用のゲーム画面に切り替えて遊ぶ（.device.flFull で
+   セリフ・ステータス・モードボタンなどの通常UIを隠し、レイヤー全面を水中の
+   背景にする）。水槽（.tank）自体はペット（#char）の表示に使うので隠さない:
+   レイヤーの背景が不透明なので水槽の中身は見えず、ペットだけが
+   .device.flappyOn の z-index:17 で土管より手前に出る。
+   画面構成: 上段=ポイント（左）・やめる（中）・こえた土管（右）のバー、
+   その下の全域が遊び場。土管は #flPipes の中に JS が作る。
+   土管は入り口（assets/flappy-rim.png）＋胴（assets/flappy-body.png）の2パーツ
+   合成: 胴を縦に敷き、すき間側の端に入り口を被せる（上の土管の入り口は上下反転） */
+#flappyLayer{position:absolute;inset:0;z-index:15;overflow:hidden;touch-action:none;display:flex;flex-direction:column;background:linear-gradient(180deg,#2e6a8c 0%,#1c465f 55%,#11303f 100%)}
+.device.flFull .speech,.device.flFull .status,.device.flFull .btnband,.device.flFull #btnLight,.device.flFull #idleClock,.device.flFull #placeBar,.device.flFull .foodChips,.device.flFull .heldFood,.device.flFull #feedCooldown,.device.flFull #chaseTimer{display:none!important}
+.device.flappyOn #char{z-index:17}
+#flPipes{position:absolute;inset:0;pointer-events:none}
+.flPipe{position:absolute;top:0;bottom:0;width:16%}
+.flSeg{position:absolute;left:0;width:100%}
+.flSeg .flBody{position:absolute;left:8%;width:84%;top:0;height:100%;object-fit:fill;image-rendering:pixelated;display:block}
+.flSeg .flRim{position:absolute;left:0;width:100%;height:8.5cqw;max-height:42px;object-fit:fill;image-rendering:pixelated;display:block;z-index:2}
+.flTop{top:0}
+.flTop .flRim{bottom:-1px;transform:scaleY(-1)}
+.flBot{bottom:0}
+.flBot .flRim{top:-1px}
+.flBar{position:relative;z-index:2;display:flex;align-items:flex-start;justify-content:space-between;gap:2cqw;padding:calc(2.6cqw + var(--sat)) 3.5cqw 0}
+.flScoreBox,.flInfoBox{background:rgba(10,22,34,.55);border:1.5px solid rgba(255,255,255,.4);border-radius:10px;padding:1cqw 3cqw;color:#ffe9c9}
+.flScoreBox .flLab,.flInfoBox .flLab{display:block;font-size:3.4cqw;font-weight:700;color:#bcd9ea;line-height:1.2}
+#flScore,#flPassed{font-size:6.4cqw;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums}
+.flScoreBox .flP{font-size:4cqw;font-weight:800}
+.flInfoBox{text-align:center}
+.flInfoBox .flLab2{display:block;font-size:3.8cqw;font-weight:800;color:#ffd94d;line-height:1.25}
+.flQuit{align-self:center;font-family:inherit;font-size:4cqw;font-weight:800;border:1.5px solid rgba(255,255,255,.5);background:rgba(10,22,34,.45);color:#ffe9c9;border-radius:99px;padding:1.2cqw 3.6cqw;cursor:pointer}
+.flQuit:active{transform:scale(.95)}
+.flMsg{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);z-index:3;background:rgba(10,22,34,.85);color:#ffe9c9;font-size:5.6cqw;font-weight:800;line-height:1.5;text-align:center;padding:3cqw 5cqw;border-radius:14px;border:1.5px solid rgba(255,255,255,.45);white-space:nowrap;pointer-events:none}
 /* あそび選択画面（あそぶボタンで入り、遊びをタップで選ぶ）
    カードが画面に収まらない時は縦スクロールで選ぶ。スクロール成立の条件:
    ・touch-action:pan-y（.device の touch-action:none を打ち消す。設定画面と同じ方式）
@@ -173,11 +252,33 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
 #playSelect{position:absolute;inset:0;z-index:10;background:rgba(22,30,44,.74);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:1.8cqw;padding:4cqw;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 #playSelect .psTitle{color:#ffe9c9;font-size:6.4cqw;font-weight:800;margin-top:auto}
 #playSelect button{width:88%;font-family:inherit;text-align:left;border:2px solid rgba(217,160,90,.85);background:rgba(255,253,248,.96);color:#3a2b33;border-radius:14px;padding:2cqw 3.4cqw;cursor:pointer;font-size:5.2cqw;font-weight:800}
-#playSelect button small{display:block;font-size:3.9cqw;font-weight:700;color:#7a6672;margin-top:.4cqw}
 #playSelect button:active{background:#ffe3ec}
+#playSelect button.psSel{background:#ffe3ec;border-color:#e85d8a}
 #playSelect button.psCancel{text-align:center;border-radius:99px;background:rgba(255,253,248,.85);margin-bottom:auto}
+/* ゲーム名をタップした時に、そのボタンの真下へ差し込まれる説明パネル。
+   説明と「あそぶ」「やめる」のボタンだけを出し、「やめる」でパネルを閉じて
+   ゲーム名だけの一覧に戻る（あそぶモード自体は抜けない） */
+#psDetail{width:88%;background:rgba(255,253,248,.96);border:2px solid #e85d8a;border-radius:14px;padding:2.6cqw 3.4cqw;color:#3a2b33}
+#psDetail .psDesc{font-size:4.3cqw;font-weight:700;color:#5d4a55;line-height:1.6}
+#psDetail .psBtns{display:flex;gap:2cqw;margin-top:2.2cqw}
+#playSelect #psDetail .psBtns button{width:auto;flex:1;text-align:center;border-radius:99px;padding:1.8cqw;font-size:5cqw}
+#playSelect #psDetail .psBtns #btnPsStart{background:#e85d8a;border-color:#e85d8a;color:#fff}
+#playSelect #psDetail .psBtns #btnPsStart:active{background:#d14a76}
+/* あそび結果発表画面: 全ての遊びが終わった時に出し、もらえるポイント数を
+   見せてから、OKボタンでポイントを付与する。失敗した遊びは 0P と分かる表示。
+   z-index は失敗の暗転（#failShade=26）より上にして、暗転中でも読めるようにする */
+#playResult{position:absolute;inset:0;z-index:28;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2cqw;padding:5cqw;background:rgba(22,30,44,.8);text-align:center}
+#playResult .prTitle{color:#ffe9c9;font-size:7cqw;font-weight:800}
+#playResult .prGame{color:#bcd9ea;font-size:4.6cqw;font-weight:700}
+#playResult .prOutcome{color:#fff;font-size:6.6cqw;font-weight:800;line-height:1.4}
+#playResult .prDetail{color:#ffe9c9;font-size:4.8cqw;font-weight:700;line-height:1.55;white-space:pre-line}
+#playResult .prDetail:empty{display:none}
+#playResult .prPoints{font-size:7.4cqw;font-weight:800;color:#ffd94d;line-height:1.3}
+#playResult .prPoints.zero{color:#cfd8e3;font-size:5.8cqw}
+#playResult button{font-family:inherit;font-size:5.4cqw;font-weight:800;border:2px solid rgba(217,160,90,.85);background:#e85d8a;color:#fff;border-radius:99px;padding:2cqw 11cqw;cursor:pointer;margin-top:1.6cqw}
+#playResult button:active{transform:scale(.95)}
 .hidden{display:none!important}
-.device.covered .speech,.device.covered .tank,.device.covered .status,.device.covered .btnband,.device.covered .foodChips,.device.covered .heldFood,.device.covered #cupLayer,.device.covered #bubbleLayer,.device.covered #mimicLayer,.device.covered #playSelect{display:none!important}
+.device.covered .speech,.device.covered .tank,.device.covered .status,.device.covered .btnband,.device.covered .foodChips,.device.covered .heldFood,.device.covered #cupLayer,.device.covered #mimicLayer,.device.covered #blockLayer,.device.covered #flappyLayer,.device.covered #playSelect,.device.covered #playResult{display:none!important}
 /* 320x240内オーバーレイ画面 */
 .screen{position:absolute;inset:0;background:var(--panel);color:var(--ink);display:flex;flex-direction:column;padding:calc(3cqw + var(--sat)) 3cqw calc(3cqw + var(--sab));z-index:5}
 .screen h2{font-size:6.2cqw;margin:0 0 1.5cqw}
@@ -187,6 +288,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
 .screen .row{display:flex;gap:2cqw;margin-top:auto}
 .screen .row button{flex:1;font-family:inherit;font-size:5.1cqw;font-weight:700;border:1.5px solid var(--line);background:var(--btn);color:var(--ink);border-radius:8px;padding:2cqw;cursor:pointer}
 .screen .row button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.screen .row button:disabled{opacity:.45;cursor:default}
 /* 縦に並ぶボタン行同士の間隔: .row の margin-top:auto は、内容が画面いっぱいの時に
    0へ潰れてボタン同士がくっついて見える。連続する行には最低限の間隔を確保し、
    どの画面でも縦並びボタンの間隔がそろうようにする */
@@ -216,6 +318,87 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
 .setGone{display:none !important}
 .setMsg{font-size:4.9cqw;font-weight:700;min-height:5.5cqw;margin-top:1.5cqw;line-height:1.45}
 .setMsg.ok{color:#2e8b57}
+/* 壁紙の変更は設定画面には置かず、模様替え画面の壁紙タブに一本化した */
+/* 水槽に置いた家具（動かせるのは配置モード中だけ。通常のメイン画面では移動・回転できない。位置はセーブに保存） */
+.fnImg{position:absolute;z-index:1;transform:translate(-50%,-50%);image-rendering:pixelated;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
+.device.placing .fnImg{cursor:grab;filter:drop-shadow(0 0 5px rgba(255,255,255,.85))}
+.fnImg.dragging{z-index:7;cursor:grabbing;filter:drop-shadow(0 4px 8px rgba(20,40,60,.45))}
+/* 配置モードの「決定」ボタン（メイン画面で家具を置く／動かす間だけ、
+   水槽を覆わないよう右下の隅に小さく出す。説明パネルは置かない） */
+#placeBar{position:absolute;right:2.5cqw;bottom:calc(max(60px,15cqw) + max(44px,11.5cqw) + var(--sab) + 6px);z-index:10}
+#placeBar button{font-family:inherit;font-size:4.4cqw;font-weight:800;border:1.5px solid var(--accent);background:var(--accent);color:#fff;border-radius:99px;padding:1.2cqw 4.2cqw;cursor:pointer;box-shadow:0 3px 10px rgba(40,20,0,.35)}
+#placeBar button:active{transform:scale(.95)}
+/* 配置モードで家具を持った（ドラッグし始めた）時だけ、画面下のモードボタン列
+   （.btnband）の位置に重ねて出す「しまう」エリア。ここまでドラッグして指を
+   離すと、その家具は水槽から片付けられて所持品に戻る（placedFn から除去）。
+   pointer-events:none にして、家具側のポインタキャプチャによるドラッグ判定を
+   邪魔しない。ボタン列と高さ・位置をそろえ、z-index はボタン列(9)・
+   決定バー(10)より上にする */
+#fnStoreZone{position:absolute;left:0;right:0;bottom:0;z-index:12;height:calc(max(60px,15cqw) + env(safe-area-inset-bottom));box-sizing:border-box;padding-bottom:env(safe-area-inset-bottom);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4cqw;background:rgba(58,43,51,.86);color:#fff;border-top:2px dashed rgba(255,255,255,.8);pointer-events:none}
+#fnStoreZone .fszMain{font-size:6.6cqw;font-weight:900;letter-spacing:.16em;line-height:1.1;transition:transform .12s ease}
+#fnStoreZone .fszSub{font-size:3.6cqw;font-weight:700;opacity:.85;line-height:1.2}
+/* ドラッグ中の家具がエリアに重なったら強調表示（離せばしまう合図） */
+#fnStoreZone.over{background:rgba(214,51,108,.94);border-top:2px solid #fff}
+#fnStoreZone.over .fszMain{transform:scale(1.14)}
+/* 模様替え画面で家具をタップした時に開く小ウィンドウ（ポップアップ）。
+   以前はカードの中へ「おく／やめる」ボタンをインラインで差し込んでいたが、
+   狭いカードからはみ出して切れてしまったため廃止し、画面中央の小ウィンドウに
+   家具の絵＋名前＋「おく／はずす」「やめる」ボタンをまとめて出す方式にした。
+   z-index は模様替え画面（40）と×ボタン（41）より上にして確実に押せるようにする */
+#arrFnPop{position:absolute;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(26,16,30,.48);padding:6cqw}
+#arrFnPop .popCard{background:var(--panel);color:var(--ink);border:3px solid #7c4a63;border-radius:16px;box-shadow:0 16px 44px rgba(24,8,24,.5);padding:4.5cqw;width:74%;max-width:300px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:1.8cqw}
+#arrFnPop .popCard img{width:56%;aspect-ratio:1/1;object-fit:contain;image-rendering:pixelated;display:block}
+#arrFnPopName{font-size:5.6cqw;font-weight:800;text-align:center;line-height:1.35}
+#arrFnPopState{font-size:3.9cqw;color:var(--sub);font-weight:700;line-height:1}
+#arrFnPopState:empty{display:none}
+#arrFnPop .popBtns{display:flex;gap:2cqw;width:100%;margin-top:1cqw}
+#arrFnPop .popBtns button{flex:1;font-family:inherit;font-size:5.2cqw;font-weight:800;border-radius:99px;padding:2.2cqw;cursor:pointer;border:1.5px solid var(--line);background:var(--btn);color:var(--ink)}
+#arrFnPop .popBtns #btnArrPopPlace{background:var(--accent);border-color:var(--accent);color:#fff}
+#arrFnPop .popBtns button:active{transform:scale(.96)}
+/* ポイント獲得の浮き文字（あそびの報酬など） */
+.ptFx{position:absolute;z-index:8;pointer-events:none;color:#e8930c;font-weight:900;text-shadow:0 1px 0 #fff,0 0 6px rgba(255,255,255,.85);animation:heartFloat 1.05s ease-out forwards}
+/* お店・インテリア図鑑（設定画面と同じく縦スクロール可） */
+#shopScreen,#catalogScreen,#roomScreen,#arrangeScreen{z-index:40;overflow-y:auto;touch-action:pan-y}
+/* ウインドウ表示（設定・お店・図鑑・お手紙）: 画面いっぱいに広げず、少し小さい
+   ウインドウとして浮かせて表示し、まわりは半透明の幕（#winBackdrop）で覆う。
+   幕の部分（ウインドウの外側）を触るとウインドウが閉じて水槽に戻る */
+#winBackdrop{position:absolute;inset:0;z-index:39;background:rgba(26,16,30,.48);touch-action:none}
+#settingsScreen,#shopScreen,#catalogScreen,#letterScreen,#roomScreen,#arrangeScreen{inset:5cqw 3cqw;border:3px solid #7c4a63;border-radius:16px;box-shadow:0 16px 44px rgba(24,8,24,.5)}
+/* ウインドウの×閉じるボタン（開いているウインドウの左上に常時表示。
+   スクロールする画面の中ではなく画面側に重ねて置くので、どれだけ
+   スクロールしても左上に残る。外側タップで閉じる仕様と併用） */
+#winCloseBtn{position:absolute;z-index:41;top:calc(5cqw + 2.2cqw);left:calc(3cqw + 2.4cqw);width:10.5cqw;height:10.5cqw;max-width:48px;max-height:48px;border-radius:50%;border:1.5px solid var(--line);background:var(--btn);color:var(--ink);font-size:6cqw;font-weight:800;line-height:1;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 8px rgba(24,8,24,.25)}
+#winCloseBtn:active{transform:scale(.93)}
+#settingsScreen h2,#shopScreen h2,#catalogScreen h2,#letterScreen h2,#roomScreen h2,#arrangeScreen h2{padding-left:12cqw}
+.itemGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2cqw;margin-top:2cqw}
+#shopScreen .itemGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+/* お店の「家具／壁紙」切替タブ: 選ばれている方をアクセント色で示す */
+#shopScreen .row button.tabOn,#arrangeScreen .row button.tabOn{background:var(--accent);border-color:var(--accent);color:#fff}
+.itemCard{border:1.5px solid var(--line);background:var(--btn);border-radius:10px;padding:1.6cqw;display:flex;flex-direction:column;align-items:center;gap:1cqw;color:var(--ink);min-width:0;box-sizing:border-box}
+.itemCard img{width:100%;aspect-ratio:1/1;object-fit:contain;image-rendering:pixelated;display:block;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
+.itemCard .buyRow{display:flex;gap:1cqw;width:100%;margin-top:auto}
+.itemCard .buyRow button{margin-top:0;flex:1;padding-left:.6cqw;padding-right:.6cqw}
+.itemCard img.cover{object-fit:cover;border-radius:6px;image-rendering:auto}
+.itemCard .icSwatch{width:100%;aspect-ratio:1/1;background:#74c9de;border-radius:6px}
+/* カラーチェンジの見本: 抽象的な色見本ではなく、今のキャラクターの絵に
+   その色味フィルタをかけた姿を出す。水槽の水色を背景にして、実際の
+   見た目に近い形で変更後の姿が分かるようにする */
+.itemCard img.ccPrev{background:#74c9de;border-radius:6px}
+.itemCard .icNo{font-size:3.2cqw;color:var(--sub);font-weight:700;line-height:1}
+.itemCard .icName{font-size:3.8cqw;font-weight:700;text-align:center;line-height:1.3}
+.itemCard button{margin-top:auto;font-family:inherit;font-size:3.8cqw;font-weight:800;border-radius:99px;padding:1.2cqw 2.2cqw;cursor:pointer;border:1.5px solid var(--line);background:var(--btn);color:var(--ink);white-space:nowrap;max-width:100%;box-sizing:border-box}
+#shopScreen .itemCard button{font-size:3.4cqw;padding:1.2cqw 1.4cqw}
+.itemCard button.buy{background:var(--accent);border-color:var(--accent);color:#fff}
+.itemCard button:disabled{opacity:.45;cursor:default}
+.itemCard.sel{border-color:var(--accent);box-shadow:0 0 0 2px rgba(232,93,138,.35)}
+.itemCard .sil{filter:brightness(0);opacity:.25}
+#catAction{margin-top:2cqw;padding:2.4cqw 3cqw;border:1.5px solid var(--accent);border-radius:10px;background:var(--btn)}
+#catAction .rbText{font-size:4.9cqw;font-weight:800;line-height:1.5}
+.ptsVal{font-size:6cqw;font-weight:800}
+/* おへや画面: 見出し「おへや」の横に出す所持ポイント表示（おへやボタンを押して開いた時に見える） */
+#roomScreen h2{display:flex;align-items:center;gap:2.5cqw;flex-wrap:wrap}
+.roomPts{font-size:4.4cqw;font-weight:800;line-height:1.25;color:#7a4a12;background:#ffe1a8;border:1.5px solid rgba(217,160,90,.85);border-radius:99px;padding:.7cqw 2.6cqw;white-space:nowrap}
+.sb4{background:radial-gradient(circle at 35% 30%,#eaf6ff,#8ecdf0)}
 .memorial{align-items:center;text-align:center}
 .memorial img{width:44%;image-rendering:pixelated;filter:saturate(.25) brightness(1.05);margin-top:2cqw}
 .memorial .mname{font-size:8.4cqw;font-weight:800;margin:1cqw 0}
@@ -284,6 +467,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
   <div class="shellDeco" id="shellDeco" aria-hidden="true"></div>
 <div class="device" id="device">
   <div id="idleClock">00:00</div>
+  <div id="roomConn" class="hidden"></div>
   <button id="btnLight" aria-label="電気（消灯モードの切り替え）" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4.9 12c.6.5 1 1.2 1.1 2h7.6c.1-.8.5-1.5 1.1-2A7 7 0 0 0 12 2z"/></svg></button>
   <div class="speech"><span class="nm" id="speechName"></span><div class="speechView" id="speechView"><span id="speechText"></span></div></div>
   <div class="tank" id="tank">
@@ -301,8 +485,12 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
   </div>
   <div class="status" id="status"></div>
   <div class="btnband" id="btnBand">
-    <button id="btnFeed">ごはん</button><button id="btnClean">そうじ</button><button id="btnPlay">あそぶ</button><button id="btnSettingsGear" class="gearBtn" aria-label="せっていを ひらく"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
+    <button id="btnFeed">ごはん</button><button id="btnClean">そうじ</button><button id="btnPlay">あそぶ</button><button id="btnRoom">おへや</button><button id="btnSettingsGear" class="gearBtn" aria-label="せっていを ひらく"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
   </div>
+  <div id="placeBar" class="hidden">
+    <button id="btnPlaceDone">決定</button>
+  </div>
+  <div id="fnStoreZone" class="hidden"><span class="fszMain">しまう</span><span class="fszSub">ここで はなすと かたづくよ</span></div>
   <div class="foodChips hidden" id="foodBand">
     <button data-food="あかむし"><img data-asset="assets/food-akamushi.png" alt="" draggable="false">あかむし</button><button data-food="えび"><img data-asset="assets/food-ebi.png" alt="" draggable="false">えび</button><button data-food="ペレット"><img data-asset="assets/food-pellet.png" alt="" draggable="false">ペレット</button><button data-food="ケーキ" data-gift="1"><img data-asset="assets/food-cake.png" alt="" draggable="false">ケーキ<span class="giftCnt"></span></button><button data-food="せんべい" data-gift="1"><img data-asset="assets/food-senbei.png" alt="" draggable="false">せんべい<span class="giftCnt"></span></button><button data-food="ラーメン" data-gift="1"><img data-asset="assets/food-ramen.png" alt="" draggable="false">ラーメン<span class="giftCnt"></span></button><button id="btnFoodCancel">やめる</button>
   </div>
@@ -310,22 +498,60 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
     <img id="heldFoodImg" data-asset="assets/food-akamushi.png" alt="" draggable="false">
   </div>
   <div class="feedCooldown hidden" id="feedCooldown"></div>
+  <div id="chaseTimer" class="hidden"></div>
   <div id="cupLayer" class="hidden"></div>
-  <div id="bubbleLayer" class="hidden"></div>
   <div id="mimicLayer" class="hidden">
     <button class="mimicPad" data-dir="0" aria-label="ひだり">←</button>
     <button class="mimicPad" data-dir="1" aria-label="うえ">↑</button>
     <button class="mimicPad" data-dir="3" aria-label="した">↓</button>
     <button class="mimicPad" data-dir="2" aria-label="みぎ">→</button>
   </div>
+  <div id="blockLayer" class="hidden">
+    <div class="blkTop">
+      <div class="blkScoreBox"><span class="blkLab">スコア</span><span id="blkScore">0</span><span class="blkP"> P</span></div>
+      <button class="blkQuit" id="blkQuit">やめる</button>
+      <div class="blkNextBox"><span class="blkLab">つぎ</span><div class="blkNext"><img id="blkNext1" alt="" draggable="false"><img id="blkNext2" alt="" draggable="false"></div></div>
+    </div>
+    <div class="blkStage"><div class="blkBoard" id="blkBoard"></div></div>
+    <div class="blkMsg hidden" id="blkMsg"></div>
+    <div class="blkPad">
+      <div class="blkCross">
+        <button class="blkBtn" id="blkLeft" aria-label="ひだりへ">◀</button>
+        <button class="blkBtn" id="blkRight" aria-label="みぎへ">▶</button>
+        <button class="blkBtn" id="blkDown" aria-label="はやく おとす">▼</button>
+      </div>
+      <button class="blkBtn blkRotBtn" id="blkRot" aria-label="かいてん">↻</button>
+    </div>
+  </div>
+  <div id="flappyLayer" class="hidden">
+    <div id="flPipes"></div>
+    <div class="flBar" id="flBar">
+      <div class="flScoreBox"><span class="flLab">ポイント</span><span id="flScore">0</span><span class="flP"> P</span></div>
+      <button class="flQuit" id="flQuit">やめる</button>
+      <div class="flInfoBox"><span class="flLab">こえた土管</span><span id="flPassed">0</span><span class="flLab2" id="flNextPt">つぎの土管 5P</span></div>
+    </div>
+    <div class="flMsg hidden" id="flMsg"></div>
+  </div>
   <div id="playSelect" class="hidden">
     <div class="psTitle">なにで あそぶ？</div>
-    <button data-game="chase">追いかけっこ<small>7回 捕まえれば 成功。</small></button>
-    <button data-game="hide">かくれんぼ<small>隠れた子を 5回 見つける。</small></button>
-    <button data-game="cups">カップ当て<small>餌入りカップを 当てる。4回で 成功。</small></button>
-    <button data-game="bubbles">泡キャッチ<small>泡を割って 30点。金色は 3点。</small></button>
-    <button data-game="mimic">まねっこ<small>方向の順番を 覚えて タップ。3回で 成功。</small></button>
+    <button data-game="chase">追いかけっこ</button>
+    <button data-game="cups">カップ当て</button>
+    <button data-game="mimic">まねっこ</button>
+    <button data-game="blocks">カラーブロック</button>
+    <button data-game="flappy">フラッピールーパー</button>
     <button class="psCancel" id="btnPlayCancel">やめる</button>
+    <div id="psDetail" class="hidden">
+      <div class="psDesc" id="psDesc"></div>
+      <div class="psBtns"><button id="btnPsStart">あそぶ</button><button id="btnPsBack">やめる</button></div>
+    </div>
+  </div>
+  <div id="playResult" class="hidden">
+    <div class="prTitle">けっか はっぴょう</div>
+    <div class="prGame" id="prGame"></div>
+    <div class="prOutcome" id="prOutcome"></div>
+    <div class="prDetail" id="prDetail"></div>
+    <div class="prPoints" id="prPoints"></div>
+    <button id="btnPlayResultOk">OK</button>
   </div>
 
   <section class="screen hidden" id="eggScreen">
@@ -346,25 +572,21 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
     <div class="row" style="width:100%"><button id="btnFarewell" class="primary">お見送りする</button></div>
   </section>
   <section class="screen hidden" id="gateScreen">
-    <h2>🐾 みんなで おせわ</h2>
     <div id="gateLoading">
-      <div class="line">共有の 水槽に つないでいます…</div>
     </div>
     <div id="gateSetup" class="hidden">
-      <div class="line">家族で育てるための「合言葉」を決めてね。</div>
       <input id="passNew1" type="text" placeholder="合言葉（4文字以上・日本語もOK）" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="ja">
       <input id="passNew2" type="text" placeholder="合言葉を もう一度" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="ja">
       <div class="gateErr" id="setupErr"></div>
       <div class="row"><button id="btnPassSetup" class="primary">合言葉を決めて 共有をはじめる</button></div>
     </div>
     <div id="gateEnter" class="hidden">
-      <div class="line">合言葉で その部屋の子に 会えます。</div>
       <input id="passIn" type="text" placeholder="合言葉（日本語もOK）" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="ja">
       <div class="gateErr" id="enterErr"></div>
       <div class="row"><button id="btnPassEnter" class="primary">ひらく</button></div>
     </div>
     <div id="gateOffline" class="hidden">
-      <div class="line" id="offlineMsg">共有の 水槽に つなげませんでした。</div>
+      <div class="line" id="offlineMsg"></div>
       <div class="row"><button id="btnLocalOnly" class="primary">この端末だけで はじめる</button></div>
     </div>
   </section>
@@ -375,6 +597,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
     <div class="gateErr" id="nameErr"></div>
     <div class="row"><button id="btnNameSkip">あとで</button><button id="btnNameSave" class="primary">この名前で はじめる</button></div>
   </section>
+  <div id="winBackdrop" class="hidden"></div>
+  <button id="winCloseBtn" class="hidden" aria-label="ウインドウを閉じる">×</button>
   <section class="screen hidden" id="settingsScreen">
     <h2>⚙️ せってい</h2>
     <div class="setSec first">あなたの名前（この端末）</div>
@@ -451,10 +675,93 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
     <div class="row" style="margin-top:2cqw"><button id="btnMsgSend" class="primary">この内容で 送る</button></div>
     <div class="row"><button id="btnLetterBack" class="primary">もどる</button></div>
   </section>
+  <section class="screen hidden" id="shopScreen">
+    <h2>🛒 お店</h2>
+    <div class="setRow"><span class="lab">ポイント</span><b class="ptsVal" id="shopPoints">0P</b></div>
+    <div class="setNote">あそぶモードの ゲームで ポイントを 貯めて、家具と 壁紙を 買おう。</div>
+    <div class="row" style="margin-top:2cqw"><button id="btnShopToCatalog">インテリア図鑑を 見る</button></div>
+    <div class="setSec">カラーチェンジ</div>
+    <div class="row" style="margin-top:1.5cqw"><button id="btnColorChange">🎨 カラーチェンジ（300P）</button></div>
+    <div id="colorChangePane" class="hidden">
+      <div class="setNote" id="colorChangeNote"></div>
+      <div class="setNote">見本は 今の子の 姿に その色味を あてた ものだよ。変えたい 色味を 選んでね。選んだら 300Pを 引いて、すぐ その 色味に 変わるよ（支払い 1回で 変更は 1回だけ）。</div>
+      <div class="itemGrid" id="colorVarGrid"></div>
+      <div class="row" style="margin-top:1.5cqw"><button id="btnColorChangeCancel">やめる</button></div>
+    </div>
+    <div class="setMsg" id="colorChangeMsg"></div>
+    <div class="setSec">転生</div>
+    <div class="row" style="margin-top:1.5cqw"><button id="btnReborn">🔄 転生（300P）</button></div>
+    <div id="rebornConfirm" class="hidden">
+      <div class="setNote" id="rebornNote"></div>
+      <div class="setNote" id="rebornConfirmText"></div>
+      <div class="row" style="margin-top:1.5cqw"><button id="btnRebornYes">転生する</button><button id="btnRebornNo">やめる</button></div>
+    </div>
+    <div class="setMsg" id="rebornMsg"></div>
+    <div class="row" style="margin-top:2cqw"><button id="btnShopTabFn" class="tabOn">家具</button><button id="btnShopTabWp">壁紙</button></div>
+    <div id="shopFnPane">
+      <div class="setSec">家具（100種）</div>
+      <div class="setNote">買った家具は「水槽に置く」で 置けます。置いた家具の 移動・回転は、おへやの「模様替え → 配置変更」から できます。</div>
+      <div class="itemGrid" id="shopFnGrid"></div>
+      <div class="setNote" id="shopFnNote"></div>
+    </div>
+    <div id="shopWpPane" class="hidden">
+      <div class="setSec">壁紙（水槽の背景・柄もの13種）</div>
+      <div class="itemGrid" id="shopWpGrid"></div>
+      <div class="setNote" id="shopWpNote"></div>
+    </div>
+    <div class="row" style="margin-top:2.4cqw"><button id="btnShopBack" class="primary">もどる</button></div>
+  </section>
+  <section class="screen hidden" id="catalogScreen">
+    <h2>📖 インテリア図鑑</h2>
+    <div class="setNote" id="catProgress"></div>
+    <div class="row" style="margin-top:2cqw"><button id="btnCatToShop">お店を ひらく</button></div>
+    <div id="catAction" class="hidden">
+      <div class="rbText" id="catActionName"></div>
+      <div class="row" style="margin-top:1.5cqw"><button id="btnCatPlace">水槽に置く</button><button id="btnCatClose">閉じる</button></div>
+    </div>
+    <div class="setSec">家具</div>
+    <div class="setNote">持っている家具を タップすると、水槽に 置けます。まだの家具は シルエットで 見えます。</div>
+    <div class="itemGrid" id="catFnGrid"></div>
+    <div class="setSec">壁紙</div>
+    <div class="itemGrid" id="catWpGrid"></div>
+    <div class="row" style="margin-top:2.4cqw"><button id="btnCatBack" class="primary">もどる</button></div>
+  </section>
+  <section class="screen hidden" id="roomScreen">
+    <h2>🏠 おへや<span class="roomPts" id="roomPoints">ポイント 0P</span></h2>
+    <div class="setNote">家具の 模様替えを したり、お店で 家具を 買ったり できるよ。</div>
+    <div class="row"><button id="btnRoomArrange" class="primary">持っている家具</button></div>
+    <div class="row"><button id="btnRoomShop">お店に行く</button></div>
+    <div class="row"><button id="btnRoomBack">もどる</button></div>
+  </section>
+  <section class="screen hidden" id="arrangeScreen">
+    <h2>🛋 模様替え</h2>
+    <div class="row" style="margin-top:2cqw"><button id="btnArrTabFn" class="tabOn">家具</button><button id="btnArrTabWp">壁紙</button><button id="btnArrangeMove" class="primary">配置変更</button></div>
+    <div id="arrFnPane">
+      <div class="setSec">持っている家具</div>
+      <div class="itemGrid" id="arrFnGrid"></div>
+    </div>
+    <div id="arrWpPane" class="hidden">
+      <div id="arrWpAction" class="hidden">
+        <div class="rbText" id="arrWpActionName"></div>
+        <div class="row" style="margin-top:1.5cqw"><button id="btnArrWpApply">背景にする</button><button id="btnArrWpClose">やめる</button></div>
+      </div>
+      <div class="setSec">持っている壁紙</div>
+      <div class="itemGrid" id="arrWpGrid"></div>
+    </div>
+    <div class="row" style="margin-top:2.4cqw"><button id="btnArrBack" class="primary">もどる</button></div>
+  </section>
+  <div id="arrFnPop" class="hidden">
+    <div class="popCard">
+      <img id="arrFnPopImg" alt="">
+      <div id="arrFnPopName"></div>
+      <div id="arrFnPopState"></div>
+      <div class="popBtns"><button id="btnArrPopPlace">おく</button><button id="btnArrPopCancel">やめる</button></div>
+    </div>
+  </div>
   <div id="failShade"></div>
   <div id="sleepShade"></div>
 </div>
-  <div class="shellBtns"><span class="sbWrap"><button class="sb sb1" id="sbFeed" aria-label="ごはん（えさ）モード切り替え"></button><span class="sbLab">ごはん</span></span><span class="sbWrap"><button class="sb sb2" id="sbClean" aria-label="そうじモード切り替え"></button><span class="sbLab">そうじ</span></span><span class="sbWrap"><button class="sb sb3" id="sbPlay" aria-label="あそぶモード切り替え"></button><span class="sbLab">あそぶ</span></span></div>
+  <div class="shellBtns"><span class="sbWrap"><button class="sb sb1" id="sbFeed" aria-label="ごはん（えさ）モード切り替え"></button><span class="sbLab">ごはん</span></span><span class="sbWrap"><button class="sb sb2" id="sbClean" aria-label="そうじモード切り替え"></button><span class="sbLab">そうじ</span></span><span class="sbWrap"><button class="sb sb3" id="sbPlay" aria-label="あそぶモード切り替え"></button><span class="sbLab">あそぶ</span></span><span class="sbWrap"><button class="sb sb4" id="sbRoom" aria-label="おへやを ひらく"></button><span class="sbLab">おへや</span></span></div>
 </div>
 
 <div id="versionTag">v1.0</div>
@@ -464,44 +771,117 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
 <script>
 "use strict";
 /* ============================================================
-画像アセットの読み込み（JSONバンドル方式）
+画像アセットの読み込み（JSONバンドル方式＋遅延ロード）
 GitHub Pages へテキストファイルだけで配布するため、スプライト・卵・餌の
-画像は全て Base64 データURI化して JSON バンドル（assets/bundle-*.json、
-1ファイル2.5MB以下）に格納し、起動時に fetch して ASSET_URLS
-（"assets/..." のパス → データURI）へ展開する。相対パスでの画像読み込みはしない。
+画像は Base64 データURI化して JSON バンドルへ格納する。バンドルは
+用途別に分けてあり、起動時は必須UI素材だけの bundle-core.json を読み、
+種族スプライトは種族ごとの bundle-sp-<種族id>.json を、その種族が
+必要になった時に初めて読み込む（遅延ロード）。家具・壁紙・ゲーム素材は
+実ファイルのまま置き、画面・ゲームを開いた時にブラウザが読み込む。
 コード内では従来どおり "assets/..." のパスをキーとして参照し、実際に img へ
 設定する直前に assetUrl() / assetImg() でデータURIへ解決する。
-バンドル到着前に作られた Image は ASSET_PENDING に控えておき、到着後に
-まとめて src を設定する（HTML内の静的な img は data-asset 属性で指定）。
+バンドル到着前に作られた Image は ASSET_PENDING に控えておき、その画像が
+属するグループのバンドルが到着した時点で src を設定する
+（HTML内の静的な img は data-asset 属性で指定）。
 ============================================================ */
-const ASSET_BUNDLES = ["assets/bundle-1.json", "assets/bundle-2.json", "assets/bundle-3.json", "assets/bundle-4.json", "assets/bundle-5.json"];
+const ASSET_GROUP_FILES = {
+  core: "assets/bundle-core.json",
+  "sp-sakura": "assets/bundle-sp-sakura.json",
+  "sp-white": "assets/bundle-sp-white.json",
+  "sp-gold": "assets/bundle-sp-gold.json",
+  "sp-charcoal": "assets/bundle-sp-charcoal.json",
+  "sp-calico": "assets/bundle-sp-calico.json",
+  "sp-tall": "assets/bundle-sp-tall.json",
+  "sp-rainbow": "assets/bundle-sp-rainbow.json",
+  fn: "assets/bundle-fn.json",
+  wp: "assets/bundle-wp.json",
+  game: "assets/bundle-game.json"
+};
 const ASSET_URLS = {};
 const ASSET_PENDING = [];
-let ASSETS_LOADED = false;
+const ASSET_GROUP_STATE = {}; // グループ名 -> "loading" | "done"（読み込みは1回だけ）
+/* パスから、その画像が属するバンドルグループを返す。
+   ""（空文字）はバンドル対象外の実ファイル（家具・壁紙・ゲーム素材）で、
+   パスをそのまま src にしてブラウザに読み込ませる */
+function assetGroupOf(path){
+  if(path.indexOf("assets/sprites/") === 0){
+    const rest = path.slice("assets/sprites/".length);
+    const si = rest.indexOf("/");
+    return si >= 0 ? "sp-" + rest.slice(0, si) : "sp-sakura"; // さくら種だけサブフォルダ無し
+  }
+  if(path.indexOf("assets/fn/") === 0) return "fn";
+  if(path.indexOf("assets/wp-") === 0) return "wp";
+  if(path.indexOf("assets/block-") === 0 || path.indexOf("assets/flappy-") === 0
+    || path === "assets/cup.webp") return "game";
+  return "core";
+}
 function assetUrl(path){ return ASSET_URLS[path] || path; }
 function assetImg(path){
   const im = new Image();
   im._apath = path;
-  if(ASSETS_LOADED) im.src = assetUrl(path);
-  else ASSET_PENDING.push(im);
+  const url = ASSET_URLS[path];
+  if(url){ im.src = url; return im; }
+  const g = assetGroupOf(path);
+  if(!g){ im.src = path; return im; } // 実ファイルはそのまま読み込む
+  ASSET_PENDING.push(im);
+  loadAssetGroup(g); // そのグループのバンドルを（未読なら）読み始める
   return im;
 }
-function applyAssetUrls(){
-  ASSETS_LOADED = true;
-  for(const im of ASSET_PENDING) im.src = assetUrl(im._apath);
-  ASSET_PENDING.length = 0;
-  document.querySelectorAll("img[data-asset]").forEach(el=>{ el.src = assetUrl(el.getAttribute("data-asset")); });
-  try{ if(screen === "egg") drawEggStage(); }catch(e){}
-  try{ log("🖼 画像バンドルを読み込んだ（" + Object.keys(ASSET_URLS).length + "枚）"); }catch(e){}
+/* HTML文字列で組み立てた一覧のサムネイル用。img に data-thumb="パス" を付けて
+   おき、一覧を差し込んだ後に resolveThumbs で実 src を解決する。
+   バンドル内にしか無い画像を assetUrl() で先に確定させると、そのグループが
+   未読の間は生パスになり公開先で 404 になるため、assetImg と同じく
+   ASSET_PENDING に登録してバンドル到着時に解決させる */
+function resolveThumb(el, path){
+  if(!el || !path) return;
+  el._apath = path;
+  const url = ASSET_URLS[path];
+  if(url){ el.src = url; return; }
+  const g = assetGroupOf(path);
+  if(!g){ el.src = path; return; } // 実ファイルはそのまま読み込む
+  if(ASSET_PENDING.indexOf(el) < 0) ASSET_PENDING.push(el);
+  loadAssetGroup(g); // そのグループのバンドルを（未読なら）読み始める
 }
-Promise.all(ASSET_BUNDLES.map(u=>fetch(u).then(r=>{ if(!r.ok) throw new Error(u); return r.json(); }).then(j=>{ for(const k in j) ASSET_URLS[k] = j[k]; }).catch(()=>{}))).then(applyAssetUrls);
+function resolveThumbs(root){
+  if(!root) return;
+  root.querySelectorAll("img[data-thumb]").forEach(el=>resolveThumb(el, el.getAttribute("data-thumb")));
+}
+/* バンドルが1つ到着するたびに、解決できるようになった画像へ src を設定する。
+   静的な img[data-asset] は、他のコードが既に src を決めた要素（お見送り
+   画像など）には触らない（一度解決したら _assetDone を立てて以後触らない） */
+function flushAssets(){
+  for(let i = ASSET_PENDING.length - 1; i >= 0; i--){
+    const url = ASSET_URLS[ASSET_PENDING[i]._apath];
+    if(url){ ASSET_PENDING[i].src = url; ASSET_PENDING.splice(i, 1); }
+  }
+  document.querySelectorAll("img[data-asset]").forEach(el=>{
+    if(el._assetDone) return;
+    const url = ASSET_URLS[el.getAttribute("data-asset")];
+    if(url){ el.src = url; el._assetDone = true; }
+    else if(el.getAttribute("src")) el._assetDone = true; // 既に src が決まっている要素は上書きしない
+  });
+  try{ if(screen === "egg") drawEggStage(); }catch(e){}
+}
+function loadAssetGroup(name){
+  const file = ASSET_GROUP_FILES[name];
+  if(!file || ASSET_GROUP_STATE[name]) return; // 未知のグループ／読み込み済み・読み込み中は何もしない
+  ASSET_GROUP_STATE[name] = "loading";
+  fetch(file).then(r=>{ if(!r.ok) throw new Error(name); return r.json(); }).then(j=>{
+    for(const k in j) ASSET_URLS[k] = j[k];
+    ASSET_GROUP_STATE[name] = "done";
+    flushAssets();
+    try{ log("🖼 画像を読み込んだ（" + name + "）"); }catch(e){}
+  }).catch(()=>{ ASSET_GROUP_STATE[name] = "done"; flushAssets(); });
+}
+loadAssetGroup("core");
+loadAssetGroup("fn"); loadAssetGroup("wp"); loadAssetGroup("game"); // 起動時は必須UI素材（卵・餌・うんち・死神・手紙アイコン）だけを先に読む
 
 /* ============================================================
 CONFIG — 調整値はここに集約。表示は iPhone フルスクリーン（100dvh）前提で、
 水槽ロジカル座標は 320×156 を画面いっぱいに引き伸ばして使う。
 ============================================================ */
 /* アプリのバージョン（画面右下に小さく表示する。上げる時はここだけ変える） */
-const APP_VERSION = "v1.10";
+const APP_VERSION = "v2.3";
 try{ document.getElementById("versionTag").textContent = APP_VERSION; }catch(e){}
 /* ---------- 起動時の自動アップデート確認 ----------
    ページを開いた時に、キャッシュを使わず自分のHTMLを取り直して
@@ -636,7 +1016,9 @@ function framesFor(speciesId){
   }
   return FRAMES[speciesId];
 }
-framesFor("sakura");
+/* 起動時に特定の種族を先読みはしない。各フレームの Image は assetImg が
+   作る時に、その種族のバンドルの読み込みを開始する（遅延ロード）ので、
+   今の子の種族の分だけが読み込まれる */
 
 /* ---------- 性格 ---------- */
 const PERSONALITIES = [
@@ -702,9 +1084,6 @@ danger:["たすけて… このままだと…","がんばってるけど、つ�
 grow:["からだが おおきく なった きがする！","せいちょう したよ、みてみて","おおきく なった！ みて みて！","せが のびた きがする","おおきく なった でしょ！","せいちょう期 かな？ ぐんぐん！","からだが ひとまわり 大きく！","みて、こんなに 大きく なった"],
 cupWin:["やった！ みつけた！","せいかい！ すごい すごい！","あった！ えへへ、当てたね","その通り！ かんぺき！","わあ、当たった！ うれしい","みごと せいかい！"],
 cupFail:["ざんねん、ちがう コップだった…","はずれ… つぎは 当ててね","あれれ、ちがったみたい","どんまい！ もういちど あそぼ","おしい！ 餌は こっちだったよ"],
-bubbleWin:["やった！ 泡キャッチ 成功！","すごい！ 泡を いっぱい 割れたね","金色の泡、ばっちり！","泡キャッチ マスターだね！"],
-bubbleFail:["あっ、トゲ泡を 割っちゃった…","トゲは ダメだったね… どんまい","いたた… トゲ泡は さわっちゃダメ","ざんねん、トゲ泡だった…"],
-bubbleMiss:["あわが たくさん 逃げちゃった…","10個も 逃がしちゃったね… どんまい","泡が 上まで 行っちゃった…","ざんねん、逃がしすぎちゃった…"],
 mimicWin:["かんぺき！ 全部 まねできたね！","すごい記憶力！ ばっちり！","やった！ まねっこ 成功！"],
 mimicFail:["あれれ、順番が ちがったみたい","おしい！ 順番、もういちど 覚えてね","ざんねん、まねっこ 失敗…"]
 };
@@ -728,10 +1107,10 @@ const LINE_FRAME_GROUP = {
   personality:"gen", generic:"gen", day:"gen", evening:"gen", night:"gen", camMotion:"gen",
   callName:"gen", bootName:"gen", approachName:"gen", careName:"gen",
   pet:"happy", feedFav:"happy", feedNormal:"happy", cleaned:"happy", recover:"happy", grow:"happy",
-  play:"happy", approach:"happy", boot:"happy", morning:"happy", cupWin:"happy", bubbleWin:"happy", mimicWin:"happy",
+  play:"happy", approach:"happy", boot:"happy", morning:"happy", cupWin:"happy", mimicWin:"happy",
   playInvite:"invite",
   sleep:"sleepy", sleepTalk:"sleepy", wake:"sleepy", wakeNight:"sleepy", playTired:"sleepy",
-  lonely:"sad", sulk:"sad", reconcile:"sad", dirty:"sad", sick:"sad", danger:"sad", feedFull:"sad", cupFail:"sad", bubbleFail:"sad", mimicFail:"sad"
+  lonely:"sad", sulk:"sad", reconcile:"sad", dirty:"sad", sick:"sad", danger:"sad", feedFull:"sad", cupFail:"sad", mimicFail:"sad"
 };
 const LINE_CAT_OF = new Map(); // プール配列 → カテゴリ名（pickFresh がセリフプールを見分ける）
 for(const k in LINES){
@@ -862,8 +1241,19 @@ function saveUserName(n){
     localStorage.setItem(USER_NAME_ASKED_KEY, "1");
   }catch(e){}
   refreshUserNameUI();
+  // 名前が変わったらポイント表示（無限モードの ∞ 含む）もその場で更新する
+  const sp = document.getElementById("setPoints"); if(sp) sp.textContent = pointsText();
 }
 function shouldAskName(){ return !userName && !nameAsked; }
+
+/* ---------- ポイントの無限モード（隠し仕様） ----------
+   この端末の名前が「たろたろたろたろ」の間だけ、ポイントが
+   無限扱いになる: 残高表示は「∞」、お店で買っても減らない・残高不足に
+   ならない。名前を変えたら通常に戻る（貯まっている S.points 自体は
+   そのまま残る）。判定は端末ごとの名前（userName）だけに効く */
+const INFINITE_POINTS_NAME = "たろたろたろたろ";
+function pointsInfinite(){ return userName === INFINITE_POINTS_NAME; }
+function pointsText(){ return pointsInfinite() ? "∞" : (S ? S.points : 0) + "P"; }
 
 /* ---------- 保存 ---------- */
 let storageOK = true;
@@ -1249,10 +1639,852 @@ function setDecoTheme(name){
   applyDecoTheme();
 }
 applyDecoTheme();
+/* ============================================================
+お店・インテリア図鑑・家具と壁紙（インテリアまわり一式）
+・ポイント／所有（家具・壁紙）／配置／適用中の壁紙は全てセーブ S に持つ
+  （S は save() 経由でローカル＋共有セーブの両方に保存される）。
+・壁紙の変更は模様替え画面の壁紙タブで行う（設定画面には おへや関係の項目を置かない）。
+・ポイント: あそぶモードのゲームの成功などでもらえる（お仕事モードは廃止）。
+・お店: ポイントで家具（98種・ドット絵のみ）と
+  壁紙（柄もの13種）を買える。買った家具は水槽に置け、移動・回転は配置モード中だけできる。
+・図鑑: 所有した家具・壁紙は絵付き、未所有はシルエット＋？？？で表示する。
+============================================================ */
+/* 家具はドット絵（スーファミ風ピクセルアート）のみ。旧id 101〜200
+   （テント〜マリモ）は絵柄が滑らかなイラスト調でドット絵ではなかったため全て廃止。
+   さらに id 83（ハロウィンの墓石）と id 92（ケーキの家）も、実機表示で
+   滑らかなイラスト調だったため廃止（FN_REMOVED）。残り98種を再確認し、
+   他は全て階段状のドット絵で統一されていることを確認済み。
+   FN_NAMES／FN_PRICES の並び（id）と画像ファイル名は詰めずに維持し、
+   有効な家具かどうかは fnValid（有効id集合）で判定する */
+const FN_NAMES = ["土管ハウス","かまくら","きのこの家","カボチャの家","貝がらの家","テラコッタの壺","竹筒ハウス","ログハウス","岩の洞窟","ハート型シェルター","ハンモック","水草ベッド","大きな葉っぱのベッド","雲のクッション","星型クッション","貝がらベッド","ゆりかご","こたつ","ふとんセット","月のベッド","観覧車","メリーゴーラウンド","滑り台","ブランコ","シーソー","トランポリン","泡玉ボール","輪くぐりリング","トンネル","サンゴのジャングルジム","太鼓橋","サンゴのアーチ","流木の橋","石段","竹の浮き橋","虹の橋","雲のステップ","貝の階段","本の階段","氷の橋","水草のカーテン","桜の木","藤の花","ひまわり","チューリップ畑","竹林","もみじ","海藻の森","光るキノコ","四つ葉のクローバー畑","苔むした岩","溶岩ロック","水晶クラスター","流木のアーチ","石灯籠","滝つき岩山","鍾乳洞の柱","亀の甲羅岩","ハート岩","星屑の小石畳","鳥居","提灯","竹の垣根","枯山水の庭","茶室","桜の暖簾","風鈴","招き猫の置物","達磨の置物","金魚鉢","沈没船","宝箱","海賊の舵","人魚の像","竜宮城の門","真珠の貝","イカリのオブジェ","灯台","魔法のランプ","妖精のドア","クリスマスツリー","雪だるま","ハロウィンの墓石","七夕の笹","こいのぼり","門松","雛壇","花火のオブジェ","紅葉の山","てるてる坊主","ティーカップ","ケーキの家","ドーナツの浮き輪","プリンアラモード岩","お風呂セット","テレビ","ピアノ","本棚","郵便ポスト","UPAの看板"];
+/* 壁紙は柄もののみ13種。自然風景系12種（wp-01〜12）は廃止済み。
+   柄でない5種（雲の上=wp-13・虹グラデーション=wp-14・星屑=wp-16・竜宮城=wp-19・
+   お菓子の国=wp-20）も廃止し、柄ものの既存3種（パステルドット=wp-15・
+   ハート柄=wp-17・音符柄=wp-18、価格は従来のまま）に新柄10種（wp-21〜30）を追加。
+   廃止した壁紙は ensureShopFields のフォールバックで所持から外れ、
+   適用中だった場合は無地（いつもの水色）に戻る */
+const WP_LIST = [{ id:"", name:"いつもの水色", price:0 },
+  { id:"wp-15", name:"パステルドット", price:350 },
+  { id:"wp-17", name:"ハート柄", price:200 },
+  { id:"wp-18", name:"音符柄", price:250 },
+  { id:"wp-21", name:"星柄", price:250 },
+  { id:"wp-22", name:"ギンガムチェック", price:200 },
+  { id:"wp-23", name:"花柄", price:300 },
+  { id:"wp-24", name:"肉球柄", price:250 },
+  { id:"wp-25", name:"さくらんぼ柄", price:300 },
+  { id:"wp-26", name:"リボン柄", price:350 },
+  { id:"wp-27", name:"雪の結晶柄", price:300 },
+  { id:"wp-28", name:"ストライプ", price:150 },
+  { id:"wp-29", name:"水玉柄", price:200 },
+  { id:"wp-30", name:"うずまき柄", price:250 }];
+const WP_IMGS = {};
+/* 壁紙の画像は、適用中の1枚だけを必要になった時に読み込む（遅延ロード）。
+   起動時に全壁紙を読み込むと、それだけで読み込みが重くなるため。
+   お店・図鑑のサムネイルは <img loading="lazy"> が別途読み込む */
+function wpImage(id){
+  if(!id) return null;
+  if(!WP_IMGS[id]){ WP_IMGS[id] = assetImg("assets/" + id + ".webp"); }
+  return WP_IMGS[id];
+}
+function fnPath(id){ return "assets/fn/fn-" + String(id).padStart(3,"0") + ".webp"; }
+/* 廃止した家具のid（ドット絵でないイラスト調）: 83=ハロウィンの墓石、92=ケーキの家。
+   お店・図鑑・模様替えには出さず、所持・配置データからも fnValid で除外する */
+const FN_REMOVED = { 83: true, 92: true };
+function fnValid(id){ return typeof id==="number" && id>=1 && id<=FN_NAMES.length && !FN_REMOVED[id]; }
+const FN_TOTAL = FN_NAMES.length - Object.keys(FN_REMOVED).length; // 有効な家具の総数（98）
+/* 家具の価格表（FN_NAMES と同じ順・100種）。見た目・大きさ・豪華さで決める:
+   観覧車など大きくて豪華なものは高く（最大2800P）、
+   てるてる坊主などシンプルな小物は安く（最安150P）。
+   全体に旧価格（80〜220P）より高くし、ばらつきを大きくしてある */
+const FN_PRICES = [
+450,700,850,800,650,300,500,1100,600,750,
+350,250,280,500,450,400,550,800,380,900,
+2800,2400,700,450,400,600,300,250,550,950,
+800,650,420,300,480,1200,700,380,520,680,
+220,900,750,260,600,800,700,550,650,580,
+200,500,1100,450,600,1500,850,480,550,720,
+950,350,240,1300,1800,420,280,600,400,500,
+2200,1000,550,1600,2600,900,380,1400,1100,800,
+950,350,450,300,500,400,1700,750,1000,150,
+320,1500,280,600,850,900,2000,700,380,300];
+function fnPrice(id){ return FN_PRICES[id-1] || 300; }
+function ensureShopFields(){
+  if(!S) return;
+  if(typeof S.points!=="number" || !(S.points>=0)) S.points = 0;
+  if(typeof S.wallpaper!=="string") S.wallpaper = "";
+  if(!Array.isArray(S.ownedWp)) S.ownedWp = [];
+  /* 廃止した壁紙（自然風景系12種＋柄でない5種）のフォールバック: 所持リストから外し、
+     適用中だった場合は無地（いつもの水色）に戻す */
+  { const validWp = {}; for(const w of WP_LIST) validWp[w.id] = true;
+    S.ownedWp = S.ownedWp.filter(id=>!!validWp[id]);
+    if(!validWp[S.wallpaper]) S.wallpaper = ""; }
+  if(!Array.isArray(S.ownedFn)) S.ownedFn = [];
+  if(!Array.isArray(S.placedFn)) S.placedFn = [];
+  /* 廃止した家具（旧id 101〜200 と id 83・92・ドット絵でないイラスト調）の
+     フォールバック: 有効id集合（fnValid）に無いものは所持リストから外し、
+     水槽に配置中だったものは取り除く */
+  S.ownedFn = S.ownedFn.filter(id=>fnValid(id));
+  S.placedFn = S.placedFn.filter(p=>p && fnValid(p.id));
+}
+function wpOwned(id){ return id==="" || !!(S && Array.isArray(S.ownedWp) && S.ownedWp.indexOf(id)>=0); }
+/* 壁紙の変更は模様替え画面の壁紙タブに一本化した（設定画面の背景カルーセルは廃止） */
+/* ポイント獲得の浮き文字（「+30P」などが ふわっと浮かんで消える） */
+function spawnPtFx(leftPct, topPct, text){
+  const s = document.createElement("span");
+  s.className = "ptFx"; s.textContent = text;
+  s.style.left = leftPct; s.style.top = topPct;
+  s.style.fontSize = "22px";
+  tankEl.appendChild(s);
+  setTimeout(()=>{ s.remove(); }, 1150);
+}
+/* ---------- 家具の配置（水槽に置く／ドラッグで動かす） ---------- */
+const fnEls = new Map();
+function renderFurniture(){
+  if(typeof tankEl==="undefined" || !tankEl) return;
+  const list = (S && Array.isArray(S.placedFn)) ? S.placedFn : [];
+  const seen = new Set();
+  for(const p of list){
+    if(!p || typeof p.id!=="number" || !fnValid(p.id)) continue; // 廃止した家具は描かない
+    seen.add(p.id);
+    let el = fnEls.get(p.id);
+    if(!el){
+      el = assetImg(fnPath(p.id));
+      el.className = "fnImg"; el.alt = ""; el.draggable = false;
+      el._fnId = p.id;
+      attachFnDrag(el);
+      tankEl.appendChild(el);
+      fnEls.set(p.id, el);
+    }
+    el.style.width = "26%";
+    el.style.left = (p.x/320*100) + "%";
+    el.style.top = (p.y/156*100) + "%";
+    el.style.transform = fnTransform(p);
+    tankEl.appendChild(el); // placedFn の並び順どおりに重ねる（後ろ＝手前）。最後に触った家具が先頭に来る
+  }
+  for(const pair of Array.from(fnEls)){
+    if(!seen.has(pair[0])){ pair[1].remove(); fnEls.delete(pair[0]); }
+  }
+}
+/* 家具の向き・大きさ: r=回転（0〜3＝0/90/180/270度）、f=左右反転（0/1）、
+   s=拡大率（ピンチで変更、既定1。ピンチは配置モード中、画面のどこで始めても
+   選択中＝最後に触った家具に効く）。配置と一緒にセーブへ保存する */
+function fnTransform(p){
+  return "translate(-50%,-50%) rotate(" + ((p.r||0)*90) + "deg)" + ((p.f||0) ? " scaleX(-1)" : "") + " scale(" + (p.s||1) + ")";
+}
+/* ---------- 「しまう」エリア（配置モードで家具を持った時だけ出す） ----------
+   家具をドラッグし始めたら画面下のボタン列の位置に重ねて表示し、ドラッグ中の
+   指がエリアに重なったら強調する。エリアの上で指を離すと、その家具を
+   placedFn から除去して所持品に戻す（片付ける）。配置モード以外では出ない */
+function fnStoreZoneEl(){ return document.getElementById("fnStoreZone"); }
+function showFnStoreZone(){ const z = fnStoreZoneEl(); if(z) z.classList.remove("hidden"); }
+function hideFnStoreZone(){ const z = fnStoreZoneEl(); if(z){ z.classList.add("hidden"); z.classList.remove("over"); } }
+function fnStoreZoneHit(cx, cy){
+  const z = fnStoreZoneEl(); if(!z || z.classList.contains("hidden")) return false;
+  const r = z.getBoundingClientRect();
+  return cx>=r.left && cx<=r.right && cy>=r.top && cy<=r.bottom;
+}
+function syncFnStoreZoneOver(cx, cy){
+  const z = fnStoreZoneEl(); if(!z) return false;
+  const hit = fnStoreZoneHit(cx, cy);
+  z.classList.toggle("over", hit);
+  return hit;
+}
+function attachFnDrag(el){
+  let drag = null;
+  el.addEventListener("contextmenu", (e)=>{ e.preventDefault(); }); // 長押しで画像保存メニューを出さない
+  el.addEventListener("pointerdown", (e)=>{
+    // 家具を動かせるのは配置モード中だけ（通常のメイン画面では移動・回転できない）
+    if(screen!=="main" || typeof placeMode==="undefined" || !placeMode || !S) return;
+    const p = (S.placedFn || []).find(q=>q.id===el._fnId); if(!p) return;
+    e.stopPropagation(); e.preventDefault();
+    ensureAudio();
+    // 触った家具を一番手前（先頭）にする: placedFn の末尾へ移す＝重なり順が
+    // 末尾ほど手前になり、その並びのままセーブにも保存される
+    const arr = S.placedFn, aIx = arr.indexOf(p);
+    if(aIx>=0 && aIx!==arr.length-1){ arr.splice(aIx,1); arr.push(p); renderFurniture(); }
+    try{ el.setPointerCapture(e.pointerId); }catch(err){}
+    if(fnPinch){
+      // ピンチ中に別の家具に触ったら、拡大・縮小の対象をその家具（＝最後に
+      // 触った家具）に切り替える。ドラッグ・回転はしない
+      fnPinch.item = p; fnPinch.s0 = p.s||1;
+      const d = fnPinchDist(); if(d > 0) fnPinch.d0 = Math.max(12, d);
+      drag = null;
+      el.classList.add("dragging");
+      return;
+    }
+    const pt = tankPoint(e);
+    drag = { id: e.pointerId, item: p, dx: pt.lx - p.x, dy: pt.ly - p.y, sx: e.clientX, sy: e.clientY, moved: false };
+    el.classList.add("dragging");
+  });
+  el.addEventListener("pointermove", (e)=>{
+    if(fnPinch){ hideFnStoreZone(); return; } // ピンチ中はドラッグしない（拡大・縮小は画面全体で受けるピンチ処理が担う）
+    if(!drag || e.pointerId!==drag.id) return;
+    if(!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 7) return; // 小さいブレはタップ扱い（動かさない）
+    if(!drag.moved) showFnStoreZone(); // 家具を持って動かし始めたら「しまう」エリアを出す
+    drag.moved = true;
+    drag.overStore = syncFnStoreZoneOver(e.clientX, e.clientY); // エリアに重なったら強調表示
+    const pt = tankPoint(e);
+    drag.item.x = Math.round(Math.max(24, Math.min(296, pt.lx - drag.dx)));
+    drag.item.y = Math.round(Math.max(30, Math.min(146, pt.ly - drag.dy)));
+    el.style.left = (drag.item.x/320*100) + "%";
+    el.style.top = (drag.item.y/156*100) + "%";
+  });
+  const end = (e)=>{
+    // ピンチの後始末ではタップ（回転）として扱わない。ピンチ終了の保存は
+    // 画面全体のピンチ処理側で行う
+    if(fnPinch || fnPinchSuppress){ drag = null; el.classList.remove("dragging"); hideFnStoreZone(); return; }
+    if(!drag || e.pointerId!==drag.id){ hideFnStoreZone(); return; }
+    const wasDrag = drag.moved, item = drag.item;
+    // 「しまう」エリアの上で離したら、その家具を片付ける（判定はエリアを
+    // 隠す前に、離した瞬間の指位置で行う）
+    const onStore = wasDrag && fnStoreZoneHit(e.clientX, e.clientY);
+    drag = null;
+    el.classList.remove("dragging");
+    hideFnStoreZone();
+    if(onStore){
+      const i = S.placedFn.indexOf(item);
+      if(i>=0) S.placedFn.splice(i,1); // 水槽から除去＝所持品に戻る
+      save(); renderFurniture();
+      blip(740,.06,"sine",.1,0); blip(494,.1,"sine",.1,.06); // 片付けた合図の2音
+      flashHint("しまったよ");
+      return;
+    }
+    if(!wasDrag){
+      // タップ: 90°ずつ回転する。一周（270°→0°に戻る）したタップで左右反転が切り替わり、その後も回転→反転が続く
+      item.r = ((item.r||0) + 1) % 4;
+      if(item.r === 0) item.f = (item.f||0) ? 0 : 1;
+      el.style.transform = fnTransform(item);
+      blip(660,.05,"sine",.09,0);
+    }
+    save(); // 配置と向き（回転・反転・拡大率・重なり順）を保存する（共有セーブにも反映される）
+  };
+  el.addEventListener("pointerup", end);
+  el.addEventListener("pointercancel", end);
+}
+/* ---------- 配置モードのピンチ拡大・縮小（画面全体で受ける） ----------
+   以前は家具要素ごとに指を数えていたため、2本指とも同じ家具の上で始めた
+   ピンチしか効かなかった。配置モード中は .device のキャプチャ段階で画面内の
+   全ポインタを数え、2本指になったら「選択中＝最後に触った家具（placedFn の
+   末尾）」を対象に拡大・縮小する。ピンチの開始位置は画面のどこでもよい */
+let fnPinch = null;          // { d0, s0, item } ピンチ中だけ値が入る
+let fnPinchSuppress = false; // ピンチ直後の指離しをタップ（回転）と誤判定しないための印
+const fnPinchPtrs = new Map(); // 押さえている指（pointerId → {x,y}）
+function fnPinchDist(){
+  if(fnPinchPtrs.size!==2) return 0;
+  const pts = Array.from(fnPinchPtrs.values());
+  return Math.hypot(pts[0].x-pts[1].x, pts[0].y-pts[1].y);
+}
+function fnPinchTarget(){
+  // 選択中（最後に触った）家具＝ placedFn の末尾（ renderFurniture で一番手前に描かれる）
+  if(!S || !S.placedFn || !S.placedFn.length) return null;
+  return S.placedFn[S.placedFn.length - 1];
+}
+(function(){
+  const dev = document.getElementById("device"); if(!dev) return;
+  dev.addEventListener("pointerdown", (e)=>{
+    if(fnPinchPtrs.size===0) fnPinchSuppress = false; // 新しいジェスチャの1本目で誤判定防止を解除
+    if(screen!=="main" || typeof placeMode==="undefined" || !placeMode || !S) return;
+    fnPinchPtrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if(fnPinchPtrs.size===2 && !fnPinch){
+      const item = fnPinchTarget(); if(!item) return;
+      hideFnStoreZone(); // ピンチ（拡大・縮小）に切り替わったら「しまう」エリアは隠す
+      fnPinch = { d0: Math.max(12, fnPinchDist()), s0: item.s||1, item: item };
+      fnPinchSuppress = true;
+      const el = fnEls.get(item.id); if(el) el.classList.add("dragging");
+    }
+  }, true); // キャプチャ段階で受ける（家具側の stopPropagation より先に数えるため）
+  dev.addEventListener("pointermove", (e)=>{
+    if(!fnPinchPtrs.has(e.pointerId)) return;
+    fnPinchPtrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if(fnPinch && (typeof placeMode==="undefined" || !placeMode)){ fnPinch = null; return; } // 配置モードを抜けたらピンチは打ち切る
+    if(fnPinch && fnPinchPtrs.size===2){
+      const d = fnPinchDist(); if(d<=0) return;
+      fnPinch.item.s = Math.round(Math.max(0.4, Math.min(2.5, fnPinch.s0 * d / fnPinch.d0)) * 100) / 100; // 拡大率は 0.4〜2.5倍
+      const el = fnEls.get(fnPinch.item.id);
+      if(el) el.style.transform = fnTransform(fnPinch.item);
+    }
+  }, true);
+  const endPtr = (e)=>{
+    if(!fnPinchPtrs.has(e.pointerId)) return;
+    fnPinchPtrs.delete(e.pointerId);
+    if(fnPinch && fnPinchPtrs.size<2){
+      const el = fnEls.get(fnPinch.item.id); if(el) el.classList.remove("dragging");
+      fnPinch = null;
+      save(); // 拡大率（と手前への並び替え）を保存する
+    }
+  };
+  dev.addEventListener("pointerup", endPtr, true);
+  dev.addEventListener("pointercancel", endPtr, true);
+})();
+function togglePlace(id){
+  if(!S) return;
+  ensureShopFields();
+  const i = S.placedFn.findIndex(p=>p.id===id);
+  if(i>=0){ // はずす時は その場に留まって一覧を更新する
+    S.placedFn.splice(i,1);
+    save(); renderFurniture();
+    if(screen==="shop") buildShop();
+    if(screen==="catalog"){ buildCatalog(); syncCatAction(); }
+    if(screen==="arrange") buildArrange();
+    return;
+  }
+  // 置く時は水槽（メイン画面）に戻って配置モードに入る（決定で元の画面に戻る）
+  S.placedFn.push({ id:id, x: 160, y: 78, r: 0, f: 0 }); // 最初は画面の中央（座標系 320×156 の真ん中）に置く
+  save(); renderFurniture();
+  placeReturn = screen; // "shop" | "catalog" | "arrange"
+  enterPlaceMode();
+}
+/* ---------- お店 ---------- */
+let shopReturn = "settings", catReturn = "settings", catSel = null;
+/* お店の表示タブ: 「家具」と「壁紙」のボタンで切り替え、選んだ方の一覧だけ出す */
+let shopTab = "fn"; // "fn" | "wp"
+/* 購入確認: 商品をタップすると即購入ではなく確認状態になり、「かう」を
+   押して初めて購入が成立する。「やめる」で何もせず確認を閉じる */
+let shopConfirm = null; // null | { kind:"fn", id:数値 } | { kind:"wp", id:文字列 }
+/* カラーチェンジ: 300Pで その子の色味（誕生時の色味の個体差 COLOR_VARS）を
+   1回だけ変更できる。色を選んだ時点で支払いと適用が同時に行われ、
+   S.colorVar を書き換えて保存する（共有セーブにもそのまま反映される） */
+const COLOR_CHANGE_PRICE = 300;
+let colorChangeOpen = false; // 色味の選択パネルを開いているか
+/* 転生: カラーチェンジと同じ300Pで、その子の種族をランダムに変える。
+   抽選は誕生時と同じ出現率（rollSpecies）を使い、今と同じ種族が出たら
+   引き直すので、必ず別の種族になる。種族以外（名前・性格・大きさ・
+   色味・ポイント・所持品など）はそのまま引き継ぐ */
+const REBORN_PRICE = 300;
+let rebornConfirmOpen = false; // 転生の確認（転生する／やめる）を出しているか
+function rollSpeciesExcept(curId){
+  let s = rollSpecies();
+  while(s.id === curId) s = rollSpecies(); // 今と同じ種族は引き直す
+  return s;
+}
+function syncShopTabs(){
+  const fn = shopTab === "fn";
+  document.getElementById("shopFnPane").classList.toggle("hidden", !fn);
+  document.getElementById("shopWpPane").classList.toggle("hidden", fn);
+  document.getElementById("btnShopTabFn").classList.toggle("tabOn", fn);
+  document.getElementById("btnShopTabWp").classList.toggle("tabOn", !fn);
+}
+function openShop(from){
+  if(!S) return;
+  shopReturn = from || "settings";
+  shopConfirm = null;
+  colorChangeOpen = false;
+  rebornConfirmOpen = false;
+  const ccMsg0 = document.getElementById("colorChangeMsg"); if(ccMsg0) ccMsg0.textContent = "";
+  const rbMsg0 = document.getElementById("rebornMsg"); if(rbMsg0) rbMsg0.textContent = "";
+  screen = "shop"; buildShop(); showScreen();
+}
+function buildShop(){
+  if(!S) return;
+  ensureShopFields();
+  syncShopTabs();
+  document.getElementById("shopPoints").textContent = pointsText();
+  const inf = pointsInfinite();
+  /* 家具・壁紙とも並びは「買えるものを上に集めて安い順」、その下に
+     持っているもの（安い順）。ポイント不足で買えないものは出さない（非表示）。
+     ポイント無限（裏技）の間は全部が買えるものとして並ぶ */
+  const fns = [];
+  for(let id=1; id<=FN_NAMES.length; id++){
+    if(!fnValid(id)) continue; // 廃止した家具は出さない
+    const owned = S.ownedFn.indexOf(id)>=0, price = fnPrice(id);
+    if(!owned && !inf && S.points < price) continue; // 買えないものは非表示
+    fns.push({ id:id, owned:owned, placed:S.placedFn.some(p=>p.id===id), price:price });
+  }
+  fns.sort((a,b)=> ((a.owned?1:0)-(b.owned?1:0)) || (a.price-b.price) || (a.id-b.id));
+  let html = "";
+  for(const f of fns){
+    const conf = !f.owned && shopConfirm && shopConfirm.kind==="fn" && shopConfirm.id===f.id;
+    html += '<div class="itemCard"' + (f.owned ? "" : ' data-buy="fn" data-id="' + f.id + '"') + '><img data-thumb="' + fnPath(f.id) + '" alt="" loading="lazy"><div class="icName">' + FN_NAMES[f.id-1] + '</div>'
+      + (f.owned
+        ? '<button data-act="place" data-id="' + f.id + '">' + (f.placed ? "はずす" : "水槽に置く") + '</button>'
+        : conf
+          ? '<div class="buyRow"><button class="buy" data-act="buyfn2" data-id="' + f.id + '">かう</button><button data-act="buycancel">やめる</button></div>'
+          : '<button class="buy" data-act="buyfn" data-id="' + f.id + '">' + f.price + 'Pで買う</button>')
+      + '</div>';
+  }
+  document.getElementById("shopFnGrid").innerHTML = html || '<div class="setNote">いま 買える 家具は ないよ。あそぶで ポイントを 貯めよう。</div>';
+  resolveThumbs(document.getElementById("shopFnGrid"));
+  const fnNote = document.getElementById("shopFnNote");
+  if(fnNote){ const hidFn = FN_TOTAL - fns.length; fnNote.textContent = hidFn > 0 ? "ポイントが たりない 家具（" + hidFn + "こ）は かくれているよ。あそぶで 貯めると 出てくるよ。" : ""; }
+  const wps = [];
+  for(const w of WP_LIST){
+    const owned = wpOwned(w.id);
+    if(!owned && !inf && S.points < w.price) continue; // 買えないものは非表示
+    wps.push({ w:w, owned:owned, applied:S.wallpaper === w.id });
+  }
+  wps.sort((a,b)=> ((a.owned?1:0)-(b.owned?1:0)) || (a.w.price-b.w.price));
+  let wh = "";
+  for(const e of wps){
+    const w = e.w;
+    const wconf = !e.owned && shopConfirm && shopConfirm.kind==="wp" && shopConfirm.id===w.id;
+    wh += '<div class="itemCard"' + (e.owned ? "" : ' data-buy="wp" data-id="' + w.id + '"') + '>' + (w.id ? '<img class="cover" data-thumb="assets/' + w.id + '.webp" alt="">' : '<div class="icSwatch"></div>')
+      + '<div class="icName">' + w.name + '</div>'
+      + (e.owned
+        ? (e.applied ? '<button disabled>使用中</button>' : '<button data-act="applywp" data-id="' + w.id + '">背景にする</button>')
+        : wconf
+          ? '<div class="buyRow"><button class="buy" data-act="buywp2" data-id="' + w.id + '">かう</button><button data-act="buycancel">やめる</button></div>'
+          : '<button class="buy" data-act="buywp" data-id="' + w.id + '">' + w.price + 'Pで買う</button>')
+      + '</div>';
+  }
+  document.getElementById("shopWpGrid").innerHTML = wh || '<div class="setNote">いま 買える 壁紙は ないよ。あそぶで ポイントを 貯めよう。</div>';
+  resolveThumbs(document.getElementById("shopWpGrid"));
+  const wpNote = document.getElementById("shopWpNote");
+  if(wpNote){ const hidWp = WP_LIST.length - wps.length; wpNote.textContent = hidWp > 0 ? "ポイントが たりない 壁紙（" + hidWp + "こ）は かくれているよ。" : ""; }
+  /* カラーチェンジ欄: 今の色味と残高に合わせて表示を更新する。
+     300P未満（無限モード以外）ではボタンを押せなくして変更できないようにする */
+  const curCv = colorVarOf(S);
+  const ccNote = document.getElementById("colorChangeNote");
+  if(ccNote) ccNote.textContent = COLOR_CHANGE_PRICE + "Pで " + S.name + " の 色味を 1回 変えられるよ。今の 色味は「" + curCv.name + "」だよ。";
+  const ccBtn = document.getElementById("btnColorChange");
+  if(ccBtn){
+    const afford = inf || S.points >= COLOR_CHANGE_PRICE;
+    ccBtn.disabled = !afford;
+    ccBtn.textContent = afford ? "🎨 カラーチェンジ（" + COLOR_CHANGE_PRICE + "P）" : "🎨 カラーチェンジ（" + COLOR_CHANGE_PRICE + "P・ポイントが たりないよ）";
+  }
+  const ccPane = document.getElementById("colorChangePane");
+  if(ccPane){
+    ccPane.classList.toggle("hidden", !colorChangeOpen);
+    if(colorChangeOpen){
+      /* 見本は抽象的な色の四角ではなく、今の子の泳ぎ姿の絵に その色味
+         フィルタをかけたものを出す（変更後の見た目がそのまま分かる） */
+      const prevSrc = assetUrl(frameSrc(S.species || "sakura", "swim", 0));
+      let ch = "";
+      for(const c of COLOR_VARS){
+        const cur = S.colorVar === c.id;
+        ch += '<div class="itemCard"><img class="ccPrev" src="' + prevSrc + '" alt="" style="filter:' + (c.css || "none") + '"><div class="icName">' + c.name + '</div>'
+          + (cur ? '<button disabled>今の色味</button>' : '<button class="buy" data-color="' + c.id + '">この色に する</button>')
+          + '</div>';
+      }
+      document.getElementById("colorVarGrid").innerHTML = ch;
+    }
+  }
+  /* 転生欄: 今の種族と残高に合わせて表示を更新する。
+     300P未満（無限モード以外）ではボタンを押せなくして転生できないようにする */
+  const curSp = SPECIES.find(s=>s.id===S.species) || SPECIES[0];
+  const rbNote = document.getElementById("rebornNote");
+  if(rbNote) rbNote.textContent = REBORN_PRICE + "Pで " + S.name + " の 種類を ランダムで 別の種類に 変えられるよ。今の 種類は「" + (S.speciesName || curSp.name) + "」だよ。";
+  const rbBtn = document.getElementById("btnReborn");
+  if(rbBtn){
+    const affordRb = inf || S.points >= REBORN_PRICE;
+    rbBtn.disabled = !affordRb;
+    rbBtn.textContent = affordRb ? "🔄 転生（" + REBORN_PRICE + "P）" : "🔄 転生（" + REBORN_PRICE + "P・ポイントが たりないよ）";
+  }
+  const rbConf = document.getElementById("rebornConfirm");
+  if(rbConf){
+    rbConf.classList.toggle("hidden", !rebornConfirmOpen);
+    if(rebornConfirmOpen){
+      const rbTxt = document.getElementById("rebornConfirmText");
+      if(rbTxt) rbTxt.textContent = "本当に 転生する？ " + REBORN_PRICE + "Pを 引いて、" + S.name + " の 種類が ランダムで 別の種類に 変わるよ（今と 同じ種類には ならないよ）。名前・性格・大きさ・色味・ポイント・持っているものは そのまま 引き継がれるよ。";
+    }
+  }
+}
+function shopGridClick(e){
+  const b = e.target.closest ? e.target.closest("button[data-act]") : null;
+  if(!b){
+    // ボタン以外の場所（商品カード本体）をタップしても購入確認を出す
+    const card = e.target.closest ? e.target.closest("[data-buy]") : null;
+    if(card && S){
+      ensureAudio();
+      const cid = card.getAttribute("data-id");
+      shopConfirm = card.getAttribute("data-buy")==="fn" ? { kind:"fn", id: parseInt(cid,10) } : { kind:"wp", id: cid };
+      blip(760,.05,"sine",.08,0);
+      buildShop();
+    }
+    return;
+  }
+  if(b.disabled || !S) return;
+  ensureAudio();
+  const act = b.getAttribute("data-act"), id = b.getAttribute("data-id");
+  if(act==="buyfn"){ shopConfirm = { kind:"fn", id: parseInt(id,10) }; blip(760,.05,"sine",.08,0); buildShop(); } // 確認を出すだけ（まだ買わない）
+  else if(act==="buywp"){ shopConfirm = { kind:"wp", id: id }; blip(760,.05,"sine",.08,0); buildShop(); } // 確認を出すだけ（まだ買わない）
+  else if(act==="buycancel"){ shopConfirm = null; buildShop(); } // 「やめる」: 何もせず確認を閉じる
+  else if(act==="buyfn2"){
+    shopConfirm = null;
+    const n = parseInt(id,10), price = fnPrice(n);
+    if(S.ownedFn.indexOf(n)>=0 || (!pointsInfinite() && S.points < price)){ buildShop(); return; }
+    if(!pointsInfinite()) S.points -= price; S.ownedFn.push(n);
+    save();
+    blip(1040,.09,"sine",.13,0);
+    log("🛒 家具「" + FN_NAMES[n-1] + "」を買った（" + price + "P）");
+    openArrange(); // 買ったら「持っている家具」の画面（模様替え・家具タブ）へ移動する
+  }
+  else if(act==="place") togglePlace(parseInt(id,10));
+  else if(act==="buywp2"){
+    shopConfirm = null;
+    const w = WP_LIST.find(x=>x.id===id);
+    if(!w || wpOwned(id) || (!pointsInfinite() && S.points < w.price)){ buildShop(); return; }
+    if(!pointsInfinite()) S.points -= w.price; S.ownedWp.push(id);
+    save(); buildShop();
+    blip(1040,.09,"sine",.13,0);
+    log("🛒 壁紙「" + w.name + "」を買った（" + w.price + "P）");
+  }
+  else if(act==="applywp"){ S.wallpaper = id; save(); blip(880,.07,"sine",.12,0); closeToMain(); } // 背景を適用したら水槽（メイン画面）に戻る
+}
+document.getElementById("shopFnGrid").addEventListener("click", shopGridClick);
+document.getElementById("shopWpGrid").addEventListener("click", shopGridClick);
+document.getElementById("btnShopBack").addEventListener("click", ()=>{
+  ensureAudio();
+  screen = shopReturn; showScreen();
+  if(screen==="settings") syncSettingsUI();
+  if(screen==="catalog"){ buildCatalog(); syncCatAction(); }
+});
+document.getElementById("btnShopToCatalog").addEventListener("click", ()=>{ ensureAudio(); openCatalog("shop"); });
+document.getElementById("btnShopTabFn").addEventListener("click", ()=>{ ensureAudio(); shopTab = "fn"; shopConfirm = null; buildShop(); blip(760,.05,"sine",.08,0); });
+document.getElementById("btnShopTabWp").addEventListener("click", ()=>{ ensureAudio(); shopTab = "wp"; shopConfirm = null; buildShop(); blip(760,.05,"sine",.08,0); });
+/* カラーチェンジ: ボタンで色味の選択パネルを開閉する。色を選ぶと その場で
+   300Pを引いて（無限モード時は引かない）S.colorVar を書き換え、保存する。
+   支払い1回につき変更は1回だけ（選んだ時点でパネルは閉じる） */
+document.getElementById("btnColorChange").addEventListener("click", ()=>{
+  if(!S) return;
+  ensureAudio();
+  if(!pointsInfinite() && S.points < COLOR_CHANGE_PRICE) return; // 残高不足では開けない（ボタン自体も無効化している）
+  colorChangeOpen = !colorChangeOpen;
+  blip(760,.05,"sine",.08,0);
+  buildShop();
+});
+document.getElementById("btnColorChangeCancel").addEventListener("click", ()=>{
+  ensureAudio();
+  colorChangeOpen = false;
+  blip(620,.05,"sine",.07,0);
+  buildShop();
+});
+document.getElementById("colorVarGrid").addEventListener("click", (e)=>{
+  const b = e.target.closest ? e.target.closest("button[data-color]") : null;
+  if(!b || b.disabled || !S) return;
+  ensureAudio();
+  const cv = COLOR_VARS.find(c=>c.id===b.getAttribute("data-color"));
+  if(!cv || S.colorVar === cv.id) return; // 今と同じ色味は選べない
+  if(!pointsInfinite() && S.points < COLOR_CHANGE_PRICE){ buildShop(); return; } // 支払えない場合は変更しない
+  if(!pointsInfinite()) S.points -= COLOR_CHANGE_PRICE;
+  S.colorVar = cv.id;
+  colorChangeOpen = false;
+  save(); // ローカル＋共有セーブに反映（表示は charFilter が S.colorVar を読むので即変わる）
+  blip(1040,.09,"sine",.13,0);
+  log("🎨 カラーチェンジで " + S.name + " の 色味を「" + cv.name + "」に 変えた（" + COLOR_CHANGE_PRICE + "P）");
+  buildShop();
+  const msg = document.getElementById("colorChangeMsg");
+  if(msg) msg.textContent = "色味が「" + cv.name + "」に 変わったよ！";
+});
+/* 転生: ボタンで確認（転生する／やめる）を出し、「転生する」を押した時だけ
+   300Pを引いて（無限モード時は引かない）種族を抽選し直す。抽選は誕生時と
+   同じ出現率で、今と同じ種族が出たら引き直す（rollSpeciesExcept）。
+   種族と種族名だけを書き換えて保存し、他は全て引き継ぐ */
+document.getElementById("btnReborn").addEventListener("click", ()=>{
+  if(!S) return;
+  ensureAudio();
+  if(!pointsInfinite() && S.points < REBORN_PRICE) return; // 残高不足では確認も出さない（ボタン自体も無効化している）
+  rebornConfirmOpen = !rebornConfirmOpen;
+  blip(760,.05,"sine",.08,0);
+  buildShop();
+});
+document.getElementById("btnRebornNo").addEventListener("click", ()=>{
+  ensureAudio();
+  rebornConfirmOpen = false;
+  blip(620,.05,"sine",.07,0);
+  buildShop();
+});
+document.getElementById("btnRebornYes").addEventListener("click", ()=>{
+  if(!S) return;
+  ensureAudio();
+  if(!pointsInfinite() && S.points < REBORN_PRICE){ rebornConfirmOpen = false; buildShop(); return; } // 支払えない場合は転生しない
+  const ns = rollSpeciesExcept(S.species || "sakura");
+  if(!pointsInfinite()) S.points -= REBORN_PRICE;
+  S.species = ns.id;
+  S.speciesName = ns.name;
+  rebornConfirmOpen = false;
+  framesFor(ns.id); // 新しい種族の画像の読み込みを開始する（遅延ロード。メイン画面に戻れば表示される）
+  save(); // ローカル＋共有セーブに反映
+  blip(1040,.09,"sine",.13,0);
+  log("🔄 転生で " + S.name + " の 種類が「" + ns.name + "」に 変わった（" + REBORN_PRICE + "P）");
+  buildShop();
+  const msg = document.getElementById("rebornMsg");
+  if(msg) msg.textContent = "「" + ns.name + "」に 転生したよ！";
+});
+/* 家具画像（カード・配置中の家具）の長押し保存メニューとドラッグを抑止する */
+document.addEventListener("contextmenu", (e)=>{ if(e.target && e.target.closest && e.target.closest(".itemCard img, .fnImg")) e.preventDefault(); });
+document.addEventListener("dragstart", (e)=>{ if(e.target && e.target.closest && e.target.closest(".itemCard img, .fnImg")) e.preventDefault(); });
+/* ---------- インテリア図鑑 ---------- */
+function openCatalog(from){
+  if(!S) return;
+  catReturn = from || "settings"; catSel = null;
+  screen = "catalog"; buildCatalog(); showScreen();
+}
+function buildCatalog(){
+  if(!S) return;
+  ensureShopFields();
+  document.getElementById("catProgress").textContent = "家具 " + S.ownedFn.length + "/" + FN_TOTAL + " ・ 壁紙 " + S.ownedWp.length + "/" + (WP_LIST.length - 1) + "（ポイント " + pointsText() + "）";
+  let html = "";
+  for(let id=1; id<=FN_NAMES.length; id++){
+    if(!fnValid(id)) continue; // 廃止した家具は図鑑に出さない
+    const owned = S.ownedFn.indexOf(id)>=0;
+    html += '<div class="itemCard' + (catSel && catSel.kind==="fn" && catSel.id===id ? " sel" : "") + '" data-sel="fn" data-id="' + id + '">'
+      + '<img class="' + (owned ? "" : "sil") + '" data-thumb="' + fnPath(id) + '" alt="" loading="lazy">'
+      + '<div class="icNo">No.' + id + '</div><div class="icName">' + (owned ? FN_NAMES[id-1] : "？？？") + '</div></div>';
+  }
+  document.getElementById("catFnGrid").innerHTML = html;
+  resolveThumbs(document.getElementById("catFnGrid"));
+  let wh = "";
+  for(const w of WP_LIST){
+    const owned = wpOwned(w.id);
+    wh += '<div class="itemCard' + (catSel && catSel.kind==="wp" && catSel.id===w.id ? " sel" : "") + '" data-sel="wp" data-id="' + w.id + '">'
+      + (w.id ? '<img class="cover' + (owned ? "" : " sil") + '" data-thumb="assets/' + w.id + '.webp" alt="">' : '<div class="icSwatch' + (owned ? "" : " sil") + '"></div>')
+      + '<div class="icName">' + (owned ? w.name : "？？？") + '</div></div>';
+  }
+  document.getElementById("catWpGrid").innerHTML = wh;
+  resolveThumbs(document.getElementById("catWpGrid"));
+  syncCatAction();
+}
+function syncCatAction(){
+  const box = document.getElementById("catAction"); if(!box) return;
+  if(!catSel || !S){ box.classList.add("hidden"); return; }
+  box.classList.remove("hidden");
+  const nameEl = document.getElementById("catActionName"), btn = document.getElementById("btnCatPlace");
+  if(catSel.kind==="fn"){
+    const placed = S.placedFn.some(p=>p.id===catSel.id);
+    nameEl.textContent = FN_NAMES[catSel.id-1] + (placed ? "（水槽に 置いてある）" : "");
+    btn.textContent = placed ? "水槽から はずす" : "水槽に 置く";
+  } else {
+    const w = WP_LIST.find(x=>x.id===catSel.id);
+    nameEl.textContent = (w ? w.name : "") + (S.wallpaper===catSel.id ? "（いまの背景）" : "");
+    btn.textContent = "背景にする";
+  }
+}
+function catGridClick(e){
+  const card = e.target.closest ? e.target.closest("[data-sel]") : null;
+  if(!card || !S) return;
+  const kind = card.getAttribute("data-sel"), id = card.getAttribute("data-id");
+  if(kind==="fn"){ const n = parseInt(id,10); if(S.ownedFn.indexOf(n)<0) return; catSel = { kind:"fn", id:n }; }
+  else { if(!wpOwned(id)) return; catSel = { kind:"wp", id:id }; }
+  ensureAudio();
+  document.querySelectorAll("#catalogScreen .itemCard").forEach(c=>{
+    const k = c.getAttribute("data-sel"), i2 = c.getAttribute("data-id");
+    c.classList.toggle("sel", !!catSel && k===catSel.kind && String(catSel.id)===i2);
+  });
+  syncCatAction();
+}
+document.getElementById("catFnGrid").addEventListener("click", catGridClick);
+document.getElementById("catWpGrid").addEventListener("click", catGridClick);
+document.getElementById("btnCatPlace").addEventListener("click", ()=>{
+  ensureAudio(); if(!catSel || !S) return;
+  if(catSel.kind==="fn") togglePlace(catSel.id);
+  else { S.wallpaper = catSel.id; save(); blip(880,.07,"sine",.12,0); closeToMain(); } // 背景を適用したら水槽（メイン画面）に戻る
+});
+document.getElementById("btnCatClose").addEventListener("click", ()=>{
+  catSel = null;
+  document.querySelectorAll("#catalogScreen .itemCard.sel").forEach(c=>c.classList.remove("sel"));
+  syncCatAction();
+});
+document.getElementById("btnCatBack").addEventListener("click", ()=>{
+  ensureAudio();
+  screen = catReturn; showScreen();
+  if(screen==="settings") syncSettingsUI();
+  if(screen==="shop") buildShop();
+});
+document.getElementById("btnCatToShop").addEventListener("click", ()=>{ ensureAudio(); openShop("catalog"); });
+/* 設定画面からは お店・図鑑へは行かない（おへや画面に一本化した） */
+/* ---------- おへや（模様替え・配置モード） ----------
+   ・「おへや」ボタン（あそぶの横）→ おへや画面（模様替え／お店に行く）。
+   ・模様替え画面: 所持家具の一覧。家具をタップすると小ウィンドウ（ポップアップ）が
+     開き、その中に家具の絵＋名前＋「おく／やめる」（置いてある家具は「はずす」）が出る。
+     置くとメイン画面で配置モードに入り、「決定」で模様替え画面に戻る。
+   ・「配置変更」ボタン: 設置済み家具を動かす配置モードに入る（決定で戻る）。
+   ・配置モード中だけ家具のドラッグ移動・タップ回転ができる。通常のメイン
+     画面では家具は動かせない（attachFnDrag のガード参照）。
+   ・配置データ（S.placedFn: id/x/y/r/f）の保存形式は従来のまま */
+let arrSel = null;        // 模様替え画面で選択中の家具id
+let arrTab = "fn";        // 模様替え画面の表示タブ: "fn"（家具） | "wp"（壁紙）。お店と同じ切替ボタン
+let arrWpSel = null;      // 模様替え画面（壁紙タブ）で選択中の壁紙id
+let placeMode = false;    // 配置モード中かどうか
+let placeReturn = "arrange"; // 配置モードの「決定」で戻る画面
+function openRoom(){
+  if(!S) return;
+  screen = "room"; showScreen();
+}
+function openArrange(){
+  if(!S) return;
+  arrSel = null; arrTab = "fn"; arrWpSel = null;
+  try{ closeArrFnPop(); }catch(e){} // 前回のポップアップが残っていたら閉じてから開く
+  screen = "arrange"; buildArrange(); showScreen();
+}
+/* 模様替え画面の「家具／壁紙」切替タブ: 選んだ方の一覧だけ出す（お店と同じ） */
+function syncArrTabs(){
+  const fn = arrTab === "fn";
+  document.getElementById("arrFnPane").classList.toggle("hidden", !fn);
+  document.getElementById("arrWpPane").classList.toggle("hidden", fn);
+  document.getElementById("btnArrTabFn").classList.toggle("tabOn", fn);
+  document.getElementById("btnArrTabWp").classList.toggle("tabOn", !fn);
+}
+function buildArrange(){
+  if(!S) return;
+  ensureShopFields();
+  syncArrTabs();
+  let html = "";
+  for(const id of S.ownedFn){
+    if(!fnValid(id)) continue; // 廃止した家具は出さない（通常は ensureShopFields で除去済み）
+    const placed = S.placedFn.some(p=>p.id===id);
+    html += '<div class="itemCard' + (arrSel===id ? " sel" : "") + '" data-arr="' + id + '">'
+      + '<img data-thumb="' + fnPath(id) + '" alt="" loading="lazy">'
+      + '<div class="icName">' + FN_NAMES[id-1] + '</div>'
+      + (placed ? '<div class="icNo">おへやに 置いてある</div>' : "") + '</div>';
+  }
+  document.getElementById("arrFnGrid").innerHTML = html || '<div class="setNote">まだ 家具を 持っていないよ。「お店に行く」から 買ってね。</div>';
+  resolveThumbs(document.getElementById("arrFnGrid"));
+  const mv = document.getElementById("btnArrangeMove");
+  if(mv) mv.disabled = S.placedFn.length===0; // 置いてある家具が無いと配置変更はできない
+  /* 壁紙タブ: 所持している壁紙の一覧。選んで「背景にする」で適用し、メイン画面へ戻る */
+  let wh = "";
+  for(const w of WP_LIST){
+    if(!wpOwned(w.id)) continue;
+    const applied = S.wallpaper === w.id;
+    wh += '<div class="itemCard' + (arrWpSel===w.id ? " sel" : "") + '" data-arrwp="' + w.id + '">'
+      + (w.id ? '<img class="cover" data-thumb="assets/' + w.id + '.webp" alt="">' : '<div class="icSwatch"></div>')
+      + '<div class="icName">' + w.name + '</div>'
+      + (applied ? '<div class="icNo">いまの背景</div>' : "") + '</div>';
+  }
+  document.getElementById("arrWpGrid").innerHTML = wh || '<div class="setNote">まだ 壁紙を 持っていないよ。「お店に行く」から 買ってね。</div>';
+  resolveThumbs(document.getElementById("arrWpGrid"));
+  syncArrWpAction();
+}
+function syncArrWpAction(){
+  const box = document.getElementById("arrWpAction"); if(!box) return;
+  const w = (arrWpSel!==null && S) ? WP_LIST.find(x=>x.id===arrWpSel) : null;
+  if(!w || !wpOwned(w.id)){ box.classList.add("hidden"); return; }
+  box.classList.remove("hidden");
+  const applied = S.wallpaper === w.id;
+  document.getElementById("arrWpActionName").textContent = w.name + (applied ? "（いまの背景）" : "");
+  const b = document.getElementById("btnArrWpApply");
+  b.textContent = applied ? "使用中" : "背景にする";
+  b.disabled = applied;
+}
+/* 模様替えの家具ポップアップ（小ウィンドウ）: 家具の絵＋名前＋状態表示と
+   「おく／はずす」「やめる」ボタンを1つの小ウィンドウに収める。
+   「おく」は配置モードへ入り、「はずす」はその場で外れて一覧が更新される
+   （どちらも togglePlace が従来どおり担う）。「やめる」と背景タップで閉じる */
+function openArrFnPop(){
+  if(!S || arrSel===null || !fnValid(arrSel)) return;
+  const pop = document.getElementById("arrFnPop"); if(!pop) return;
+  resolveThumb(document.getElementById("arrFnPopImg"), fnPath(arrSel));
+  document.getElementById("arrFnPopName").textContent = FN_NAMES[arrSel-1];
+  const placed = S.placedFn.some(p=>p.id===arrSel);
+  document.getElementById("arrFnPopState").textContent = placed ? "おへやに 置いてある" : "";
+  document.getElementById("btnArrPopPlace").textContent = placed ? "はずす" : "おく";
+  pop.classList.remove("hidden");
+}
+function closeArrFnPop(){
+  const pop = document.getElementById("arrFnPop"); if(pop) pop.classList.add("hidden");
+  arrSel = null;
+  document.querySelectorAll("#arrFnGrid .itemCard.sel").forEach(c=>c.classList.remove("sel"));
+}
+document.getElementById("arrFnGrid").addEventListener("click", (e)=>{
+  if(!S) return;
+  const card = e.target.closest ? e.target.closest("[data-arr]") : null;
+  if(!card) return;
+  arrSel = parseInt(card.getAttribute("data-arr"), 10);
+  ensureAudio();
+  document.querySelectorAll("#arrFnGrid .itemCard").forEach(c=>{
+    c.classList.toggle("sel", parseInt(c.getAttribute("data-arr"), 10)===arrSel);
+  });
+  blip(660,.05,"sine",.09,0);
+  openArrFnPop(); // 家具をタップしたら小ウィンドウを開く（カード内にはボタンを出さない）
+});
+document.getElementById("btnArrPopPlace").addEventListener("click", ()=>{
+  ensureAudio(); if(arrSel===null) return;
+  const id = arrSel;
+  closeArrFnPop();
+  togglePlace(id); // 置く→配置モードへ／はずす→その場で一覧更新
+});
+document.getElementById("btnArrPopCancel").addEventListener("click", ()=>{ ensureAudio(); closeArrFnPop(); });
+document.getElementById("arrFnPop").addEventListener("click", (e)=>{ if(e.target===e.currentTarget) closeArrFnPop(); }); // 背景（小ウィンドウの外側）タップでも閉じる
+document.getElementById("arrWpGrid").addEventListener("click", (e)=>{
+  const card = e.target.closest ? e.target.closest("[data-arrwp]") : null;
+  if(!card || !S) return;
+  arrWpSel = card.getAttribute("data-arrwp");
+  ensureAudio();
+  document.querySelectorAll("#arrWpGrid .itemCard").forEach(c=>{
+    c.classList.toggle("sel", c.getAttribute("data-arrwp")===arrWpSel);
+  });
+  syncArrWpAction();
+});
+document.getElementById("btnArrWpApply").addEventListener("click", ()=>{
+  ensureAudio(); if(arrWpSel===null || !S || !wpOwned(arrWpSel)) return;
+  S.wallpaper = arrWpSel; save();
+  blip(880,.07,"sine",.12,0);
+  log("🖼 背景を 変えた");
+  closeToMain(); // 背景を適用したら水槽（メイン画面）に戻る
+});
+document.getElementById("btnArrWpClose").addEventListener("click", ()=>{
+  ensureAudio();
+  arrWpSel = null;
+  document.querySelectorAll("#arrWpGrid .itemCard.sel").forEach(c=>c.classList.remove("sel"));
+  syncArrWpAction();
+});
+document.getElementById("btnArrTabFn").addEventListener("click", ()=>{ ensureAudio(); arrTab = "fn"; syncArrTabs(); blip(760,.05,"sine",.08,0); });
+document.getElementById("btnArrTabWp").addEventListener("click", ()=>{ ensureAudio(); arrTab = "wp"; syncArrTabs(); blip(760,.05,"sine",.08,0); });
+document.getElementById("btnArrangeMove").addEventListener("click", ()=>{
+  ensureAudio(); if(!S || S.placedFn.length===0) return;
+  placeReturn = "arrange";
+  enterPlaceMode();
+});
+document.getElementById("btnArrBack").addEventListener("click", ()=>{ ensureAudio(); screen = "room"; showScreen(); });
+document.getElementById("btnRoomArrange").addEventListener("click", ()=>{ ensureAudio(); openArrange(); });
+document.getElementById("btnRoomShop").addEventListener("click", ()=>{ ensureAudio(); openShop("room"); });
+document.getElementById("btnRoomBack").addEventListener("click", ()=>{ ensureAudio(); closeToMain(); });
+function onRoomBtn(){
+  ensureAudio(); if(!S || screen!=="main") return; touch();
+  if(placeMode){ flashHint("配置中は「決定」を 押してね"); return; }
+  openRoom();
+}
+document.getElementById("btnRoom").addEventListener("click", onRoomBtn);
+document.getElementById("sbRoom").addEventListener("click", onRoomBtn);
+/* 配置モード（メイン画面で家具を置く／動かす。決定ボタンで元の画面へ戻る） */
+function syncPlaceBar(){
+  const bar = document.getElementById("placeBar"); if(!bar) return;
+  bar.classList.toggle("hidden", !(placeMode && screen==="main"));
+}
+function enterPlaceMode(){
+  if(!S) return;
+  if(typeof mode!=="undefined" && mode!=="normal"){ try{ setMode(mode); }catch(e){ mode = "normal"; } } // 他モード中なら通常モードへ戻してから入る
+  placeMode = true;
+  screen = "main"; showScreen();
+  document.getElementById("device").classList.add("placing");
+  syncPlaceBar();
+  blip(880,.07,"sine",.12,0);
+  log("🛋 配置モードに入った");
+}
+function exitPlaceMode(){
+  placeMode = false;
+  document.getElementById("device").classList.remove("placing");
+  hideFnStoreZone(); // 配置モードを抜けたら「しまう」エリアは残さない
+  syncPlaceBar();
+  save(); // 配置（位置・回転・反転）を保存する
+  if(placeReturn==="shop"){ screen = "shop"; buildShop(); showScreen(); }
+  else if(placeReturn==="catalog"){ screen = "catalog"; buildCatalog(); syncCatAction(); showScreen(); }
+  else openArrange(); // 模様替えの流れでは模様替え画面に戻る
+}
+document.getElementById("btnPlaceDone").addEventListener("click", ()=>{ ensureAudio(); exitPlaceMode(); });
+/* ウインドウの外側（幕）を触ったら、ウインドウを閉じて水槽（メイン画面）に戻る */
+document.getElementById("winBackdrop").addEventListener("click", ()=>{ ensureAudio(); closeToMain(); });
+/* ウインドウ左上の×ボタンでも同じく閉じて水槽に戻る */
+document.getElementById("winCloseBtn").addEventListener("click", ()=>{ ensureAudio(); closeToMain(); });
 document.addEventListener("pointerdown", ensureAudio, {passive:true});
 document.addEventListener("touchstart", ensureAudio, {passive:true});
 document.addEventListener("touchend", ensureAudio, {passive:true});
 document.addEventListener("click", ensureAudio, {passive:true});
+/* 長押しでテキスト選択・コピー用コールアウトが出ないようにする（ゲーム画面全体の
+   ボタン・ラベル類が対象。本体フレームの丸ボタン＝.shell 内も含む）。
+   CSS の user-select:none / -webkit-touch-callout:none と併せて、選択開始と
+   コンテキストメニュー自体も抑止する。入力欄（合言葉・名前・お手紙など）だけは
+   文字の入力・選択ができるよう対象から外す */
+document.addEventListener("selectstart", (e)=>{
+  const t = e.target;
+  if(t && t.closest && t.closest("input, textarea, select, [contenteditable]")) return;
+  if(t && t.closest && t.closest("button, .device, .shell")) e.preventDefault();
+});
+document.addEventListener("contextmenu", (e)=>{
+  const t = e.target;
+  if(t && t.closest && t.closest("input, textarea, [contenteditable]")) return;
+  if(t && t.closest && t.closest("button, .device, .shell")) e.preventDefault();
+});
 /* ---------- ブラウザのズーム／スクロール抑止（ゲーム画面内のみ） ----------
    CSS の touch-action:none / user-scalable=no を無視するブラウザ（主に iOS Safari）
    向けの保険。対象はゲーム画面（#device）の中だけに限定する。
@@ -1276,7 +2508,7 @@ document.addEventListener("click", ensureAudio, {passive:true});
   // 設定画面（#settingsScreen）と あそび選択画面（#playSelect）と お手紙画面（#letterScreen）の中だけは
   // 縦スクロールを許可する（どちらも CSS で touch-action:pan-y を指定済み）
   dev.addEventListener("touchmove", (e)=>{
-    if(e.target && e.target.closest && e.target.closest("#settingsScreen, #playSelect, #letterScreen")) return;
+    if(e.target && e.target.closest && e.target.closest("#settingsScreen, #playSelect, #letterScreen, #shopScreen, #catalogScreen, #roomScreen, #arrangeScreen")) return;
     e.preventDefault();
   }, {passive:false});
   // PCブラウザのトラックパッドピンチ／Ctrl+ホイール拡大もゲーム画面内では抑止
@@ -1474,7 +2706,9 @@ function sfx(kind){
 /* ---------- モード別BGM（WebAudioで生成する軽いループ曲） ----------
    あそぶ・ごはん・そうじの各モードに入ると、そのモード専用の曲が始まり、
    モードを抜けると止まる（モード切替は applyModeUI 経由で syncModeBgm が
-   そろえる）。曲ごとに雰囲気を変えている:
+   そろえる）。おへや画面にも専用曲があり、おへやの流れの中（おへや／
+   模様替え／おへやから入ったお店・図鑑・配置モード）では流れ続け、
+   メイン画面に戻ると止まる（お店自体の専用曲は付けない）。曲ごとに雰囲気を変えている:
    ・あそぶ: 明るい短いメロディ（Cメジャー、16ステップ、速め）
    ・ごはん: 温かく ゆったり（遅めのテンポ、柔らかい三角波＋丸い低音、
      コードは C→Am→F→G、ベースに薄く和音を重ねる）
@@ -1490,10 +2724,16 @@ const FEED_MELODY = [523.25,659.25,783.99,659.25, 587.33,659.25,587.33,523.25, 4
 const FEED_BASS = [130.81,110,87.31,98]; // C / Am / F / G
 const CLEAN_MELODY = [659.25,0,783.99,880, 0,1046.5,880,783.99, 659.25,0,783.99,987.77, 0,1174.66,1046.5,880];
 const CLEAN_BASS = [196,174.61,220,196]; // G / F / A / G
+/* おへや画面の専用BGM: お部屋でくつろぐ穏やかな曲（ゆっくり、温かい和音つき）。
+   おへやを開いている間流れ、おへやから お店に移動しても止めずに流し続け、
+   メイン画面に戻ると止まる（syncModeBgm が画面に合わせる） */
+const ROOM_MELODY = [523.25,587.33,659.25,587.33, 523.25,440,392,440, 523.25,587.33,659.25,783.99, 659.25,587.33,523.25,0];
+const ROOM_BASS = [130.81,110,87.31,98]; // C / Am / F / G
 const BGM_TRACKS = {
   play:  { step:0.21, melody:BGM_MELODY,   bass:BGM_BASS,   melType:"triangle", melDur:0.19, melVol:0.045, bassEvery:4, bassDur:0.72, bassVol:0.055, sparkleEvery:2, sparkleVol:0.012 },
   feed:  { step:0.36, melody:FEED_MELODY,  bass:FEED_BASS,  melType:"triangle", melDur:0.52, melVol:0.04,  bassEvery:4, bassDur:1.35, bassVol:0.05,  pad:true },
-  clean: { step:0.17, melody:CLEAN_MELODY, bass:CLEAN_BASS, melType:"sine",     melDur:0.13, melVol:0.042, bassEvery:4, bassDur:0.3,  bassVol:0.028, bubble:true, sparkleEvery:4, sparkleVol:0.014 }
+  clean: { step:0.17, melody:CLEAN_MELODY, bass:CLEAN_BASS, melType:"sine",     melDur:0.13, melVol:0.042, bassEvery:4, bassDur:0.3,  bassVol:0.028, bubble:true, sparkleEvery:4, sparkleVol:0.014 },
+  room:  { step:0.4,  melody:ROOM_MELODY,  bass:ROOM_BASS,  melType:"triangle", melDur:0.55, melVol:0.038, bassEvery:4, bassDur:1.5,  bassVol:0.045, pad:true, sparkleEvery:8, sparkleVol:0.008 }
 };
 function bgmTone(freq, t, dur, type, vol){
   try{
@@ -1561,10 +2801,21 @@ function stopModeBgm(){
 }
 function startPlayBgm(){ startModeBgm("play"); }
 function stopPlayBgm(){ stopModeBgm(); }
-/* 現在のモードに合わせてBGMをそろえる（applyModeUI から呼ぶ）。
-   play/feed/clean の間はそのモードの専用曲、通常モードでは停止する */
+/* おへやの流れの中にいるかどうか。おへや／模様替えを開くと true になり、
+   そのまま お店・図鑑・配置モードへ移動しても維持される。メイン画面
+   （配置モード中を除く）や他の画面に戻ると false になる */
+let roomBgmFlow = false;
+/* 現在のモード／画面に合わせてBGMをそろえる（applyModeUI から呼ぶ）。
+   play/feed/clean の間はそのモードの専用曲、おへやの流れの中では
+   おへや専用曲（お店に入っても止めずに流し続ける）、それ以外では停止する */
 function syncModeBgm(){
   try{
+    const sc = (typeof screen !== "undefined") ? screen : "";
+    const placing = (typeof placeMode !== "undefined") && placeMode;
+    if(sc === "room" || sc === "arrange") roomBgmFlow = true;
+    else if(sc === "egg" || sc === "dead" || sc === "settings" || sc === "gate" || sc === "name" || sc === "letters" || (sc === "main" && !placing)) roomBgmFlow = false;
+    // お店・図鑑・配置モードでは roomBgmFlow を維持する（おへやから来た時だけ鳴る）
+    if(roomBgmFlow && (sc === "room" || sc === "arrange" || sc === "shop" || sc === "catalog" || (sc === "main" && placing))){ startModeBgm("room"); return; }
     const m = (typeof mode !== "undefined") ? mode : "normal";
     if(m === "play" || m === "feed" || m === "clean") startModeBgm(m);
     else stopModeBgm();
@@ -1572,7 +2823,7 @@ function syncModeBgm(){
 }
 
 /* ---------- あそび失敗BGM＋画面の暗転 ----------
-   あそぶモードで失敗した時（時間切れ・カップ外れ・トゲ泡・まねっこ間違い。
+   あそぶモードで失敗した時（時間切れ・カップ外れ・まねっこ間違い。
    自分で あそぶを やめた時は失敗扱いにしない）に、通常BGMを止めて
    暗い短調のループ（失敗BGM）に切り替え、同時に画面全体を暗くする
    （#failShade）。数秒たつと暗転が戻り、失敗BGMも止まる。
@@ -1774,6 +3025,7 @@ setInterval(()=>{ // 約7fps
     const g = growth();
     const base = (CONFIG.CHAR_W[g.key] || 148) * (S.sizeMul||1) * sizeScale(); // 翌朝に反映された餌の成長分（累計回数×0.1mm）も描画サイズへ
     let w = base * (Date.now() < frontBoostUntil ? 1.12 : 1);
+    if(typeof playKind !== "undefined" && playKind === "flappy") w *= 2/3; // フラッピールーパー中はキャラを約3分の2の大きさにする
     // 脚長など縦に長い種族は、水槽の高さに収まるよう幅を抑える
     if(im && im.naturalWidth && w * im.naturalHeight / im.naturalWidth > 150) w = 150 * im.naturalWidth / im.naturalHeight;
     charEl.style.width = (w/320*100) + "%";
@@ -1789,8 +3041,8 @@ setInterval(()=>{ // 約7fps
 }, 143);
 
 /* ============================================================
-水槽の背景 — 画像は使わず、水色のベタ塗り（単色）のみ。
-岩穴・水草などの背景要素は描かない。
+水槽の背景 — 既定は水色のベタ塗り（単色）。お店で買った壁紙を選んでいれば、
+その画像を水槽いっぱいに描く（岩穴・水草などの背景要素は描かない）。
 水槽の明るさ・色味は時間帯では変えない（夜でも暗くしない・常に一定）。
 暗くなるのは電気マークの消灯モード（#sleepShade）だけ。
 時間帯で変わるのは行動（速さ・眠気など）だけ。水の汚れは茶色オーバーレイで表す。
@@ -1801,9 +3053,42 @@ function drawTank(){
   requestAnimationFrame(drawTank);
   frame++;
   if(screen!=="main" || !S) return;
+  /* キャンバスの内部解像度を「表示サイズ × 端末ピクセル比」に合わせる。
+     以前は 320×156 固定だったため、高解像度の壁紙イラストも一度 320×156 に
+     縮小されてから画面いっぱいに拡大され、粗く見えていた。描画コードは
+     従来どおり論理座標（320×156）のままで、毎フレーム transform で
+     拡大率を掛けて実解像度に描く（サイズが変わった時だけ再設定する） */
+  const tr = tc.getBoundingClientRect();
+  if(tr.width >= 10 && tr.height >= 10){
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    const bw = Math.round(tr.width * dpr), bh = Math.round(tr.height * dpr);
+    if(tc.width !== bw || tc.height !== bh){ tc.width = bw; tc.height = bh; }
+  }
+  tctx.setTransform(tc.width / 320, 0, 0, tc.height / 156, 0, 0);
   const per = period();
-  // ベタ塗り（単色の水色。時間帯による色味・明るさの変化は付けない）
-  tctx.fillStyle = "#74c9de"; tctx.fillRect(0, 0, 320, 156);
+  // 背景: 壁紙を選んでいれば、窓いっぱいに広がる大きさで描く（cover 方式）。
+  // 以前の fit＋端色で余白を埋める方式は、柄物の壁紙では端の数ピクセルを
+  // 引き伸ばした縞模様の帯が左右に出て「おかしい」見た目になったため廃止。
+  // cover では絵を引き伸ばし変形はせず、窓の比率に合う部分を中央から
+  // 切り取って窓全体に敷くので、縞帯も継ぎ目も出ない。新しい背景は
+  // 縦長の構図（壁40%・床60%）で窓の比率に近いため、上下が少し切れる程度。
+  // 切り取り範囲は「表示上の縦横比」に合わせて計算し、表示時にちょうど
+  // 比率が保たれる（歪まない）ようにする。
+  // 選んでいなければ単色の水色ベタ塗り（時間帯による色味・明るさの変化は付けない）
+  const wpImg = wpImage(S.wallpaper);
+  if(wpImg && wpImg.complete && wpImg.naturalWidth > 0){
+    tctx.imageSmoothingEnabled = true; // イラスト壁紙は高品質に平滑化して縮小する
+    try{ tctx.imageSmoothingQuality = "high"; }catch(e){}
+    const iw = wpImg.naturalWidth, ih = wpImg.naturalHeight;
+    const dispAspect = (tc.clientWidth > 0 && tc.clientHeight > 0) ? tc.clientWidth / tc.clientHeight : (320 / 156);
+    // 窓の比率に合う切り取り範囲を、絵の中央から取る
+    let sw = iw, sh = iw / dispAspect;
+    if(sh > ih){ sh = ih; sw = ih * dispAspect; }
+    const sx = (iw - sw) / 2, sy = (ih - sh) / 2;
+    tctx.drawImage(wpImg, sx, sy, sw, sh, 0, 0, 320, 156);
+  } else {
+    tctx.fillStyle = "#74c9de"; tctx.fillRect(0, 0, 320, 156);
+  }
   // 水の汚れ（清潔度に応じて段階的に強く濁らせる：茶→緑がかった濁り＋浮遊ゴミ）
   // 表示用の汚れ具合 dispDirt は実値（1-water/100）へ毎フレーム少しずつ追随するので、
   // 時間経過で清潔度が下がれば汚れは徐々に増え、掃除で上がれば徐々に減る（増減とも滑らか）。
@@ -1845,6 +3130,7 @@ function drawTank(){
   const hiding = playing && (typeof playKind!=="undefined" && playKind==="hide"); // かくれんぼ中は隠れ場所から動かない
   const cupping = playing && (typeof playKind!=="undefined" && playKind==="cups"); // カップ当て中はコップの前で見守る（ダッシュしない）
   const mimicking = playing && (typeof playKind!=="undefined" && playKind==="mimic"); // まねっこ中は指示した方向だけに泳ぐ（勝手に目標を変えない）
+  const flapping = playing && (typeof playKind!=="undefined" && playKind==="flappy"); // フラッピールーパー中は位置をゲーム側（flTick）が直接決める（ここの移動計算は止める）
   if(hiding && typeof hideSpot!=="undefined" && hideSpot){
     // かくれんぼ: 場所は固定し、「出す／隠れる」の切り替えだけを ゆっくり繰り返す。
     // 出している時間は長めにして、タッチできるタイミングをしっかり作る
@@ -1861,9 +3147,11 @@ function drawTank(){
   const lerpF = (playing ? ((typeof playKind!=="undefined" && playKind==="chase") ? 0.135 : 0.085) : 0.028*speedF); // 追いかけっこ上級は逃げ足が速い
   // 泳ぐ向き：目標が右にあれば右向き、左にあれば左向き。ほぼ到着したら今の向きを維持
   if(target.x-pos.x > 6) faceDir = 1; else if(target.x-pos.x < -6) faceDir = -1;
-  pos.x += (target.x-pos.x)*lerpF + Math.sin(frame/40)*0.08*(playing?0.3:1);
-  pos.y += (target.y-pos.y)*lerpF + Math.sin(frame/46)*0.12*(S.sleeping?0.2:1);
-  if(playing && !hiding && !cupping && !mimicking && Math.hypot(target.x-pos.x, target.y-pos.y) < 14){ target.x = 56+Math.random()*208; target.y = 52+Math.random()*64; }
+  if(!flapping){
+    pos.x += (target.x-pos.x)*lerpF + Math.sin(frame/40)*0.08*(playing?0.3:1);
+    pos.y += (target.y-pos.y)*lerpF + Math.sin(frame/46)*0.12*(S.sleeping?0.2:1);
+  }
+  if(playing && !hiding && !cupping && !mimicking && !flapping && Math.hypot(target.x-pos.x, target.y-pos.y) < 14){ target.x = 56+Math.random()*208; target.y = 52+Math.random()*64; }
   // 追いかけっこ上級のフェイント: 目標に着く前でも、短い間隔で急に進路を変える
   if(playing && typeof playKind!=="undefined" && playKind==="chase" && typeof chaseFeintAt!=="undefined"){
     const nowMs = Date.now();
@@ -1884,7 +3172,7 @@ function drawTank(){
     && Date.now() >= Math.max(danceUntil, happyUntil, curiousUntil, wantplayUntil, inviteUntil)
     && Date.now() - lastTouchAt >= 2000;
   if(idleBack) target = { x:160, y:82 };
-  else if(!hiding && !cupping && !mimicking && Math.random()<(playing?0.02:0.004*speedF) && Date.now()>=frontBoostUntil && !S.sleeping){ target.x = 70+Math.random()*180; target.y = 62+Math.random()*56; }
+  else if(!hiding && !cupping && !mimicking && !flapping && Math.random()<(playing?0.02:0.004*speedF) && Date.now()>=frontBoostUntil && !S.sleeping){ target.x = 70+Math.random()*180; target.y = 62+Math.random()*56; }
 }
 function growth(){ const days=S?S.days:1; let g=CONFIG.GROWTH[0]; for(const c of CONFIG.GROWTH){ if(S.pt>=c.pt && (!c.minDays||days>=c.minDays)) g=c; } return g; }
 /* ---------- 見た目の個体差（大きさ＋色味。形は種族シートで決まる） ---------- */
@@ -1974,7 +3262,8 @@ function hatch(){
     giftStock: {}, // プレゼントでもらった餌（ケーキ・せんべい・ラーメン）の在庫数 {餌名: 個数}。セーブ（S）に保持され、餌として食べると1つ減り、0になると餌チップから消える
     poops: [], poopDue: [], // うんち: poops=残っている うんち（{x, y} の配列。位置は帯に重ならない範囲でランダム）、poopDue=出る予定の時刻（ms）の配列。どちらも S 内なのでローカル／共有セーブにそのまま保存される
     mossSpots: [], mossAcc: 0, // 苔: mossSpots=生えている苔（1個ずつの斑点データ {x,y,r,sh,sd}）、mossAcc=次の1個までの「時間の貯まり」（実時間・時間単位）。誕生時は水槽が綺麗なので苔はゼロから
-    bornNote: new Date().toLocaleDateString("ja-JP"), bellyZeroSince: 0 }; // bellyZeroSince: おなかが0になった実時刻（ms）。0でない間は0。48時間ルール（STARVE）の起点で、セーブに保存される
+    bornNote: new Date().toLocaleDateString("ja-JP"), bellyZeroSince: 0, // bellyZeroSince: おなかが0になった実時刻（ms）。0でない間は0。48時間ルール（STARVE）の起点で、セーブに保存される
+    points: 0, wallpaper: "", ownedWp: [], ownedFn: [], placedFn: [] }; // ポイント／適用中の壁紙／買った壁紙・家具／水槽に置いた家具（{id,x,y}。x,yは水槽の論理座標）。全てセーブ（共有含む）に保存される
   sulkHours=0; zeroHealthHours=0; neglectHours=0; wasSick=false; recentLines=[];
   reaper.active = false; reaper.nextSpawnAt = 0; hideReaperEl(); // 死神の出現回数・軽減は新しい S に無いので自動でリセットされる（表示だけ片付ける）
   dispDirt = 0; // 前の子の汚れ表示を引き継がない（誕生直後から水槽は綺麗に見える）
@@ -2299,7 +3588,7 @@ function updateFoodUI(){
 }
 function setMode(next){
   if(mode===next){ // 同じボタンの再押しで通常モードへ戻る
-    if(mode==="play"){ try{ finishPlay(false); }catch(e){ mode = "normal"; } }
+    if(mode==="play"){ try{ finishPlay(false, false, { quit: true }); }catch(e){ mode = "normal"; } }
     else {
       if(mode==="clean" && S && cleanGain>=12 && !cleanRewarded) rewardClean();
       if(mode==="feed"){ cancelProj(); feedPhase = "choose"; heldFood = null; }
@@ -2311,7 +3600,7 @@ function setMode(next){
   }
   // あそぶの片付けで何かあっても、押したボタンのモードへは必ず切り替える
   // （片付け側の不具合で モード切替そのものが止まってしまうのを防ぐ）
-  if(mode==="play"){ try{ finishPlay(false); }catch(e){ mode = "normal"; } }
+  if(mode==="play"){ try{ finishPlay(false, false, { quit: true }); }catch(e){ mode = "normal"; } }
   else if(mode==="clean" && S && cleanGain>=12 && !cleanRewarded) rewardClean();
   if(mode==="feed"){ cancelProj(); feedPhase = "choose"; heldFood = null; }
   mode = next;
@@ -2324,25 +3613,24 @@ function setMode(next){
 /* 掃除セッション開始時の状態を記録する（beginCleanSession は苔セクションで定義） */
 /* ---------- あそぶモード: 選択画面で遊びを選び、難易度は全て上級に固定 ----------
    あそぶボタンで入ると選択画面（#playSelect）が出て、タップした遊びが始まる。
-   追いかけっこ（上級）: 逃げ足アップ＋フェイント（急な方向転換）あり、捕獲7回。
-   かくれんぼ（上級）: 出す部分は小さめ、隠れ場所が数秒ごとに移動、制限時間短め。5回みつけたら終了。
-   カップ当て（上級）: コップ4つ・高速シャッフル＋回数増＋フェイント移動、4ラウンド。
-   泡キャッチ: 昇る泡をタップで割る（金色=3点で30点が目標、トゲ泡を割るか トゲ以外の泡を10個逃がすと失敗）。
-   まねっこ: キャラが泳ぐ方向の順番を覚えて再現する記憶ゲーム（ラウンドごとに1手増える）。
+   追いかけっこ（上級）: 逃げ足アップ＋フェイント（急な方向転換）あり、制限時間10秒で捕獲7回。成功で50P。
+   カップ当て（上級）: コップ4つ・高速シャッフル＋フェイント移動、1回の挑戦で当てれば成功。成功で70P。
+   まねっこ: キャラが泳ぐ方向の順番を覚えて再現する記憶ゲーム（ラウンドごとに1手増える）。成功で100P。
+   かくれんぼ・泡キャッチは廃止（選択画面から削除）。
    成功/失敗・ご褒美・パラメータ効果は全て共通の枠組み（finishPlay） */
 let playCatches = 0, playTimer = null;
-let playKind = "select"; // select | chase | hide | cups | bubbles | mimic（あそぶボタンで入り、選択画面でタップした遊びが始まる。難易度は全て上級に固定）
+let playTimedOut = false; // 制限時間切れで終わったかどうか
+let playKind = "select"; // select | chase | cups | mimic | blocks | flappy（あそぶボタンで入り、選択画面でタップした遊びが始まる。難易度は全て上級に固定。かくれんぼ・泡キャッチは廃止）
 let lastHideSide = -1;
 let chaseFeintAt = 0; // 追いかけっこ上級: 次にフェイント（急な方向転換）をする時刻
 let chaseJoyUntil = 0; // 追いかけっこ: 捕まえた後の喜ぶモーション中（この時刻まで）はタッチを受け付けない
 function playHintText(){
   if(playKind==="select") return "あそびを えらんでね！";
-  if(playKind==="cups") return cupGame ? "カップ当て上級！ ラウンド " + cupGame.round + "/4・当てた数 " + playCatches : "カップ当て上級！ 餌の 入った コップを 当てて！";
-  if(playKind==="bubbles") return bubbleGame ? "泡キャッチ！ スコア " + bubbleGame.score + "/30（金色=3点）・逃がした泡 " + bubbleGame.missed + "/10" : "泡キャッチ！ 泡を タップで 割って！ 金色=3点、トゲ泡は ダメ！";
+  if(playKind==="cups") return "カップ当て上級！ 餌の 入った コップを 当てて！";
   if(playKind==="mimic") return mimicGame ? mimicHintText() : "まねっこ！ 泳ぐ順番を 覚えて、同じ順に タップ！";
-  return playKind==="hide"
-    ? "かくれんぼ上級！ 少しだけ 体を 出して、場所も かわるよ。タッチで みつけて！（" + playCatches + "/5）"
-    : "追いかけっこ上級！ フェイントに 気をつけて。タッチで つかまえて！（" + playCatches + "/7）";
+  if(playKind==="blocks") return blockGame ? "カラーブロック！ スコア " + blockGame.score + "P（同じ色4つで 消える・連鎖で ボーナス）" : "カラーブロック！ ◀▶で 移動、↻で 回転、▼で 早落とし。同じ色4つで 消えるよ";
+  if(playKind==="flappy") return flappyGame ? "フラッピールーパー！ こえた土管 " + flappyGame.passed + "本・" + flappyGame.total + "P（つぎの土管 " + flPerPipe(flappyGame.passed) + "P）" : "フラッピールーパー！ タップで 羽ばたいて、土管の すき間を くぐって！";
+  return "追いかけっこ上級！ 10秒で 7回 つかまえて！ フェイントに 気をつけて（" + playCatches + "/7）";
 }
 /* かくれんぼの隠れ場所と「体の出し具合」。
    以前の実装は、見える量を固定の小さな値（34〜56px）＋高さの近似値（幅×0.68）で
@@ -2407,13 +3695,40 @@ function hideTargetPos(){
   if(side===2) return { x: 60 + 200 * hideSpot.along, y: band.top + vis - sz.h/2 };                    // 上端（セリフ帯の裏から出す）
   return { x: 60 + 200 * hideSpot.along, y: band.bottom - vis + sz.h/2 };                              // 下端（ステータス帯の裏から出す）
 }
+/* 追いかけっこの残り時間カウントダウン表示（#chaseTimer）。
+   表示位置は CSS 側で「セリフ帯・モードヒントの下の段」に固定してあり、
+   キャラの泳ぐ範囲・ステータス帯とは重ならない。追いかけっこ中だけ出し、
+   終了・中断・ほかの遊びへの切替では必ず消す（tick 側でも状態を見て自己停止する） */
+let chaseEndsAt = 0, chaseTick = null;
+function startChaseCountdown(sec){
+  stopChaseCountdown();
+  chaseEndsAt = Date.now() + sec * 1000;
+  const el = document.getElementById("chaseTimer");
+  const tick = ()=>{
+    if(mode!=="play" || playKind!=="chase"){ stopChaseCountdown(); return; }
+    const left = Math.max(0, Math.ceil((chaseEndsAt - Date.now()) / 1000));
+    el.textContent = "あと " + left + " 秒";
+    el.classList.toggle("low", left <= 3); // 残り3秒以下は赤字で知らせる
+    el.classList.remove("hidden");
+  };
+  tick();
+  chaseTick = setInterval(tick, 200);
+}
+function stopChaseCountdown(){
+  if(chaseTick){ clearInterval(chaseTick); chaseTick = null; }
+  const el = document.getElementById("chaseTimer");
+  if(el) el.classList.add("hidden");
+}
 /* あそぶモードに入ったら、まず遊びの選択画面を出す（ランダム決定は廃止）。
    BGMは あそぶモードに入った時点（選択画面）から流し、出る時に止める */
 function showPlaySelect(){
   clearFailEffect(); // 前の失敗の暗転・失敗BGMが残っていたら消してから入る
+  closePlayResult(); // 結果発表が開いたまま入ることは無いが、保険に閉じる（未付与ポイントがあれば付与される）
   cleanupPlayGames();
+  stopChaseCountdown();
   if(playTimer){ clearTimeout(playTimer); playTimer = null; }
   playKind = "select"; playCatches = 0;
+  try{ hidePsDetail(); }catch(e){} // 開くたびに説明は閉じて、ゲーム名だけの一覧から始める
   const psEl = document.getElementById("playSelect");
   psEl.classList.remove("hidden");
   psEl.scrollTop = 0; // 開くたびに先頭（追いかけっこ）から見せる
@@ -2426,23 +3741,21 @@ function startPlay(kind){
   clearFailEffect();
   cleanupPlayGames();
   playCatches = 0;
+  playTimedOut = false;
   playKind = kind;
   startPlayBgm(); // 選択中から流れていればそのまま、止まっていればここで開始
   if(playKind==="cups"){
     startCupGame();
     log("🎮 カップ当て（上級）が はじまった");
-  } else if(playKind==="hide"){
-    lastHideSide = -1;
-    hideMoveAt = Date.now() + 3800; // 上級: 隠れ場所は数秒ごとに移動する
-    target = pickHideSpot();
-    setTempAnim("curious", 1200); // きょろきょろしながら隠れに行く
-    log("🎮 かくれんぼ（上級）が はじまった");
-  } else if(playKind==="bubbles"){
-    startBubbleGame();
-    log("🎮 泡キャッチが はじまった");
   } else if(playKind==="mimic"){
     startMimicGame();
     log("🎮 まねっこが はじまった");
+  } else if(playKind==="blocks"){
+    startBlockGame();
+    log("🎮 カラーブロックが はじまった");
+  } else if(playKind==="flappy"){
+    startFlappyGame();
+    log("🎮 フラッピールーパーが はじまった");
   } else {
     playKind = "chase";
     chaseFeintAt = Date.now() + 900; // 上級: フェイント（急な方向転換）あり
@@ -2450,18 +3763,89 @@ function startPlay(kind){
     target = { x: 56+Math.random()*208, y: 52+Math.random()*64 };
     log("🎮 追いかけっこ（上級）が はじまった");
   }
-  const durSec = { chase: 40, hide: 25, cups: 60, bubbles: 30, mimic: 75 }[playKind] || 30; // かくれんぼは制限時間短め（上級）
+  const durSec = { chase: 10, cups: 60, mimic: 75 }[playKind] || 30; // 追いかけっこは制限時間10秒
   if(playTimer) clearTimeout(playTimer);
-  playTimer = setTimeout(()=>{ if(mode==="play") finishPlay(false, true); }, durSec * 1000); // 時間切れは失敗
+  playTimer = null;
+  if(playKind!=="blocks" && playKind!=="flappy"){ // カラーブロックとフラッピールーパーは時間制限なし（ブロックは積み上がったら、フラッピーは当たったら終了）
+    playTimer = setTimeout(()=>{ if(mode==="play"){ playTimedOut = true; finishPlay(false, true); } }, durSec * 1000); // 時間切れは失敗
+  }
+  if(playKind==="chase") startChaseCountdown(durSec); else stopChaseCountdown(); // 追いかけっこだけ残り時間を出す
   applyModeUI();
 }
-function finishPlay(completed, failed){
+/* ---------- あそび結果発表画面（#playResult） ----------
+   全ての遊びが終わった時に出し、結果と「ゲットするポイント数」を見せてから、
+   OKボタンを押した時にポイントを付与する（表示→付与の順）。
+   失敗した遊びは「ポイントは 0P」と分かる表示にする。
+   カラーブロックの積み上がり終了は失敗ではないので、失敗演出（暗転・
+   失敗BGM）は使わず、スコア分のポイントを結果発表で渡す。
+   自分でやめた時（opts.quit）は結果発表を出さず、ポイントもなし */
+let pendingResultAward = 0; // 結果発表で表示済みの未付与ポイント（OKで付与）
+function showPlayResult(info){
+  pendingResultAward = info.award;
+  document.getElementById("prGame").textContent = info.game;
+  document.getElementById("prOutcome").textContent = info.outcome;
+  document.getElementById("prDetail").textContent = info.detail || "";
+  const pp = document.getElementById("prPoints");
+  if(info.blocks){ // カラーブロック: 今回分だけの獲得ポイントと分かる文言にする（所持ポイント合計とは別）
+    pp.textContent = "今回ゲットしたポイント " + info.award + "P";
+    if(info.award > 0) pp.classList.remove("zero"); else pp.classList.add("zero");
+  }
+  else if(info.award > 0){ pp.textContent = info.award + "Pゲット！"; pp.classList.remove("zero"); }
+  else { pp.textContent = "ポイントは 0P"; pp.classList.add("zero"); }
+  document.getElementById("playResult").classList.remove("hidden");
+  log("🎮 けっかはっぴょう: " + info.game + "「" + info.outcome + "」ポイント " + info.award + "P");
+}
+function closePlayResult(){
+  const el = document.getElementById("playResult");
+  if(el) el.classList.add("hidden");
+  if(pendingResultAward > 0 && S){
+    S.points += pendingResultAward; save();
+    spawnPtFx("50%", "34%", "+" + pendingResultAward + "P");
+    blip(1320, .09, "sine", .12, 0);
+    log("🎮 あそびの ごほうび: ポイント +" + pendingResultAward + "P");
+  }
+  pendingResultAward = 0;
+}
+document.getElementById("btnPlayResultOk").addEventListener("click", ()=>{ ensureAudio(); closePlayResult(); });
+function finishPlay(completed, failed, opts){
+  opts = opts || {};
+  /* あそびのポイント報酬（お仕事モード廃止に伴い、あそぶでポイントがもらえる）:
+     追いかけっこ成功=50P／カップ当て成功=70P／まねっこ成功=100P */
+  const awardKind = playKind;
+  const awardTimedOut = playTimedOut; playTimedOut = false;
+  const awardBlocks = (typeof blockAward!=="undefined") ? blockAward : 0; blockAward = 0; // カラーブロックは積み上がって終わった時だけ、スコアがそのままポイントになる
+  const awardFlappy = (typeof flappyAward!=="undefined") ? flappyAward : 0; flappyAward = 0; // フラッピールーパー: 当たって終わった時点までの合計ポイント（土管を越えた分）
+  const awardFlappyPassed = (typeof flappyPassedFinal!=="undefined") ? flappyPassedFinal : 0; flappyPassedFinal = 0; // フラッピールーパーで越えた土管の本数（結果発表の詳細用）
+  const awardScore = awardKind==="blocks" ? awardBlocks : 0; // 結果発表の詳細表示用スコア
+  /* カラーブロックの消した総数: 連鎖分も含めた累計（blockGame.cleared は消去のたびに
+     kill.length を加算した累計）。片付け（cleanupPlayGames）で blockGame が消える前に
+     ここで控える。控えが取れない場合は playCatches（同じ累計の写し）を使う */
+  const awardCleared = awardKind==="blocks" ? ((typeof blockGame!=="undefined" && blockGame && typeof blockGame.cleared==="number") ? blockGame.cleared : playCatches) : 0;
+  let award = 0;
+  if(awardKind==="chase" && completed) award = 50;
+  else if(awardKind==="cups" && completed) award = 70;
+  else if(awardKind==="mimic" && completed) award = 100;
+  else if(awardKind==="blocks") award = awardBlocks;
+  else if(awardKind==="flappy") award = awardFlappy; // フラッピールーパー: 越えた土管の合計ポイント（1本 5P〜、速くなるほど上がって最大10P）
   if(playTimer){ clearTimeout(playTimer); playTimer = null; }
-  cleanupPlayGames(); // どの遊びの途中終了でも表示物（コップ・泡・パッド・選択画面）を片付ける
+  stopChaseCountdown();
+  cleanupPlayGames(); // どの遊びの途中終了でも表示物（コップ・パッド・選択画面）を片付ける
   stopPlayBgm(); // あそぶモードを出るのでBGMも止める
   if(!completed && failed) playFailEffect(); // 失敗した時だけ: 画面を暗くして失敗BGMを流す（自分でやめた時は failed が来ないので出ない）
   const c = playCatches; playCatches = 0;
   mode = "normal"; applyModeUI();
+  if(!opts.quit){ // ゲームが終わった時だけ結果発表を出す（自分でやめた時は出さない）
+    const kindNameR = { hide:"かくれんぼ", cups:"カップ当て", mimic:"まねっこ", chase:"追いかけっこ", blocks:"カラーブロック", flappy:"フラッピールーパー" }[awardKind] || "あそび";
+    let outcome, detail = "";
+    if(opts.flappyEnd){ outcome = "おわり！"; detail = "こえた土管 " + awardFlappyPassed + "本"; } // ぶつかって終わっても失敗扱いではない（カラーブロックの積み上がり終了と同じ）
+    else if(opts.blocksEnd){ outcome = "つみあがった！"; detail = "消したブロック " + awardCleared + "こ\nスコア " + awardScore + "P"; }
+    else if(completed) outcome = "コンプリート！";
+    else if(failed) outcome = "しっぱい…";
+    else outcome = "おわり";
+    /* 詳細テキスト（「つかまえた 7/7回」など）は出さない。カラーブロックだけは
+       前の指示で決めた「消したブロック・スコア」を detail として残す（blocksEnd 側で設定） */
+    showPlayResult({ game: kindNameR, outcome: outcome, detail: detail, award: award, blocks: awardKind==="blocks" }); // ポイントは OK を押した時に付与する
+  }
   if(!S || c<=0) return;
   const pc = CONFIG.CARE.play;
   S.stats.mood = clamp(S.stats.mood + pc.mood + c*2);
@@ -2470,8 +3854,8 @@ function finishPlay(completed, failed){
   if(completed) sfx("success"); else if(!failed) sfx("play"); // 成功した時だけ成功ジングル。失敗時は失敗BGMが流れるので通常の効果音は重ねない
   setTempAnim("dance", 2200);
   say(pick(LINES.play));
-  const kindName = { hide:"かくれんぼ", cups:"カップ当て", bubbles:"泡キャッチ", mimic:"まねっこ", chase:"追いかけっこ" }[playKind] || "あそび";
-  const verb = { hide:"みつけた", cups:"当てた", bubbles:"割った", mimic:"まねできた（ラウンド）", chase:"つかまえた" }[playKind] || "あそんだ";
+  const kindName = { hide:"かくれんぼ", cups:"カップ当て", mimic:"まねっこ", chase:"追いかけっこ", blocks:"カラーブロック", flappy:"フラッピールーパー" }[playKind] || "あそび";
+  const verb = { hide:"みつけた", cups:"当てた", mimic:"まねできた（ラウンド）", chase:"つかまえた", blocks:"消した", flappy:"こえた" }[playKind] || "あそんだ";
   log("🎮 あそんだ（" + kindName + "・" + c + "回 " + verb + (completed ? "・コンプリート！" : "") + "）");
   checkGrowth(); afterCare();
 }
@@ -2500,13 +3884,13 @@ function catchHide(p){
 }
 /* ---------- あそぶ: カップ当てゲーム（上級） ----------
    コップを4つ並べ、餌が入っているコップを最初に見せてから伏せて高速シャッフルし
-   （入れ替え回数も多め、途中で戻るフェイント移動も混ざる）、ユーザーがタップで当てる。
-   4ラウンド行い、4回全部当てたら成功（コンプリート）。
-   途中で外したら その場で失敗・終了。成功・失敗の反応とパラメータ効果は
-   従来のあそぶの枠組み（finishPlay: playCatches=当てたラウンド数）に合わせる。
+   （入れ替え回数は多め、途中で戻るフェイント移動も混ざる）、ユーザーがタップで当てる。
+   挑戦は1回だけ: 当てれば成功（コンプリート）、外したら その場で失敗・終了。
+   成功・失敗の反応とパラメータ効果は従来のあそぶの枠組み
+   （finishPlay: playCatches=当てた数）に合わせる。
    コップの絵は assets/cup.webp（伏せたコップ）。餌は あかむし の絵を使う */
 const CUP_IMG_PATH = "assets/cup.webp";
-let cupGame = null; // { round, correct, phase, cups:[el], slotOf:[slot×3], timers:[] }
+let cupGame = null; // { correct, phase, cups:[el], slotOf:[slot×4], timers:[] }
 function cupSlotLeft(i){ return [12.5, 37.5, 62.5, 87.5][i]; } // コップの横位置（中心・%。上級は4つ）
 function cupLater(fn, ms){ if(!cupGame) return; const id = setTimeout(()=>{ if(cupGame) fn(); }, ms); cupGame.timers.push(id); }
 function cupHint(t){ const el = document.getElementById("modeHint"); if(el) el.textContent = t; }
@@ -2522,16 +3906,15 @@ function startCupGame(){
     const food = document.createElement("img");
     food.className = "cupFood"; food.alt = ""; food.draggable = false;
     food.src = assetUrl(FOOD_IMG["あかむし"]);
-    const img = document.createElement("img");
+    const img = assetImg(CUP_IMG_PATH); // assetUrl で先に確定させるとバンドル未読時に公開先で 404 になるため assetImg 経由にする
     img.className = "cupImg"; img.alt = "コップ"; img.draggable = false;
-    img.src = assetUrl(CUP_IMG_PATH);
     d.appendChild(food); d.appendChild(img);
     (function(idx){ d.addEventListener("pointerdown", (e)=>{ e.preventDefault(); ensureAudio(); onCupTap(idx); }); })(i);
     layer.appendChild(d);
     cups.push(d);
   }
   layer.classList.remove("hidden");
-  cupGame = { round: 1, correct: 0, phase: "intro", cups: cups, slotOf: [0,1,2,3], timers: [], feints: 0 };
+  cupGame = { correct: 0, phase: "intro", cups: cups, slotOf: [0,1,2,3], timers: [], feints: 0 };
   say("カップ当て！ 餌が 入ってる コップを おぼえてね");
   cupRoundStart();
 }
@@ -2547,7 +3930,7 @@ function cupRoundStart(){
   });
   requestAnimationFrame(()=>requestAnimationFrame(()=>{ if(cupGame) cupGame.cups.forEach(d=>d.classList.remove("noanim")); }));
   g.phase = "show";
-  cupHint("ラウンド " + g.round + "/4: 餌は この コップ！ おぼえてね");
+  cupHint("餌は この コップ！ おぼえてね");
   cupLater(()=>{ // 正解のコップを持ち上げて餌を見せる
     if(!cupGame || g.phase !== "show") return;
     g.cups[g.correct].classList.add("up"); sfx("play");
@@ -2563,13 +3946,13 @@ function cupShuffle(){
   g.phase = "shuffle";
   g.feints = 0;
   cupHint("シャッフル！ よく みてて…（フェイントも あるよ）");
-  const swaps = 4 + g.round; // 上級: 入れ替え回数を増やした（ラウンドごとに 5回→6回→7回→8回）
+  const swaps = 8; // 上級: 入れ替え回数は多め（1回の挑戦なので一番多い回数に固定）
   let done = 0;
   const step = ()=>{
     if(!cupGame || g.phase !== "shuffle") return;
     if(done >= swaps){
       g.phase = "pick";
-      cupHint("ラウンド " + g.round + "/4: どれかな？ タップで 当てて！");
+      cupHint("どれかな？ タップで 当てて！");
       return;
     }
     let a = Math.floor(Math.random()*4), b;
@@ -2595,7 +3978,7 @@ function cupShuffle(){
     elA.classList.add("hop"); elB.classList.add("hop");
     setTimeout(()=>{ elA.classList.remove("hop"); elB.classList.remove("hop"); }, 260);
     done++;
-    cupLater(step, Math.max(200, 400 - g.round*35)); // 上級: シャッフルは高速（ラウンドごとに速く）
+    cupLater(step, 260); // 上級: シャッフルは高速
   };
   step();
 }
@@ -2610,12 +3993,11 @@ function onCupTap(idx){
     tapped.classList.add("up");
     sfx("fanfare"); setTempAnim("happy", 1300);
     say(pick(LINES.cupWin));
-    cupHint("せいかい！（" + g.round + "/4 クリア）");
+    cupHint("せいかい！");
     cupLater(()=>{
       if(!cupGame) return;
       tapped.classList.remove("up");
-      if(g.round >= 4){ cupLater(()=>{ cleanupCupGame(); finishPlay(true); }, 400); } // 4ラウンド全部当てたら成功（上級）
-      else { g.round++; cupLater(()=>cupRoundStart(), 500); }
+      cupLater(()=>{ cleanupCupGame(); finishPlay(true); }, 400); // 1回当てれば成功
     }, 1200);
   } else {
     tapped.classList.add("up"); // 外れのコップも開けて見せる
@@ -2629,94 +4011,6 @@ function onCupTap(idx){
 function cleanupCupGame(){
   if(cupGame){ cupGame.timers.forEach(id=>clearTimeout(id)); cupGame = null; }
   const layer = document.getElementById("cupLayer");
-  if(layer){ layer.innerHTML = ""; layer.classList.add("hidden"); }
-}
-/* ---------- あそぶ: 泡キャッチ ----------
-   下から泡が昇ってくるので、タップで割る。ふつうの泡=1点、金色の泡=3点で、
-   合計30点で成功（コンプリート）。トゲ泡を割ると その場で失敗・終了。
-   トゲ泡以外の泡を割らずに画面の上まで逃がすと「逃がした泡」として数え、
-   10個に達したら失敗・終了（トゲ泡が上まで行くのは数えない）。
-   難易度（上級）: 泡は速く昇り、出る間隔も短く同時数が多い。金色は少なく
-   （約8%）、トゲは多い（約25%）。
-   成功/失敗どちらでも、割った数は playCatches として従来のあそぶ枠組み
-   （finishPlay のご褒美・パラメータ効果）にそのまま乗せる */
-const BUBBLE_GOAL = 30;
-const BUBBLE_MISS_LIMIT = 10; // トゲ泡以外の泡を この数だけ上まで逃がすと失敗
-let bubbleGame = null; // { score, popped, missed, list:[{el,type,x,y,sp,ph}], spawnT, tickT }
-function bubbleHint(){ const el = document.getElementById("modeHint"); if(el && playKind==="bubbles") el.textContent = playHintText(); }
-function startBubbleGame(){
-  cleanupBubbleGame();
-  const layer = document.getElementById("bubbleLayer");
-  layer.innerHTML = ""; layer.classList.remove("hidden");
-  bubbleGame = { score: 0, popped: 0, missed: 0, list: [], spawnT: null, tickT: null };
-  target = { x: 160, y: 82 };
-  say("泡キャッチ！ 泡を 割ってね。金色は 3点、トゲ泡は 割っちゃ ダメ！ 10個 逃がしても ダメだよ！");
-  bubbleGame.spawnT = setInterval(spawnBubble, 340);
-  bubbleGame.tickT = setInterval(tickBubbles, 30);
-  spawnBubble(); spawnBubble(); spawnBubble();
-  bubbleHint();
-}
-function spawnBubble(){
-  if(!bubbleGame || mode!=="play" || playKind!=="bubbles" || screen!=="main") return;
-  const layer = document.getElementById("bubbleLayer"); if(!layer) return;
-  const r = Math.random();
-  const type = r < 0.08 ? "gold" : (r < 0.33 ? "spiky" : "normal"); // 金色 約8%・トゲ 約25%
-  const sz = type==="gold" ? 30 + Math.random()*10 : 34 + Math.random()*18; // 泡は少し大きめ（金色 30〜40px、ふつう/トゲ 34〜52px）
-  const el = document.createElement("div");
-  el.className = "bub" + (type==="gold" ? " gold" : type==="spiky" ? " spiky" : "");
-  el.style.width = sz + "px"; el.style.height = sz + "px";
-  const item = { el: el, type: type, x: 6 + Math.random()*88, y: 103, sp: 0.55 + Math.random()*0.5, ph: Math.random()*6.28 };
-  el.style.left = item.x + "%"; el.style.top = item.y + "%";
-  el.addEventListener("pointerdown", (e)=>{ e.preventDefault(); e.stopPropagation(); ensureAudio(); popBubble(item); });
-  layer.appendChild(el);
-  bubbleGame.list.push(item);
-}
-function tickBubbles(){
-  if(!bubbleGame) return;
-  for(let i = bubbleGame.list.length - 1; i >= 0; i--){
-    const it = bubbleGame.list[i];
-    it.y -= it.sp; it.ph += 0.05; it.x += Math.sin(it.ph) * 0.03; // ゆらゆら揺れながら昇る
-    it.el.style.top = it.y + "%"; it.el.style.left = it.x + "%";
-    if(it.y < -8){ // 割らずに画面の上まで行った泡
-      it.el.remove(); bubbleGame.list.splice(i, 1);
-      if(it.type !== "spiky"){ // トゲ泡以外の泡だけ「逃がした泡」として数える
-        bubbleGame.missed++;
-        bubbleHint();
-        if(bubbleGame.missed >= BUBBLE_MISS_LIMIT){ // 10個逃がしたら失敗で終了
-          sfx("bad"); say(pick(LINES.bubbleMiss));
-          finishPlay(false, true);
-          return;
-        }
-      }
-    }
-  }
-}
-function popBubble(item){
-  if(!bubbleGame || mode!=="play" || playKind!=="bubbles") return;
-  const idx = bubbleGame.list.indexOf(item); if(idx < 0) return;
-  bubbleGame.list.splice(idx, 1);
-  touch();
-  if(item.type === "spiky"){ // トゲ泡を割ると失敗
-    sfx("bad"); say(pick(LINES.bubbleFail));
-    item.el.remove();
-    finishPlay(false, true); // トゲ泡を割ったら失敗で終了
-    return;
-  }
-  bubbleGame.score += item.type === "gold" ? 3 : 1;
-  bubbleGame.popped++;
-  playCatches = bubbleGame.popped; // 割った数が そのまま ご褒美の数え方になる
-  blip(item.type === "gold" ? 1318 : 880 + Math.random()*220, .07, "sine", .12, 0);
-  item.el.classList.add("pop");
-  setTimeout(()=>{ try{ item.el.remove(); }catch(e){} }, 130);
-  bubbleHint();
-  if(bubbleGame.score >= BUBBLE_GOAL){
-    sfx("fanfare"); setTempAnim("happy", 1300); say(pick(LINES.bubbleWin));
-    finishPlay(true);
-  }
-}
-function cleanupBubbleGame(){
-  if(bubbleGame){ if(bubbleGame.spawnT) clearInterval(bubbleGame.spawnT); if(bubbleGame.tickT) clearInterval(bubbleGame.tickT); bubbleGame = null; }
-  const layer = document.getElementById("bubbleLayer");
   if(layer){ layer.innerHTML = ""; layer.classList.add("hidden"); }
 }
 /* ---------- あそぶ: まねっこ（記憶ゲーム） ----------
@@ -2791,15 +4085,485 @@ function cleanupMimicGame(){
   if(layer) layer.classList.add("hidden");
 }
 document.querySelectorAll(".mimicPad").forEach(b=>{ b.addEventListener("pointerdown", (e)=>{ e.preventDefault(); ensureAudio(); onMimicPad(+b.dataset.dir); }); });
-/* あそび選択画面のボタン: タップした遊びを開始する。「やめる」は あそぶモードを抜ける */
-document.querySelectorAll("#playSelect [data-game]").forEach(b=>{ b.addEventListener("click", ()=>{ ensureAudio(); if(mode==="play") startPlay(b.dataset.game); }); });
+/* あそび選択画面: 最初はゲーム名だけの一覧。名前をタップすると、その名前の
+   真下に説明と「あそぶ」「やめる」ボタンが出る。「あそぶ」で そのゲームが
+   始まり、「やめる」で説明を閉じて ゲーム名だけの一覧に戻る。
+   一覧側の「やめる」（#btnPlayCancel）は従来どおり あそぶモードを抜ける */
+const PS_DESCS = {
+  chase: "10秒で 7回 捕まえれば 成功・50P もらえる。",
+  cups: "餌入りカップを 当てれば 成功・70P もらえる。",
+  mimic: "方向の順番を 覚えて タップ。3回で 成功・100P もらえる。",
+  blocks: "落ちてくる 2個セットの ブロックを 積む 落ちゲー。同じ色が 4つ そろうと 消える。積み上がったら 終わり、スコアが そのまま ポイントに なる。",
+  flappy: "タップで 羽ばたいて、右から 流れてくる 土管の すき間を くぐる。土管を 1本 こえるごとに 5P、速くなるほど 1本の ポイントが 上がって 最大10P。土管や 上下の 端に 当たったら 終わり。"
+};
+let psSelGame = null; // 説明を開いているゲーム（null＝名前だけの一覧）
+function hidePsDetail(){
+  psSelGame = null;
+  const d = document.getElementById("psDetail"); if(d) d.classList.add("hidden");
+  document.querySelectorAll("#playSelect [data-game]").forEach(b=>b.classList.remove("psSel"));
+}
+function showPsDetail(btn){
+  ensureAudio();
+  if(mode!=="play") return;
+  const kind = btn.dataset.game;
+  if(psSelGame === kind){ hidePsDetail(); return; } // 同じ名前をもう一度タップしたら閉じる
+  psSelGame = kind;
+  document.querySelectorAll("#playSelect [data-game]").forEach(b=>b.classList.toggle("psSel", b===btn));
+  const d = document.getElementById("psDetail");
+  document.getElementById("psDesc").textContent = PS_DESCS[kind] || "";
+  btn.after(d); // 選んだゲーム名の真下へ説明パネルを差し込む
+  d.classList.remove("hidden");
+  blip(660,.05,"sine",.09,0);
+}
+document.querySelectorAll("#playSelect [data-game]").forEach(b=>{ b.addEventListener("click", ()=>{ showPsDetail(b); }); });
+document.getElementById("btnPsStart").addEventListener("click", ()=>{ ensureAudio(); if(mode==="play" && psSelGame){ const k = psSelGame; hidePsDetail(); startPlay(k); } });
+document.getElementById("btnPsBack").addEventListener("click", ()=>{ ensureAudio(); hidePsDetail(); });
 document.getElementById("btnPlayCancel").addEventListener("click", ()=>{ ensureAudio(); if(mode==="play") setMode("play"); });
 /* あそぶ系の表示物をまとめて片付ける（BGMは含まない。呼び出し側で stopPlayBgm と組み合わせる） */
 function cleanupPlayGames(){
-  cleanupCupGame(); cleanupBubbleGame(); cleanupMimicGame();
+  cleanupCupGame(); cleanupMimicGame(); cleanupBlockGame(); cleanupFlappyGame();
   const ps = document.getElementById("playSelect");
   if(ps) ps.classList.add("hidden");
 }
+/* ---------- あそぶ: カラーブロック（落ちゲー） ----------
+   四色ブロック（assets/block-0..3.webp＝ピンク・水色・黄色・ミント。マゼンタ
+   背景を透過して切り分けたもの）が2個セットで上から落ちてくる落ちゲー。
+   ゲーム中はウインドウ全体がゲーム画面になる（startBlockGame で .device に
+   blkFull を付け、cleanupBlockGame で外す。通常UIは CSS 側で隠れる）。
+   操作は画面下段のボタン（左側=十字キー: ◀ ▶移動／▼早落とし、右側=↻回転）と
+   キーボード。右上の NEXT 表示に次に落ちてくる2個セットを出す。
+   着地した時、下に支えのない側のブロックは分離して単独で落ちる。
+   同じ色が縦横につながって4つ以上そろうと、点滅アニメーション＋効果音の
+   あとで消え、上のブロックが落ちて連鎖する。
+   スコアは「消した数×3×連鎖数」で連鎖ほど伸びる。落下スピードはスコアが
+   上がるにつれて小刻みに速くなる（blkFallMs）。時間制限はなく、
+   ブロックが上まで積み上がったら終了する。積み上がりは「失敗」ではない
+   （失敗演出・失敗BGM・暗転は使わない）: 終了したら結果発表に進み、
+   終了時点のスコアがそのままポイントになる（finishPlay の blocks 報酬） */
+const BLK_COLS = 7, BLK_ROWS = 10;
+/* ブロック画像は assetImg で作った Image 配列にする。assetUrl で読み込み時に
+   一度だけ確定させると、バンドル未読の間は生パスになって公開先で 404 に
+   なる（「？」表示）。盤面は毎手・毎tick 描き直されるので、バンドル到着後に
+   BLK_IMGS[i].src が解決されれば自然に表示される */
+const BLK_IMGS = [0,1,2,3].map(i=>assetImg("assets/block-" + i + ".webp"));
+function blkImgTag(c){ const u = BLK_IMGS[c].src; return u ? '<img src="' + u + '" alt="">' : ""; }
+const BLK_DX = [1, 0, -1, 0], BLK_DY = [0, 1, 0, -1]; // 回転0..3での相方ブロックの相対位置
+let blockGame = null; // { grid, piece:{x,y,rot,c1,c2}, next:{c1,c2}, score, cleared, tickT, fast, over, busy, flash }
+let blockAward = 0;   // 積み上がって終了した時に finishPlay へ渡すスコア
+function blkRandPair(){ return { c1: Math.floor(Math.random()*4), c2: Math.floor(Math.random()*4) }; }
+/* 右上の NEXT 表示（次に落ちてくる2個セット）を blockGame.next に合わせて描く */
+function blkRenderNext(){
+  const g = blockGame; if(!g || !g.next) return;
+  const n1 = document.getElementById("blkNext1"), n2 = document.getElementById("blkNext2");
+  if(n1 && BLK_IMGS[g.next.c1].src) n1.src = BLK_IMGS[g.next.c1].src; // 未読の間は空のまま（次の出現時に解決済みになる）
+  if(n2 && BLK_IMGS[g.next.c2].src) n2.src = BLK_IMGS[g.next.c2].src;
+}
+function blkCells(p){ return [ { x: p.x, y: p.y, c: p.c1 }, { x: p.x + BLK_DX[p.rot], y: p.y + BLK_DY[p.rot], c: p.c2 } ]; }
+function blkFree(x, y){ return x>=0 && x<BLK_COLS && y>=0 && y<BLK_ROWS && blockGame.grid[y][x]===0; }
+function blkHint(){ const el = document.getElementById("modeHint"); if(el && playKind==="blocks") el.textContent = playHintText(); }
+function blkRender(){
+  const g = blockGame; if(!g) return;
+  const board = document.getElementById("blkBoard"); if(!board) return;
+  const sc = document.getElementById("blkScore"); if(sc) sc.textContent = g.score; // 全画面の上段スコア表示
+  const cur = {};
+  if(g.piece) for(const c of blkCells(g.piece)) cur[c.x + "," + c.y] = c.c;
+  let html = "";
+  for(let y=0; y<BLK_ROWS; y++){
+    for(let x=0; x<BLK_COLS; x++){
+      const key = x + "," + y;
+      let img = "", cls = "blkCell";
+      if(key in cur){ img = blkImgTag(cur[key]); cls += " cur"; }
+      else if(g.grid[y][x]){ img = blkImgTag(g.grid[y][x]-1); if(g.flash && g.flash[key]) cls += " flash"; }
+      html += '<div class="' + cls + '">' + img + '</div>';
+    }
+  }
+  board.innerHTML = html;
+}
+/* 落下間隔（ms）: 序盤は 700ms でゆっくり（開始速度は従来どおり）、
+   スコアに比例して なめらかに速くなり、200P に到達する頃には
+   最速 100ms（目で追えない速さ）に届く。200P 以降は 100ms で頭打ち */
+function blkFallMs(){
+  const g = blockGame; if(!g) return 700;
+  return Math.max(100, Math.round(700 - g.score * 3));
+}
+function blkSchedule(){
+  if(!blockGame) return;
+  if(blockGame.tickT) clearInterval(blockGame.tickT);
+  blockGame.tickT = setInterval(blkTick, blockGame.fast ? 60 : blkFallMs());
+}
+function blkTick(){
+  if(!blockGame || blockGame.over || blockGame.busy || !blockGame.piece || mode!=="play" || playKind!=="blocks") return;
+  if(!blkMove(0, 1)) blkLock();
+}
+function blkMove(dx, dy){
+  const g = blockGame; if(!g || !g.piece || g.over) return false;
+  const np = { x: g.piece.x + dx, y: g.piece.y + dy, rot: g.piece.rot, c1: g.piece.c1, c2: g.piece.c2 };
+  for(const c of blkCells(np)) if(!blkFree(c.x, c.y)) return false;
+  g.piece = np; blkRender();
+  return true;
+}
+function blkRotate(){
+  const g = blockGame; if(!g || !g.piece || g.over) return false;
+  const nr = (g.piece.rot + 1) % 4;
+  for(const off of [[0,0],[-1,0],[1,0],[0,-1]]){ // 壁・床に当たる時は少しずらして回す
+    const np = { x: g.piece.x + off[0], y: g.piece.y + off[1], rot: nr, c1: g.piece.c1, c2: g.piece.c2 };
+    let ok = true;
+    for(const c of blkCells(np)) if(!blkFree(c.x, c.y)){ ok = false; break; }
+    if(ok){ g.piece = np; blkRender(); return true; }
+  }
+  return false;
+}
+function blkSpawn(){
+  const g = blockGame; if(!g) return false;
+  if(!g.next) g.next = blkRandPair();
+  const p = { x: 3, y: 0, rot: 0, c1: g.next.c1, c2: g.next.c2 }; // NEXT 表示に出ていた2個セットが落ちてくる
+  for(const c of blkCells(p)) if(!blkFree(c.x, c.y)) return false; // 出現場所が埋まっていたら積み上がり
+  g.piece = p;
+  g.next = blkRandPair(); // 次のセットを決めて NEXT 表示を更新する
+  blkRenderNext();
+  return true;
+}
+/* 同じ色が縦横につながって4つ以上そろった塊（消去対象）を全部探して返す */
+function blkFindGroups(){
+  const g = blockGame; if(!g) return [];
+  const seen = g.grid.map(r=>r.map(()=>false));
+  const kill = [];
+  for(let y=0; y<BLK_ROWS; y++){
+    for(let x=0; x<BLK_COLS; x++){
+      const v = g.grid[y][x];
+      if(!v || seen[y][x]) continue;
+      const group = [], stack = [[x, y]];
+      seen[y][x] = true;
+      while(stack.length){
+        const cur = stack.pop(); group.push(cur);
+        for(const d of [[1,0],[-1,0],[0,1],[0,-1]]){
+          const nx = cur[0] + d[0], ny = cur[1] + d[1];
+          if(nx<0 || nx>=BLK_COLS || ny<0 || ny>=BLK_ROWS || seen[ny][nx] || g.grid[ny][nx]!==v) continue;
+          seen[ny][nx] = true; stack.push([nx, ny]);
+        }
+      }
+      if(group.length>=4) kill.push.apply(kill, group);
+    }
+  }
+  return kill;
+}
+/* 全列を下へ詰める（消えた分の落下） */
+function blkCompact(){
+  const g = blockGame; if(!g) return;
+  for(let x=0; x<BLK_COLS; x++){
+    const stack = [];
+    for(let y=BLK_ROWS-1; y>=0; y--) if(g.grid[y][x]) stack.push(g.grid[y][x]);
+    for(let y=BLK_ROWS-1; y>=0; y--) g.grid[y][x] = stack.length ? stack.shift() : 0;
+  }
+}
+/* 消去判定（非同期）: そろった塊があれば点滅アニメーション＋効果音を入れてから
+   消し、列ごとに落として連鎖を続ける。終わったら done(連鎖数) を呼ぶ。
+   スコアは 消した数×3×連鎖数（連鎖で伸びる） */
+function blkResolve(done){
+  const g = blockGame;
+  if(!g){ if(done) done(0); return; }
+  let chain = 0;
+  const step = ()=>{
+    if(!blockGame || blockGame!==g){ if(done) done(chain); return; }
+    const kill = blkFindGroups();
+    if(!kill.length){ g.flash = null; if(done) done(chain); return; }
+    chain++;
+    g.flash = {};
+    for(const c of kill) g.flash[c[0] + "," + c[1]] = true;
+    blkRender(); // 点滅開始
+    blip(740 + chain*120, .1, "square", .09, 0); // 消去の効果音（連鎖で少しずつ高く）
+    blip(1180 + chain*120, .14, "sine", .1, .07);
+    setTimeout(()=>{
+      if(!blockGame || blockGame!==g){ if(done) done(chain); return; }
+      for(const c of kill) g.grid[c[1]][c[0]] = 0;
+      g.score += kill.length * 3 * chain;
+      g.cleared += kill.length;
+      g.flash = null;
+      blkCompact();
+      blkSchedule(); // スコアが上がったら落下スピードも段階的に上げる
+      blkRender(); blkHint();
+      step(); // 落ちた先で またそろえば連鎖
+    }, 400);
+  };
+  step();
+}
+function blkLock(){
+  const g = blockGame; if(!g || !g.piece) return;
+  const fresh = [];
+  for(const c of blkCells(g.piece)){ g.grid[c.y][c.x] = c.c + 1; fresh.push({ x: c.x, y: c.y }); }
+  g.piece = null;
+  g.busy = true; // 分離落下・消去アニメーション中は次の落下と操作を受け付けない
+  blip(240,.06,"square",.07,0);
+  blkRender();
+  /* 着地した2個のうち、下に支えがない側のブロックは分離して単独で落ちる。
+     1マスずつ落として見せる（同列に2個ある時は下の個から処理する） */
+  const settleStep = ()=>{
+    if(!blockGame || blockGame!==g) return;
+    let moved = false;
+    fresh.sort((a, b)=> b.y - a.y);
+    for(const f of fresh){
+      if(f.y+1 < BLK_ROWS && g.grid[f.y+1][f.x]===0){
+        g.grid[f.y+1][f.x] = g.grid[f.y][f.x];
+        g.grid[f.y][f.x] = 0;
+        f.y++;
+        moved = true;
+      }
+    }
+    blkRender();
+    if(moved){ setTimeout(settleStep, 65); return; }
+    // 両方とも着地が確定してから消去判定 → 次のセット
+    blkResolve((chain)=>{
+      if(!blockGame || blockGame!==g) return;
+      if(chain>0) playCatches = g.cleared;
+      g.busy = false;
+      blkRender(); blkHint();
+      if(!blkSpawn()){ blkGameOver(); return; } // 出現場所が埋まっていたら積み上がり＝終了
+      blkRender();
+    });
+  };
+  setTimeout(settleStep, 65);
+}
+function blkGameOver(){
+  const g = blockGame; if(!g || g.over) return;
+  g.over = true;
+  if(g.tickT){ clearInterval(g.tickT); g.tickT = null; }
+  blockAward = g.score; // 終了時点のスコアをそのままポイントにする
+  playCatches = g.cleared;
+  blkRender();
+  const msg = document.getElementById("blkMsg"); // 全画面では通常UIが隠れているので、終了表示はゲーム画面の中に出す
+  if(msg){ msg.textContent = "いっぱいに なったよ！ スコア " + g.score + "P"; msg.classList.remove("hidden"); }
+  const el = document.getElementById("modeHint"); if(el) el.textContent = "いっぱいに なったよ！ スコア " + g.score + "P";
+  blip(880, .12, "sine", .1, 0); blip(1320, .18, "sine", .1, .1); // 終了の合図（失敗音・失敗BGM・暗転は使わない）
+  setTimeout(()=>{ if(mode==="play" && playKind==="blocks") finishPlay(false, false, { blocksEnd: true }); }, 1000); // 積み上がりは失敗ではない: 失敗演出なしで結果発表へ進み、スコア分のポイントがもらえる
+}
+function startBlockGame(){
+  cleanupBlockGame();
+  blockAward = 0;
+  document.getElementById("device").classList.add("blkFull"); // ウインドウ全体をゲーム画面に切り替える（通常UIを隠す）
+  document.getElementById("blockLayer").classList.remove("hidden");
+  const msg = document.getElementById("blkMsg"); if(msg) msg.classList.add("hidden");
+  const grid = [];
+  for(let y=0; y<BLK_ROWS; y++) grid.push(new Array(BLK_COLS).fill(0));
+  blockGame = { grid: grid, piece: null, next: blkRandPair(), score: 0, cleared: 0, tickT: null, fast: false, over: false, busy: false, flash: null };
+  target = { x: 160, y: 40 }; // キャラは上の方で見守る
+  blkSpawn();
+  blkRender(); blkSchedule(); blkHint();
+  say("カラーブロック！ 同じ色を 4つ そろえて 消してね");
+}
+function cleanupBlockGame(){
+  if(blockGame){ if(blockGame.tickT) clearInterval(blockGame.tickT); blockGame = null; }
+  document.getElementById("device").classList.remove("blkFull"); // 通常画面に戻す
+  const layer = document.getElementById("blockLayer");
+  if(layer) layer.classList.add("hidden");
+  const msg = document.getElementById("blkMsg"); if(msg) msg.classList.add("hidden");
+  const board = document.getElementById("blkBoard");
+  if(board) board.innerHTML = "";
+}
+function blkBtn(id, down, up){
+  const b = document.getElementById(id); if(!b) return;
+  b.addEventListener("pointerdown", (e)=>{ e.preventDefault(); ensureAudio(); if(blockGame && !blockGame.over && mode==="play" && playKind==="blocks") down(); });
+  if(up){
+    b.addEventListener("pointerup", up);
+    b.addEventListener("pointerleave", up);
+    b.addEventListener("pointercancel", up);
+  }
+}
+blkBtn("blkLeft", ()=>{ if(blkMove(-1, 0)) blip(520,.04,"square",.05,0); });
+blkBtn("blkRight", ()=>{ if(blkMove(1, 0)) blip(520,.04,"square",.05,0); });
+blkBtn("blkRot", ()=>{ if(blkRotate()) blip(700,.05,"square",.06,0); });
+blkBtn("blkDown", ()=>{ blockGame.fast = true; blkSchedule(); blkMove(0, 1); }, ()=>{ if(blockGame){ blockGame.fast = false; blkSchedule(); } });
+/* ゲーム画面の「やめる」: 途中でやめた時はポイントなしで通常画面に戻る
+   （ポイントになるのは積み上がって終了した時だけ。finishPlay の blocks 報酬は
+   blockAward 経由で、途中終了では 0 のまま） */
+document.getElementById("blkQuit").addEventListener("click", ()=>{ ensureAudio(); if(blockGame && !blockGame.over && mode==="play" && playKind==="blocks") finishPlay(false, false, { quit: true }); });
+document.addEventListener("keydown", (e)=>{
+  if(!blockGame || blockGame.over || mode!=="play" || playKind!=="blocks" || screen!=="main") return;
+  if(e.key==="ArrowLeft") blkMove(-1, 0);
+  else if(e.key==="ArrowRight") blkMove(1, 0);
+  else if(e.key==="ArrowUp"){ e.preventDefault(); blkRotate(); }
+  else if(e.key==="ArrowDown") blkMove(0, 1);
+});
+/* ---------- あそぶ: フラッピールーパー（フラッピーバード風） ----------
+   タップでペットが羽ばたいて上昇し、離す（何もしない）と重力で落下する。
+   土管は右から流れてきて、上下の土管の すき間を くぐる。土管は
+   入り口（assets/flappy-rim.png）＋胴（assets/flappy-body.png）の2パーツを
+   組み合わせたもの（マゼンタ背景は透過済み）。上の土管は入り口を下端に
+   （上下反転）、下の土管は入り口を上端に置く。
+   土管を1本 越えるごとにポイント: 基本5P、越えるほどスクロールが速くなり、
+   1本あたりのポイントも上がって最大10P（3本ごとに+1P）。
+   土管か上下の端（遊び場の境。上段バーの下〜画面の下端）に当たったら
+   終了し、結果発表で合計ポイントを表示して OK で付与する（他の遊びと同じ形式。
+   finishPlay の flappy 報酬＝ flappyAward）。時間制限はない。
+   カラーブロックと同じく専用のゲーム画面で遊ぶ（startFlappyGame で .device に
+   flFull を付け、cleanupFlappyGame で外す。通常UIは CSS 側で隠れる）。
+   ペットは進行方向（右）を向いて泳ぐ（flSetPetY で faceDir を右に固定）。
+   ペットの位置は このゲームが直接 pos を決める（drawTank 側の移動計算は
+   playKind==="flappy" の間 止めてある）。当たり判定は実表示の矩形同士で行い、
+   ペット側は絵より一回り小さく取って見た目より厳しくしない */
+const FL_BODY_PATH = "assets/flappy-body.png";
+const FL_RIM_PATH = "assets/flappy-rim.png";
+const FL_PIPE_W = 16; // 土管の幅（画面幅に対する %）
+const FL_PET_X = 30;  // ペットの横位置（中心・画面幅に対する %）
+let flappyGame = null; // { state:"ready"|"playing"|"over", y, vy, pipes:[{el,topEl,botEl,x,passed}], passed, total, raf, lastTs, topPct, botPct }
+let flappyAward = 0;       // 終了時に finishPlay へ渡す合計ポイント
+let flappyPassedFinal = 0; // 終了時に finishPlay へ渡す「越えた土管の本数」
+function flPerPipe(passed){ return Math.min(10, 5 + Math.floor(passed / 3)); } // 1本あたりのポイント: 基本5P、3本ごとに+1P、最大10P
+function flSpeed(passed){ return Math.min(58, 27 + passed * 1.1); } // スクロール速度（画面幅 %/秒）: 越えるほど速くなる
+function flGap(passed){ return Math.max(27, 33 - passed * 0.25); } // すき間の高さ（画面高さに対する %）: 少しずつ狭くなる
+function flHint(){ const el = document.getElementById("modeHint"); if(el && playKind==="flappy") el.textContent = playHintText(); }
+function flHud(){
+  const g = flappyGame; if(!g) return;
+  const sc = document.getElementById("flScore"); if(sc) sc.textContent = g.total;
+  const ps = document.getElementById("flPassed"); if(ps) ps.textContent = g.passed;
+  const nx = document.getElementById("flNextPt"); if(nx) nx.textContent = "つぎの土管 " + flPerPipe(g.passed) + "P";
+}
+function flMsgShow(t){
+  const m = document.getElementById("flMsg"); if(!m) return;
+  if(t){ m.textContent = t; m.classList.remove("hidden"); } else m.classList.add("hidden");
+}
+function flMakePipe(x){
+  const g = flappyGame;
+  const gap = flGap(g.passed);
+  const lo = g.topPct + gap/2 + 3, hi = g.botPct - gap/2 - 3;
+  const gc = hi > lo ? lo + Math.random() * (hi - lo) : (g.topPct + g.botPct) / 2; // すき間の中心
+  const gapTop = gc - gap/2, gapBot = gc + gap/2;
+  const el = document.createElement("div");
+  el.className = "flPipe"; el.style.left = x + "%";
+  const top = document.createElement("div");
+  top.className = "flSeg flTop"; top.style.height = gapTop + "%";
+  const tb = assetImg(FL_BODY_PATH); tb.className = "flBody"; tb.alt = ""; tb.draggable = false;
+  const tr = assetImg(FL_RIM_PATH); tr.className = "flRim"; tr.alt = ""; tr.draggable = false;
+  top.appendChild(tb); top.appendChild(tr);
+  const bot = document.createElement("div");
+  bot.className = "flSeg flBot"; bot.style.height = (100 - gapBot) + "%";
+  const bb = assetImg(FL_BODY_PATH); bb.className = "flBody"; bb.alt = ""; bb.draggable = false;
+  const br = assetImg(FL_RIM_PATH); br.className = "flRim"; br.alt = ""; br.draggable = false;
+  bot.appendChild(bb); bot.appendChild(br);
+  el.appendChild(top); el.appendChild(bot);
+  document.getElementById("flPipes").appendChild(el);
+  return { el: el, topEl: top, botEl: bot, x: x, passed: false };
+}
+function flSetPetY(){
+  const g = flappyGame; if(!g) return;
+  faceDir = 1; // 進行方向（右）を向いて泳ぐ。土管は右から流れてくるので常に右向きに固定する（ゲーム開始時点の向きに引きずられて左向きにならないように）
+  pos.x = FL_PET_X / 100 * 320; pos.y = g.y / 100 * 156;
+  target.x = pos.x; target.y = pos.y;
+  charEl.style.left = FL_PET_X + "%";
+  charEl.style.top = g.y + "%";
+}
+function flFlap(){
+  const g = flappyGame;
+  if(!g || g.state === "over" || mode !== "play" || playKind !== "flappy") return;
+  touch();
+  if(g.state === "ready"){ g.state = "playing"; flMsgShow(""); }
+  g.vy = -57; // 羽ばたき: 上向きの初速（画面高さ %/秒）
+  blip(540, .06, "sine", .08, 0);
+}
+function flCrash(){
+  const g = flappyGame; if(!g || g.state === "over") return;
+  g.state = "over";
+  if(g.raf) cancelAnimationFrame(g.raf); g.raf = null;
+  flappyAward = g.total;
+  flappyPassedFinal = g.passed;
+  setTempAnim("curious", 900);
+  flMsgShow("おわり！ 土管 " + g.passed + "本・" + g.total + "P");
+  log("🎮 フラッピールーパー終了: 土管 " + g.passed + "本・" + g.total + "P");
+  setTimeout(()=>{ if(mode === "play" && playKind === "flappy") finishPlay(false, false, { flappyEnd: true }); }, 1100); // ぶつかっても失敗ではない: カラーブロックの積み上がりと同じく失敗演出なしで結果発表へ進み、合計ポイントがもらえる
+}
+function flTick(ts){
+  const g = flappyGame; if(!g) return;
+  g.raf = requestAnimationFrame(flTick);
+  if(!g.lastTs) g.lastTs = ts;
+  let dt = (ts - g.lastTs) / 1000; g.lastTs = ts;
+  if(dt > 0.05) dt = 0.05; // タブ復帰時などの大きな跳びを抑える
+  if(g.state === "ready"){ // スタート待ち: 遊び場の中央で ふわふわ浮く
+    g.y = (g.topPct + g.botPct) / 2 + Math.sin(ts / 380) * 1.6;
+    flSetPetY();
+    return;
+  }
+  if(g.state !== "playing") return;
+  // ペット: 重力で落ち、タップの羽ばたきで上がる
+  g.vy = Math.min(80, g.vy + 155 * dt);
+  g.y += g.vy * dt;
+  // 土管: 右から左へ流す。間隔を空けて次々出す
+  const sp = flSpeed(g.passed);
+  let needSpawn = true;
+  for(const p of g.pipes){ if(p.x > 46) needSpawn = false; p.x -= sp * dt; p.el.style.left = p.x + "%"; }
+  if(needSpawn) g.pipes.push(flMakePipe(104));
+  // 画面の左へ出た土管を片付ける／越えた土管を数える
+  const layer = document.getElementById("flappyLayer");
+  const lr = layer.getBoundingClientRect();
+  const cr = charEl.getBoundingClientRect();
+  for(let i = g.pipes.length - 1; i >= 0; i--){
+    const p = g.pipes[i];
+    if(p.x + FL_PIPE_W < -4){ p.el.remove(); g.pipes.splice(i, 1); continue; }
+    if(!p.passed && p.x + FL_PIPE_W < FL_PET_X){ // 土管の右端がペットを過ぎたら「越えた」
+      p.passed = true;
+      const pts = flPerPipe(g.passed);
+      g.passed++; g.total += pts; playCatches = g.passed;
+      blip(880, .07, "sine", .1, 0); blip(1318, .1, "sine", .1, .06);
+      flHud(); flHint();
+    }
+  }
+  flSetPetY();
+  // 当たり判定: ペットの当たり箱は絵より一回り小さく取る（見た目より厳しくしない）
+  const hx0 = cr.left + cr.width * 0.30, hx1 = cr.right - cr.width * 0.30;
+  const hy0 = cr.top + cr.height * 0.24, hy1 = cr.bottom - cr.height * 0.24;
+  const topPx = lr.top + lr.height * g.topPct / 100, botPx = lr.top + lr.height * g.botPct / 100;
+  if(hy0 <= topPx || hy1 >= botPx){ flCrash(); return; } // 上下の端に当たった
+  for(const p of g.pipes){
+    for(const seg of [p.topEl, p.botEl]){
+      const r = seg.getBoundingClientRect();
+      if(r.height < 2) continue;
+      const sx0 = r.left + r.width * 0.05, sx1 = r.right - r.width * 0.05;
+      if(hx0 < sx1 && hx1 > sx0 && hy0 < r.bottom && hy1 > r.top){ flCrash(); return; }
+    }
+  }
+}
+function startFlappyGame(){
+  cleanupFlappyGame();
+  flappyAward = 0; flappyPassedFinal = 0;
+  const dev = document.getElementById("device");
+  dev.classList.add("flappyOn"); // ペットを土管より手前に出す
+  dev.classList.add("flFull"); // 専用ゲーム画面に切り替える（通常の水槽UIを隠す。カラーブロックの blkFull と同じ方式）
+  document.getElementById("flappyLayer").classList.remove("hidden");
+  document.getElementById("flPipes").innerHTML = "";
+  /* 遊び場は専用画面の全域（上段バーの下〜画面の下端まで）。通常画面の帯
+     （セリフ・ステータス）に合わせた hideSafeBand は使わず、上段バー
+     （#flBar）の実測の下端から決める（topPct/botPct はレイヤー高さに対する %） */
+  const layerR = document.getElementById("flappyLayer").getBoundingClientRect();
+  const barR = document.getElementById("flBar").getBoundingClientRect();
+  let topPct = layerR.height > 0 ? (barR.bottom - layerR.top) / layerR.height * 100 + 2 : 16;
+  let botPct = 98;
+  if(botPct - topPct < 40){ topPct = 24; botPct = 92; } // 万一バーが広すぎる場合のフォールバック
+  flappyGame = { state: "ready", y: (topPct + botPct) / 2, vy: 0, pipes: [], passed: 0, total: 0, raf: null, lastTs: 0, topPct: topPct, botPct: botPct };
+  flappyGame.pipes.push(flMakePipe(104));
+  flSetPetY(); flHud(); flHint();
+  flMsgShow("タップで スタート！");
+  flappyGame.raf = requestAnimationFrame(flTick);
+  say("フラッピールーパー！ タップで 羽ばたいて、土管の すき間を くぐってね");
+}
+function cleanupFlappyGame(){
+  if(flappyGame){ if(flappyGame.raf) cancelAnimationFrame(flappyGame.raf); flappyGame = null; }
+  document.getElementById("device").classList.remove("flappyOn");
+  document.getElementById("device").classList.remove("flFull"); // 専用ゲーム画面から通常画面に戻す
+  const layer = document.getElementById("flappyLayer");
+  if(layer) layer.classList.add("hidden");
+  const pipes = document.getElementById("flPipes");
+  if(pipes) pipes.innerHTML = "";
+  flMsgShow("");
+}
+document.getElementById("flappyLayer").addEventListener("pointerdown", (e)=>{
+  if(e.target && e.target.closest && e.target.closest("#flQuit")) return; // やめるボタンは羽ばたきにしない
+  e.preventDefault(); ensureAudio(); flFlap();
+});
+/* ゲーム画面の「やめる」: 途中でやめた時はポイントなしで通常画面に戻る
+   （ポイントになるのは当たって終了した時だけ。finishPlay の flappy 報酬は flappyAward 経由） */
+document.getElementById("flQuit").addEventListener("click", ()=>{ ensureAudio(); if(flappyGame && flappyGame.state !== "over" && mode === "play" && playKind === "flappy") finishPlay(false, false, { quit: true }); });
+document.addEventListener("keydown", (e)=>{
+  if(!flappyGame || flappyGame.state === "over" || mode !== "play" || playKind !== "flappy" || screen !== "main") return;
+  if(e.key === " " || e.key === "ArrowUp"){ e.preventDefault(); ensureAudio(); flFlap(); }
+});
 function refreshFoodChips(){
   document.querySelectorAll("#foodBand [data-food]").forEach(b=>{
     b.classList.toggle("foodsel", b.dataset.food===selectedFood);
@@ -3167,7 +4931,9 @@ function spawnHeart(px, py, big){
 }
 /* ---------- モード切替ボタン ---------- */
 function onFeedBtn(){
-  ensureAudio(); if(!S || screen!=="main") return; touch(); if(wakeTap()) return;
+  ensureAudio(); if(!S || screen!=="main") return; touch();
+  if(placeMode){ flashHint("配置中は「決定」を 押してね"); return; }
+  if(wakeTap()) return;
   setMode("feed");
 }
 document.getElementById("btnFeed").addEventListener("click", onFeedBtn);
@@ -3183,6 +4949,7 @@ document.querySelectorAll("#foodBand [data-food]").forEach(b=>{
 });
 function onCleanBtn(){
   ensureAudio(); if(!S || screen!=="main") return; touch();
+  if(placeMode){ flashHint("配置中は「決定」を 押してね"); return; }
   wakeTap(); // 寝ていたら起こすだけにして、そうじモードへの切替は止めない（押したら必ず苔落としモードに入る）
   setMode("clean");
 }
@@ -3198,6 +4965,7 @@ function doPet(){
 }
 function onPlayBtn(){
   ensureAudio(); if(!S || screen!=="main") return; touch();
+  if(placeMode){ flashHint("配置中は「決定」を 押してね"); return; }
   if(mode!=="play"){
     if(wakeTap()) return;
     if(S.stats.energy < CONFIG.CARE.play.needEnergy){ say(pick(LINES.playTired)); return; }
@@ -3244,7 +5012,7 @@ tankEl.addEventListener("pointerdown", (e)=>{
       if(p.cx >= vx0-12 && p.cx <= vx1+12 && p.cy >= vy0-12 && p.cy <= vy1+12) catchHide(p);
     }
     else if(playKind==="chase" && p.cx >= cr.left-6 && p.cx <= cr.right+6 && p.cy >= cr.top-6 && p.cy <= cr.bottom+6) catchPlay(p);
-    /* 泡キャッチ・まねっこ・選択中は、水槽タップでは何も起きない（泡とパッドが自分のタップを受ける） */
+    /* まねっこ・選択中は、水槽タップでは何も起きない（パッドが自分のタップを受ける） */
   }
   else { // 通常モード: タップした場所へ寄ってきて、セリフを1つ話す。
     // そのまま指を滑らせて キャラの体を擦る（なぞる）と「なでる」が発動する
@@ -3337,20 +5105,30 @@ function renderStats(){
   const daysTagEl = document.getElementById("daysTag"); if(daysTagEl) daysTagEl.textContent = "いっしょに " + (S.days || 1) + "日目";
   box.innerHTML = STAT_DEFS.map(([k,label,col])=>{ const v=Math.round(S.stats[k]); const low = v<25; return '<div class="st"><span class="stLab">'+label+'</span><div class="stRow"><div class="bar"><i style="width:'+v+'%;background:'+(low ? "#e0483e" : col)+'"></i></div><b'+(low ? ' style="color:#d43a2f"' : '')+'>'+v+'</b></div></div>'; }).join("");
   syncMoss(); // 苔の表示も全モードで追従させる（掃除中は syncMoss 側で除外）
+  try{ renderFurniture(); }catch(e){} // 置いた家具の表示もセーブに追従させる
 }
 /* 上部バー（名前・種族などのキャラ情報表示）は廃止。情報はセリフ帯の名前表示のみ */
 function showScreen(){
   document.getElementById("device").classList.toggle("covered", screen!=="main");
+  if(screen!=="gate"){ const rc = document.getElementById("roomConn"); if(rc) rc.classList.add("hidden"); } // 接続中表示はゲート画面（と finishBoot の入室直後）だけに出す
   document.getElementById("gateScreen").classList.toggle("hidden", screen!=="gate");
   document.getElementById("nameScreen").classList.toggle("hidden", screen!=="name");
   document.getElementById("settingsScreen").classList.toggle("hidden", screen!=="settings");
+  document.getElementById("shopScreen").classList.toggle("hidden", screen!=="shop");
+  document.getElementById("catalogScreen").classList.toggle("hidden", screen!=="catalog");
+  document.getElementById("roomScreen").classList.toggle("hidden", screen!=="room");
+  if(screen==="room"){ try{ const rp=document.getElementById("roomPoints"); if(rp) rp.textContent = "ポイント " + pointsText(); }catch(e){} } // おへやを開いたら見出しの横に所持ポイントを出す（お店・模様替えから戻った時も最新にする）
+  document.getElementById("arrangeScreen").classList.toggle("hidden", screen!=="arrange");
   document.getElementById("letterScreen").classList.toggle("hidden", screen!=="letters");
+  document.getElementById("winBackdrop").classList.toggle("hidden", !(screen==="settings" || screen==="shop" || screen==="catalog" || screen==="letters" || screen==="room" || screen==="arrange"));
+  document.getElementById("winCloseBtn").classList.toggle("hidden", !(screen==="settings" || screen==="shop" || screen==="catalog" || screen==="letters" || screen==="room" || screen==="arrange"));
   document.getElementById("eggScreen").classList.toggle("hidden", screen!=="egg");
   document.getElementById("deadScreen").classList.toggle("hidden", screen!=="dead");
   document.getElementById("char").style.visibility = (screen==="main" && S) ? "visible" : "hidden";
   if(screen==="egg"){ drawEggStage(); }
   if(screen==="main" && S){ renderStats(); syncMoss(); }
   applyModeUI();
+  try{ syncPlaceBar(); }catch(e){} // 配置モードのバーはメイン画面＋配置モード中だけ出す
   try{ updateLetterBtn(); }catch(e){} // お手紙ボタンは水槽画面＋共有中の時だけ出す
 }
 /* 声のON/OFF（設定画面のボタンから使う） */
@@ -3547,10 +5325,37 @@ function updateRoomPassUI(){
 let sharedUpdatedAt = 0; // いま手元にある共有データの updatedAt（これより新しいものだけ取り込む）
 let applyingRemote = false, shareDirty = false, shareSaveTimer = null;
 function setShareState(t){ log("🐾 " + t); }
+/* 画面中央の「○○のお部屋に接続中。」表示（トップページの説明テキストの代わり）。
+   ○○は その部屋のキャラクター名。接続中は S がまだ読み込まれていないことが
+   あるので、端末内の控え（前回その部屋で保存したセーブ）からも名前を拾う */
+let roomConnTimer = null;
+function roomConnName(){
+  if(S && S.name) return S.name;
+  try{
+    const raw = localStorage.getItem(CONFIG.SAVE_KEY);
+    if(raw){ const d = JSON.parse(raw); if(d && d.S && d.S.name) return d.S.name; }
+  }catch(e){}
+  return "";
+}
+function updateRoomConn(){
+  const el = document.getElementById("roomConn"); if(!el) return;
+  const nm = roomConnName();
+  el.textContent = nm ? nm + "のお部屋に接続中。" : "お部屋に接続中。";
+}
+function showRoomConn(){
+  updateRoomConn();
+  const el = document.getElementById("roomConn"); if(el) el.classList.remove("hidden");
+}
+function hideRoomConn(){
+  if(roomConnTimer){ clearTimeout(roomConnTimer); roomConnTimer = null; }
+  const el = document.getElementById("roomConn"); if(el) el.classList.add("hidden");
+}
 function gateShow(which){
   ["gateLoading","gateSetup","gateEnter","gateOffline"].forEach(id=>{
     const el = document.getElementById(id); if(el) el.classList.toggle("hidden", id!==which);
   });
+  if(which==="gateLoading"){ if(roomConnTimer){ clearTimeout(roomConnTimer); roomConnTimer = null; } showRoomConn(); }
+  else hideRoomConn();
 }
 async function hashPass(str){
   // 日本語（ひらがな・カタカナ・漢字）でもそのまま使えるよう、文字列を
@@ -3619,6 +5424,7 @@ function refreshFromRemote(){
     if(!Array.isArray(S.poops)) S.poops = []; if(!Array.isArray(S.poopDue)) S.poopDue = []; // 旧セーブ互換: うんち
     if(!Array.isArray(S.mossSpots) || typeof S.mossAcc!=="number") ensureMoss(); // 旧セーブ互換: 苔（初回だけ今の清潔度に合わせて初期化）
     if(S.bellyZeroSince===undefined) S.bellyZeroSince = 0; // 旧セーブ互換: おなか0の継続記録（未記録は0扱い。0のままなら次回の実時間減衰で記録が始まる）
+    ensureShopFields(); // 旧セーブ互換: ポイント・所有家具/壁紙・配置・適用中の壁紙
     ensureReaperFields(); // 旧セーブ互換: 死神の出現回数・確率軽減
     gameSpeed = "normal"; ensureRealTimeFields(); // 共有で受け取った子も実時間1倍にそろえる（時刻・日数を現実に合わせる）
     if(S.voice && !S.voice.type) S.voice.type = "normal";
@@ -3779,7 +5585,7 @@ function renderLetters(){
     }
     const b = document.createElement("div"); b.className = "lBody";
     const f = document.createElement("div"); f.className = "lFrom";
-    f.textContent = m.from + (m.fromPet ? "（" + m.fromPet + "の おうちから）" : "");
+    f.textContent = m.from;
     if(!m.read){ const s = document.createElement("span"); s.className = "lNew"; s.textContent = "NEW"; f.appendChild(s); }
     const t = document.createElement("div"); t.className = "lText"; t.textContent = m.body;
     const dt = document.createElement("div"); dt.className = "lDate"; dt.textContent = m.at ? new Date(m.at).toLocaleString("ja-JP") : "";
@@ -3888,18 +5694,91 @@ function refreshSentPassSel(){
   sel.classList.toggle("hidden", !arr.length || !!replyTo);
 }
 /* ---------- お手紙を送る（宛先は相手の合言葉。履歴からも選べる） ---------- */
-/* 送信時のキャラ写真: いま水槽に表示されているキャラの姿を小さい画像にする */
+/* 送信時の写真: キャラ単体ではなく「水槽全体」を小さい画像にする。
+   サイズ（120×120・JPEG）は従来のまま変えない。中身は、いまの壁紙を
+   全面に敷き、配置中の家具を（位置・回転・反転・大きさ・重なり順を
+   そのまま反映して）並べ、その上にペットを現在の位置・向き・大きさで
+   重ねた1枚にする。水の汚れの濁りもメイン画面と同じ計算で薄く重ねる。
+   座標は水槽の論理座標（320×156）を写真の正方形へ写す: 横は 120/320、
+   縦位置は 120/156 で換算し、絵そのものは縦横比を保って描く（引き伸ばして
+   歪ませない）。壁紙はメイン画面と同じ cover 方式で正方形いっぱいに敷く */
 function captureCharPhoto(){
   try{
-    const img = document.getElementById("char");
-    if(!img || !img.naturalWidth) return null;
+    if(!S) return null;
     const cv = document.createElement("canvas"); cv.width = 120; cv.height = 120;
     const cx = cv.getContext("2d");
-    cx.fillStyle = "#74c9de"; cx.fillRect(0,0,120,120); // 水槽の水色を背景に
-    cx.imageSmoothingEnabled = false; // ドット絵のまま写す
-    const sc = Math.min(120/img.naturalWidth, 120/img.naturalHeight);
-    const w = Math.round(img.naturalWidth*sc), h = Math.round(img.naturalHeight*sc);
-    cx.drawImage(img, Math.round((120-w)/2), Math.round((120-h)/2), w, h);
+    const X = (lx)=> lx/320*120, Y = (ly)=> ly/156*120; // 論理座標→写真座標
+    // 1) 壁紙（選んでいなければ水色ベタ塗り。メイン画面の drawTank と同じ）
+    const wpImg = (typeof wpImage==="function") ? wpImage(S.wallpaper) : null;
+    if(wpImg && wpImg.complete && wpImg.naturalWidth > 0){
+      cx.imageSmoothingEnabled = true; // 壁紙イラストは滑らかに縮小する
+      try{ cx.imageSmoothingQuality = "high"; }catch(e){}
+      const iw = wpImg.naturalWidth, ih = wpImg.naturalHeight;
+      let sw = iw, sh = iw; // 正方形（アスペクト1）に合う切り取り範囲を中央から取る
+      if(sh > ih){ sh = ih; sw = ih; }
+      cx.drawImage(wpImg, (iw-sw)/2, (ih-sh)/2, sw, sh, 0, 0, 120, 120);
+    } else {
+      cx.fillStyle = "#74c9de"; cx.fillRect(0,0,120,120); // 水槽の水色を背景に
+    }
+    // 2) 水の汚れの濁り（メイン画面と同じ式。清潔度が低いほど茶色く濁る）
+    try{
+      const dirt = 1 - (S.stats ? S.stats.water : 100)/100;
+      if(dirt > 0.2){
+        const murk = Math.min(1, (dirt-0.2)/0.8);
+        const mR = Math.round(120 - 38*murk), mG = Math.round(98 - 6*murk), mB = Math.round(40 - 16*murk);
+        cx.fillStyle = "rgba(" + mR + "," + mG + "," + mB + "," + (0.10 + murk*0.40).toFixed(3) + ")";
+        cx.fillRect(0, 0, 120, 120);
+        if(murk > 0.35){
+          cx.fillStyle = "rgba(72,96,42," + ((murk-0.35)*0.32).toFixed(3) + ")";
+          cx.fillRect(0, 0, 120, 120);
+        }
+      }
+    }catch(e){}
+    cx.imageSmoothingEnabled = false; // 家具とペットはドット絵のまま写す
+    // 3) 家具: placedFn の並び順（後ろ＝手前）どおりに、位置・回転（r×90°）・
+    //    反転（f）・大きさ（s）をメイン画面の fnTransform と同じ意味で再現する。
+    //    基準の幅はメイン画面と同じ「水槽幅の26%」
+    const placed = Array.isArray(S.placedFn) ? S.placedFn : [];
+    for(const p of placed){
+      if(!p || typeof fnValid!=="function" || !fnValid(p.id)) continue; // 廃止した家具は写さない
+      let fimg = null;
+      try{ const el = (typeof fnEls!=="undefined" && fnEls.get) ? fnEls.get(p.id) : null; if(el && el.naturalWidth) fimg = el; }catch(e){}
+      if(!fimg || !fimg.naturalWidth) continue; // 読み込み済みの家具だけ写す
+      const fw = 120 * 0.26, fh = fw * fimg.naturalHeight / fimg.naturalWidth;
+      cx.save();
+      cx.translate(X(p.x||0), Y(p.y||0));
+      cx.rotate(((p.r||0)*90) * Math.PI/180);
+      if(p.f) cx.scale(-1, 1);
+      const sc = p.s || 1; cx.scale(sc, sc);
+      cx.drawImage(fimg, -fw/2, -fh/2, fw, fh);
+      cx.restore();
+    }
+    // 4) ペット: 現在の位置・表示幅・向き（拗ね／泳ぐ方向の反転）・色味フィルタを再現する
+    const img = document.getElementById("char");
+    if(img && img.naturalWidth){
+      let wLog = 148; // 論理座標での表示幅（メイン画面の描画ループと同じ計算）
+      try{
+        const g = growth();
+        wLog = (CONFIG.CHAR_W[g.key] || 148) * (S.sizeMul||1) * sizeScale();
+        if(Date.now() < frontBoostUntil) wLog *= 1.12;
+        if(wLog * img.naturalHeight / img.naturalWidth > 150) wLog = 150 * img.naturalWidth / img.naturalHeight;
+      }catch(e){}
+      const pw = X(wLog), ph = pw * img.naturalHeight / img.naturalWidth;
+      let hopOff = 0; // びっくり反応の小さな跳ねも位置に含める
+      try{ if(hopUntil && Date.now() < hopUntil){ const hp = 1 - (hopUntil - Date.now())/550; hopOff = -Math.sin(hp*Math.PI)*15; } }catch(e){}
+      let flipSign = 1;
+      try{
+        const aDef = ACTION_BY_ID[currentAnimSet()];
+        flipSign = (S.sulking ? -1 : 1) * ((aDef && aDef.flip) ? faceDir : 1);
+      }catch(e){}
+      cx.save();
+      cx.translate(X(pos.x), Y(pos.y + hopOff));
+      if(flipSign < 0) cx.scale(-1, 1);
+      try{ const f = charFilter(); cx.filter = f ? f : "none"; }catch(e){}
+      cx.drawImage(img, -pw/2, -ph/2, pw, ph);
+      cx.restore();
+      try{ cx.filter = "none"; }catch(e){}
+    }
     return cv.toDataURL("image/jpeg", 0.72);
   }catch(e){ return null; }
 }
@@ -4065,6 +5944,7 @@ function acceptShared(data){
   }
   saveLocal();
   shareMode = "shared";
+  try{ updateRoomConn(); }catch(e){} // 部屋の子の名前が分かったので、中央の接続中表示の名前を合わせる
   if(pendingRoomPass){ rememberRoomPass(pendingRoomPass); pendingRoomPass = ""; } // 部屋が開けたので、入力された合言葉を この端末に覚える
   updateRoomPassUI();
   setShareState("共有中（家族と おなじ子）");
@@ -4201,6 +6081,13 @@ refreshUserNameUI();
 
 /* ---------- 設定画面（画面下の歯車ボタンから直接開く。パスワード認証は廃止） ---------- */
 function closeToMain(){
+  // ウインドウを閉じて水槽に戻る時は配置モードも終わらせる（バーとドラッグ可が残らないように）
+  if(typeof placeMode!=="undefined" && placeMode){
+    placeMode = false;
+    const dev = document.getElementById("device"); if(dev) dev.classList.remove("placing");
+    hideFnStoreZone();
+    save();
+  }
   screen = (S ? "main" : "egg"); showScreen();
 }
 document.getElementById("btnSettingsGear").addEventListener("click", ()=>{ ensureAudio(); openSettings(); });
@@ -4368,6 +6255,7 @@ function finishBoot(){
     if(!Array.isArray(S.poops)) S.poops = []; if(!Array.isArray(S.poopDue)) S.poopDue = []; // 旧セーブ互換: うんち
     if(!Array.isArray(S.mossSpots) || typeof S.mossAcc!=="number") ensureMoss(); // 旧セーブ互換: 苔（初回だけ今の清潔度に合わせて初期化）
     if(S.bellyZeroSince===undefined) S.bellyZeroSince = 0; // 旧セーブ互換: おなか0の継続記録（未記録は0扱い。0のままなら直後の実時間減衰で記録が始まる）
+    ensureShopFields(); // 旧セーブ互換: ポイント・所有家具/壁紙・配置・適用中の壁紙
     ensureReaperFields(); // 旧セーブ互換: 死神の出現回数・確率軽減
     gameSpeed = "normal"; // 保存済みの速度設定があっても実時間1倍に固定する
     ensureRealTimeFields(); // 旧セーブ互換: 実時間の誕生時刻・最終判定時刻（加速で膨らんだ日数は現実の暦日に是正される）
@@ -4385,6 +6273,11 @@ function finishBoot(){
     }
   } else screen = "egg";
   showScreen();
+  if(screen==="main" && S && shareMode==="shared"){ // 部屋に入った直後は、画面の真ん中に「○○のお部屋に接続中。」を少しの間出す
+    showRoomConn();
+    if(roomConnTimer) clearTimeout(roomConnTimer);
+    roomConnTimer = setTimeout(hideRoomConn, 3000);
+  }
   if(screen==="main" && S) setTimeout(()=>{ try{ say(pickWithName(LINES.boot, LINES.bootName, 0.85)); }catch(e){} }, 600);
 }
 screen = "gate"; showScreen();
