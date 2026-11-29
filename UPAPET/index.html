@@ -28,6 +28,14 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
 .shellRing::after{content:"";display:none}
 .shellDeco{position:absolute;inset:0;z-index:2;pointer-events:none}
 .shellDeco svg{position:absolute;filter:drop-shadow(0 1px 1px rgba(180,80,130,.3))}
+/* フレーム装飾テーマ（設定画面で切り替え。テーマ名は .shell の deco-* クラス。
+   帯の中の飾りアイコンは JS（DECO_THEMES）が #shellDeco に生成し、ここでは
+   本体の地の色・地の模様だけをテーマごとに変える。画面窓（.device）には重ねない。
+   deco-star が現行の見た目で、.shell の基本スタイルそのもの（上書きなし） */
+.shell.deco-dots{background-color:#bfe6f2;background-image:radial-gradient(circle,rgba(255,255,255,.85) 5.5px,transparent 6.5px),radial-gradient(circle,rgba(255,143,181,.45) 4px,transparent 5px),linear-gradient(165deg,#dcf4fd 0%,#b5e2f4 52%,#93d2ee 100%);background-size:64px 64px,64px 64px,cover;background-position:0 0,32px 32px,0 0;box-shadow:0 18px 44px rgba(70,140,180,.32),inset 0 3px 8px rgba(255,255,255,.8),inset 0 -12px 24px rgba(70,150,190,.25)}
+.shell.deco-flower{background-color:#ffe9c9;background-image:radial-gradient(circle,rgba(255,255,255,.5) 3.4px,transparent 4.4px),radial-gradient(circle,rgba(255,170,190,.35) 3.4px,transparent 4.4px),linear-gradient(165deg,#fff3d6 0%,#ffe3c2 52%,#ffd7ae 100%);background-size:52px 52px,52px 52px,cover;background-position:0 0,26px 26px,0 0;box-shadow:0 18px 44px rgba(190,130,60,.3),inset 0 3px 8px rgba(255,255,255,.8),inset 0 -12px 24px rgba(200,130,60,.22)}
+.shell.deco-bubble{background-color:#a8dcf0;background-image:radial-gradient(circle,transparent 5px,rgba(255,255,255,.5) 5.5px,transparent 7px),radial-gradient(circle,transparent 3.4px,rgba(255,255,255,.4) 3.9px,transparent 5px),linear-gradient(165deg,#cdeffb 0%,#9fd8f2 52%,#74c2e8 100%);background-size:58px 58px,58px 58px,cover;background-position:0 0,29px 29px,0 0;box-shadow:0 18px 44px rgba(50,120,170,.35),inset 0 3px 8px rgba(255,255,255,.8),inset 0 -12px 24px rgba(50,130,180,.28)}
+.shell.deco-note{background-color:#d9c8f5;background-image:radial-gradient(circle,rgba(255,255,255,.55) 3.4px,transparent 4.4px),radial-gradient(circle,rgba(255,255,255,.35) 3.4px,transparent 4.4px),linear-gradient(165deg,#e9ddff 0%,#d3bdf7 52%,#bd9df0 100%);background-size:52px 52px,52px 52px,cover;background-position:0 0,26px 26px,0 0;box-shadow:0 18px 44px rgba(130,90,190,.32),inset 0 3px 8px rgba(255,255,255,.75),inset 0 -12px 24px rgba(130,90,190,.25)}
 .shellBtns{display:flex;justify-content:center;align-items:flex-start;gap:30px;padding-top:12px}
 .shellBtns .sbWrap{display:flex;flex-direction:column;align-items:center;gap:4px}
 .shellBtns .sb{width:44px;height:44px;border-radius:50%;box-shadow:0 4px 8px rgba(190,90,140,.35),inset 0 3px 5px rgba(255,255,255,.85),inset 0 -4px 6px rgba(160,70,120,.25);border:2px solid rgba(255,255,255,.65);padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -223,16 +231,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
 <div class="wrap">
 <div class="shell" id="shell">
   <div class="shellRing"></div>
-  <div class="shellDeco" aria-hidden="true">
-    <svg style="top:5px;left:13%;width:27px" viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z" fill="#ffd94d" stroke="rgba(190,120,20,.35)" stroke-width=".8"/></svg>
-    <svg style="top:4px;right:12%;width:27px" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" fill="#ff6b9d"/></svg>
-    <svg style="top:9px;left:31%;width:18px" viewBox="0 0 24 24"><path d="M12 1l2.5 8.5L23 12l-8.5 2.5L12 23l-2.5-8.5L1 12l8.5-2.5z" fill="#ffffff" opacity=".92"/></svg>
-    <svg style="top:9px;right:31%;width:18px" viewBox="0 0 24 24"><path d="M12 1l2.5 8.5L23 12l-8.5 2.5L12 23l-2.5-8.5L1 12l8.5-2.5z" fill="#9fe8d8"/></svg>
-    <svg style="bottom:25px;left:5.5%;width:21px" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" fill="#ff9ec2"/></svg>
-    <svg style="bottom:25px;right:5.5%;width:21px" viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z" fill="#ffe066" stroke="rgba(190,120,20,.35)" stroke-width=".8"/></svg>
-    <svg style="bottom:24px;left:23%;width:15px" viewBox="0 0 24 24"><path d="M12 1l2.5 8.5L23 12l-8.5 2.5L12 23l-2.5-8.5L1 12l8.5-2.5z" fill="#ffffff" opacity=".8"/></svg>
-    <svg style="bottom:24px;right:23%;width:15px" viewBox="0 0 24 24"><path d="M12 1l2.5 8.5L23 12l-8.5 2.5L12 23l-2.5-8.5L1 12l8.5-2.5z" fill="#ffd1e8"/></svg>
-  </div>
+  <!-- フレームの帯の飾りアイコンは JS（DECO_THEMES）がテーマに応じてここへ生成する -->
+  <div class="shellDeco" id="shellDeco" aria-hidden="true"></div>
 <div class="device" id="device">
   <div id="idleClock">00:00</div>
   <button id="btnLight" aria-label="電気（消灯モードの切り替え）" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4.9 12c.6.5 1 1.2 1.1 2h7.6c.1-.8.5-1.5 1.1-2A7 7 0 0 0 12 2z"/></svg></button>
@@ -331,6 +331,13 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
     <div class="setRow"><span class="lab">ウーパールーパーが この名前で 呼びかけます。名前は この端末だけに 保存されます。</span><button id="btnSetUserName">変更</button></div>
     <div class="setSec">表示</div>
     <div class="setRow"><span class="lab">時計表示（5秒 さわらないと 出てくる 時計）</span><button id="btnSetClock">ON</button></div>
+    <div class="setRow"><span class="lab">まわりの かざり（がめんの まわりの もよう）</span><select id="setDecoSel">
+      <option value="star">ほしと ハート</option>
+      <option value="dots">みずたま</option>
+      <option value="flower">おはな</option>
+      <option value="bubble">あわ</option>
+      <option value="note">おんぷ</option>
+    </select></div>
     <div class="setSec setGone">音とカメラ</div>
     <div class="setRow setGone"><span class="lab">声</span><button id="btnSetVoice">ON</button></div>
     <div class="setRow setGone"><span class="lab">カメラ（動き検知）</span><button id="btnSetCam">OFF</button></div>
@@ -1025,6 +1032,49 @@ try{ const rawC = localStorage.getItem(CLOCK_POS_KEY); if(rawC){ const pc = JSON
   el.addEventListener("pointerup", endDrag);
   el.addEventListener("pointercancel", endDrag);
 })();
+/* ---------- フレーム装飾テーマ（端末ごとの設定。設定画面の「まわりの かざり」で切り替え） ----------
+   テーマは5種類: star=ほしとハート（従来の見た目）/ dots=みずたま / flower=おはな /
+   bubble=あわ / note=おんぷ。本体の地の色・地の模様は CSS の .shell.deco-* が持ち、
+   帯の中の飾りアイコンはここ（DECO_THEMES）が #shellDeco へ SVG を生成する。
+   飾りは今まで通りフレームの帯（上の帯と下の帯）の中だけに置き、画面窓には重ねない。
+   選択は localStorage（この端末だけ）に保存し、家族の共有データには入れない */
+const DECO_KEY = "upapet_deco_theme";
+const DECO_SHAPES = {
+  star:   (c)=>'<path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z" fill="'+c+'" stroke="rgba(120,80,20,.3)" stroke-width=".8"/>',
+  heart:  (c)=>'<path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" fill="'+c+'"/>',
+  spark:  (c)=>'<path d="M12 1l2.5 8.5L23 12l-8.5 2.5L12 23l-2.5-8.5L1 12l8.5-2.5z" fill="'+c+'"/>',
+  dot:    (c)=>'<circle cx="12" cy="12" r="9" fill="'+c+'"/>',
+  flower: (c)=>'<g fill="'+c+'"><circle cx="12" cy="6.4" r="4.3"/><circle cx="17.3" cy="10.3" r="4.3"/><circle cx="15.3" cy="16.5" r="4.3"/><circle cx="8.7" cy="16.5" r="4.3"/><circle cx="6.7" cy="10.3" r="4.3"/></g><circle cx="12" cy="12" r="3.3" fill="#ffcf4d"/>',
+  bubble: ()=>'<circle cx="12" cy="12" r="9.3" fill="rgba(255,255,255,.22)" stroke="rgba(255,255,255,.95)" stroke-width="1.7"/><ellipse cx="8.4" cy="7.8" rx="3.1" ry="1.9" fill="rgba(255,255,255,.9)" transform="rotate(-32 8.4 7.8)"/>',
+  note:   (c)=>'<path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z" fill="'+c+'"/>'
+};
+/* 飾りの配置は従来と同じ8か所（上の帯4つ・下の帯4つ）。pos はそのまま style に入る */
+const DECO_POS = ["top:5px;left:13%","top:9px;left:31%","top:9px;right:31%","top:4px;right:12%","bottom:25px;left:5.5%","bottom:24px;left:23%","bottom:24px;right:23%","bottom:25px;right:5.5%"];
+const DECO_THEMES = {
+  star:   [ ["star","#ffd94d",27],["spark","#ffffff",18],["spark","#9fe8d8",18],["heart","#ff6b9d",27],["heart","#ff9ec2",21],["spark","#ffffff",15],["spark","#ffd1e8",15],["star","#ffe066",21] ],
+  dots:   [ ["dot","#ff8fb5",24],["dot","#ffffff",15],["dot","#ffd94d",15],["dot","#7fd8c0",24],["dot","#ffd94d",19],["dot","#ffffff",13],["dot","#ff8fb5",13],["dot","#ffffff",19] ],
+  flower: [ ["flower","#ff8fb5",27],["spark","#ffffff",16],["flower","#ffffff",18],["flower","#ffb3d9",27],["flower","#ffd166",21],["spark","#ffffff",14],["flower","#c3a6e8",15],["flower","#ff8fb5",21] ],
+  bubble: [ ["bubble","",26],["bubble","",17],["spark","#ffffff",15],["bubble","",22],["bubble","",20],["bubble","",13],["bubble","",14],["bubble","",18] ],
+  note:   [ ["note","#8b5cf6",26],["spark","#ffffff",16],["note","#ff8fb5",18],["note","#ffffff",26],["note","#ff8fb5",20],["spark","#ffe066",14],["note","#7fd8c0",15],["note","#8b5cf6",20] ]
+};
+let decoTheme = "star";
+try{ const v = localStorage.getItem(DECO_KEY); if(v && DECO_THEMES[v]) decoTheme = v; }catch(e){}
+function applyDecoTheme(){
+  const shell = document.getElementById("shell"); if(!shell) return;
+  shell.classList.remove("deco-star","deco-dots","deco-flower","deco-bubble","deco-note");
+  shell.classList.add("deco-" + decoTheme);
+  const box = document.getElementById("shellDeco"); if(!box) return;
+  box.innerHTML = DECO_THEMES[decoTheme].map((it, i)=>{
+    return '<svg style="' + DECO_POS[i] + ';width:' + it[2] + 'px" viewBox="0 0 24 24">' + DECO_SHAPES[it[0]](it[1]) + '</svg>';
+  }).join("");
+}
+function setDecoTheme(name){
+  if(!DECO_THEMES[name]) return;
+  decoTheme = name;
+  try{ localStorage.setItem(DECO_KEY, name); }catch(e){}
+  applyDecoTheme();
+}
+applyDecoTheme();
 document.addEventListener("pointerdown", ensureAudio, {passive:true});
 document.addEventListener("touchstart", ensureAudio, {passive:true});
 document.addEventListener("touchend", ensureAudio, {passive:true});
@@ -3383,6 +3433,8 @@ function syncSettingsUI(){
   if(un && document.activeElement !== un) un.value = userName;
   document.getElementById("btnSetVoice").textContent = voiceOn ? "ON" : "OFF";
   document.getElementById("btnSetClock").textContent = clockOn ? "ON" : "OFF";
+  const dsel = document.getElementById("setDecoSel");
+  if(dsel) dsel.value = decoTheme;
   document.getElementById("btnSetCam").textContent = camOn ? "ON" : "OFF";
   const ss = document.getElementById("setSpeedSel");
   if(ss) ss.value = gameSpeed;
@@ -3408,6 +3460,10 @@ document.getElementById("btnSetClock").addEventListener("click", (e)=>{
   ensureAudio();
   toggleClock();
   e.target.textContent = clockOn ? "ON" : "OFF";
+});
+document.getElementById("setDecoSel").addEventListener("change", (e)=>{
+  ensureAudio();
+  setDecoTheme(e.target.value); // 選んだ瞬間にフレームへ反映し、この端末に保存する
 });
 document.getElementById("btnSetCam").addEventListener("click", (e)=>{
   toggleCam();
