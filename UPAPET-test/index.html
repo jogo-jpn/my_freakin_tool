@@ -61,6 +61,11 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
    pointer-events:none なので時計へのタップも下の水槽・画面全体の操作として扱われる） */
 #idleClock{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:12;font-size:16cqw;font-weight:800;letter-spacing:.04em;color:#fff;background:rgba(30,24,20,.55);padding:.6cqw 4.5cqw;border-radius:3.5cqw;pointer-events:none;opacity:0;transition:opacity .6s ease;font-variant-numeric:tabular-nums;line-height:1.2;text-align:center;white-space:nowrap}
 #idleClock.show{opacity:1;pointer-events:auto;cursor:grab;touch-action:none}
+/* 部屋への接続中表示（画面の真ん中。トップページ＝合言葉の画面で接続している間と、
+   部屋に入った直後にだけ出す。文字は JS の updateRoomConn が
+   「○○のお部屋に接続中。」に合わせる。pointer-events:none で操作は妨げない） */
+#roomConn{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:35;max-width:88%;background:rgba(30,24,20,.62);color:#fff;font-size:5.4cqw;font-weight:800;letter-spacing:.03em;line-height:1.5;text-align:center;padding:2.2cqw 5cqw;border-radius:3.5cqw;pointer-events:none}
+.device.blkFull #roomConn,.device.flFull #roomConn{display:none!important}
 /* セリフ帯（1行スクロール、水槽に重ねる半透明オーバーレイ） */
 .speech{position:absolute;left:0;right:0;top:var(--sat);z-index:8;min-height:max(40px,10.5cqw);display:flex;align-items:center;gap:1.6cqw;padding:.6cqw 2cqw;background:rgba(43,33,24,.82);color:#ffe9c9;pointer-events:none}
 .speech .nm{flex:0 0 auto;font-size:4.2cqw;color:#ffb7cd;font-weight:700;white-space:nowrap;max-width:26%;overflow:hidden;text-overflow:ellipsis;padding-right:1.4cqw;border-right:1px solid rgba(255,233,201,.28)}
@@ -462,6 +467,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
   <div class="shellDeco" id="shellDeco" aria-hidden="true"></div>
 <div class="device" id="device">
   <div id="idleClock">00:00</div>
+  <div id="roomConn" class="hidden"></div>
   <button id="btnLight" aria-label="電気（消灯モードの切り替え）" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4.9 12c.6.5 1 1.2 1.1 2h7.6c.1-.8.5-1.5 1.1-2A7 7 0 0 0 12 2z"/></svg></button>
   <div class="speech"><span class="nm" id="speechName"></span><div class="speechView" id="speechView"><span id="speechText"></span></div></div>
   <div class="tank" id="tank">
@@ -566,25 +572,21 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
     <div class="row" style="width:100%"><button id="btnFarewell" class="primary">お見送りする</button></div>
   </section>
   <section class="screen hidden" id="gateScreen">
-    <h2>🐾 みんなで おせわ</h2>
     <div id="gateLoading">
-      <div class="line">共有の 水槽に つないでいます…</div>
     </div>
     <div id="gateSetup" class="hidden">
-      <div class="line">家族で育てるための「合言葉」を決めてね。</div>
       <input id="passNew1" type="text" placeholder="合言葉（4文字以上・日本語もOK）" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="ja">
       <input id="passNew2" type="text" placeholder="合言葉を もう一度" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="ja">
       <div class="gateErr" id="setupErr"></div>
       <div class="row"><button id="btnPassSetup" class="primary">合言葉を決めて 共有をはじめる</button></div>
     </div>
     <div id="gateEnter" class="hidden">
-      <div class="line">合言葉で その部屋の子に 会えます。</div>
       <input id="passIn" type="text" placeholder="合言葉（日本語もOK）" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="ja">
       <div class="gateErr" id="enterErr"></div>
       <div class="row"><button id="btnPassEnter" class="primary">ひらく</button></div>
     </div>
     <div id="gateOffline" class="hidden">
-      <div class="line" id="offlineMsg">共有の 水槽に つなげませんでした。</div>
+      <div class="line" id="offlineMsg"></div>
       <div class="row"><button id="btnLocalOnly" class="primary">この端末だけで はじめる</button></div>
     </div>
   </section>
@@ -679,18 +681,18 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
     <div class="setNote">あそぶモードの ゲームで ポイントを 貯めて、家具と 壁紙を 買おう。</div>
     <div class="row" style="margin-top:2cqw"><button id="btnShopToCatalog">インテリア図鑑を 見る</button></div>
     <div class="setSec">カラーチェンジ</div>
-    <div class="setNote" id="colorChangeNote"></div>
     <div class="row" style="margin-top:1.5cqw"><button id="btnColorChange">🎨 カラーチェンジ（300P）</button></div>
     <div id="colorChangePane" class="hidden">
+      <div class="setNote" id="colorChangeNote"></div>
       <div class="setNote">見本は 今の子の 姿に その色味を あてた ものだよ。変えたい 色味を 選んでね。選んだら 300Pを 引いて、すぐ その 色味に 変わるよ（支払い 1回で 変更は 1回だけ）。</div>
       <div class="itemGrid" id="colorVarGrid"></div>
       <div class="row" style="margin-top:1.5cqw"><button id="btnColorChangeCancel">やめる</button></div>
     </div>
     <div class="setMsg" id="colorChangeMsg"></div>
     <div class="setSec">転生</div>
-    <div class="setNote" id="rebornNote"></div>
     <div class="row" style="margin-top:1.5cqw"><button id="btnReborn">🔄 転生（300P）</button></div>
     <div id="rebornConfirm" class="hidden">
+      <div class="setNote" id="rebornNote"></div>
       <div class="setNote" id="rebornConfirmText"></div>
       <div class="row" style="margin-top:1.5cqw"><button id="btnRebornYes">転生する</button><button id="btnRebornNo">やめる</button></div>
     </div>
@@ -860,7 +862,7 @@ CONFIG — 調整値はここに集約。表示は iPhone フルスクリーン�
 水槽ロジカル座標は 320×156 を画面いっぱいに引き伸ばして使う。
 ============================================================ */
 /* アプリのバージョン（画面右下に小さく表示する。上げる時はここだけ変える） */
-const APP_VERSION = "v2.1";
+const APP_VERSION = "v2.2";
 try{ document.getElementById("versionTag").textContent = APP_VERSION; }catch(e){}
 /* ---------- 起動時の自動アップデート確認 ----------
    ページを開いた時に、キャッシュを使わず自分のHTMLを取り直して
@@ -5079,6 +5081,7 @@ function renderStats(){
 /* 上部バー（名前・種族などのキャラ情報表示）は廃止。情報はセリフ帯の名前表示のみ */
 function showScreen(){
   document.getElementById("device").classList.toggle("covered", screen!=="main");
+  if(screen!=="gate"){ const rc = document.getElementById("roomConn"); if(rc) rc.classList.add("hidden"); } // 接続中表示はゲート画面（と finishBoot の入室直後）だけに出す
   document.getElementById("gateScreen").classList.toggle("hidden", screen!=="gate");
   document.getElementById("nameScreen").classList.toggle("hidden", screen!=="name");
   document.getElementById("settingsScreen").classList.toggle("hidden", screen!=="settings");
@@ -5293,10 +5296,37 @@ function updateRoomPassUI(){
 let sharedUpdatedAt = 0; // いま手元にある共有データの updatedAt（これより新しいものだけ取り込む）
 let applyingRemote = false, shareDirty = false, shareSaveTimer = null;
 function setShareState(t){ log("🐾 " + t); }
+/* 画面中央の「○○のお部屋に接続中。」表示（トップページの説明テキストの代わり）。
+   ○○は その部屋のキャラクター名。接続中は S がまだ読み込まれていないことが
+   あるので、端末内の控え（前回その部屋で保存したセーブ）からも名前を拾う */
+let roomConnTimer = null;
+function roomConnName(){
+  if(S && S.name) return S.name;
+  try{
+    const raw = localStorage.getItem(CONFIG.SAVE_KEY);
+    if(raw){ const d = JSON.parse(raw); if(d && d.S && d.S.name) return d.S.name; }
+  }catch(e){}
+  return "";
+}
+function updateRoomConn(){
+  const el = document.getElementById("roomConn"); if(!el) return;
+  const nm = roomConnName();
+  el.textContent = nm ? nm + "のお部屋に接続中。" : "お部屋に接続中。";
+}
+function showRoomConn(){
+  updateRoomConn();
+  const el = document.getElementById("roomConn"); if(el) el.classList.remove("hidden");
+}
+function hideRoomConn(){
+  if(roomConnTimer){ clearTimeout(roomConnTimer); roomConnTimer = null; }
+  const el = document.getElementById("roomConn"); if(el) el.classList.add("hidden");
+}
 function gateShow(which){
   ["gateLoading","gateSetup","gateEnter","gateOffline"].forEach(id=>{
     const el = document.getElementById(id); if(el) el.classList.toggle("hidden", id!==which);
   });
+  if(which==="gateLoading"){ if(roomConnTimer){ clearTimeout(roomConnTimer); roomConnTimer = null; } showRoomConn(); }
+  else hideRoomConn();
 }
 async function hashPass(str){
   // 日本語（ひらがな・カタカナ・漢字）でもそのまま使えるよう、文字列を
@@ -5885,6 +5915,7 @@ function acceptShared(data){
   }
   saveLocal();
   shareMode = "shared";
+  try{ updateRoomConn(); }catch(e){} // 部屋の子の名前が分かったので、中央の接続中表示の名前を合わせる
   if(pendingRoomPass){ rememberRoomPass(pendingRoomPass); pendingRoomPass = ""; } // 部屋が開けたので、入力された合言葉を この端末に覚える
   updateRoomPassUI();
   setShareState("共有中（家族と おなじ子）");
@@ -6213,6 +6244,11 @@ function finishBoot(){
     }
   } else screen = "egg";
   showScreen();
+  if(screen==="main" && S && shareMode==="shared"){ // 部屋に入った直後は、画面の真ん中に「○○のお部屋に接続中。」を少しの間出す
+    showRoomConn();
+    if(roomConnTimer) clearTimeout(roomConnTimer);
+    roomConnTimer = setTimeout(hideRoomConn, 3000);
+  }
   if(screen==="main" && S) setTimeout(()=>{ try{ say(pickWithName(LINES.boot, LINES.bootName, 0.85)); }catch(e){} }, 600);
 }
 screen = "gate"; showScreen();
