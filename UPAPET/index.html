@@ -478,6 +478,32 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
 .sendSpark.pink{background:#f78fb8}
 @keyframes sendSparkFly{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}18%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1)}}
 @media (prefers-reduced-motion: reduce){#sendFx{display:none}}
+/* お手紙の下書きプレビュー: 「この内容で送る」を押した後、実際に送る前に
+   送る内容（水槽写真・本文・プレゼント・宛先）を見せて「送る／やめる」を
+   選ばせる確認ウィンドウ。模様替えの小ウィンドウ（#arrFnPop）と同じ流儀で、
+   お手紙画面（z-index:40）より上に重ねる。「やめる」を押しても入力欄の
+   内容は消さず、作成画面にそのまま戻る */
+#draftPreview{position:absolute;inset:0;z-index:45;display:flex;align-items:center;justify-content:center;background:rgba(26,16,30,.55);padding:5cqw;box-sizing:border-box}
+#draftPreview .draftCard{background:var(--panel);color:var(--ink);border:3px solid #7c4a63;border-radius:16px;box-shadow:0 16px 44px rgba(24,8,24,.5);padding:4.5cqw;width:88%;max-width:330px;box-sizing:border-box;display:flex;flex-direction:column;gap:2cqw;max-height:94%;overflow-y:auto;touch-action:pan-y}
+#draftPreview h3{font-size:5.8cqw;font-weight:800;margin:0;line-height:1.3}
+#draftPreview .draftTo{font-size:4.9cqw;font-weight:800;line-height:1.45;word-break:break-word}
+#draftPreview .draftTo .draftToLab{color:var(--sub);font-size:3.9cqw;font-weight:700;display:block}
+#draftPreview .draftPhotoWrap{text-align:center}
+#draftPhoto{width:56cqw;height:56cqw;max-width:210px;max-height:210px;object-fit:cover;border-radius:12px;border:1.5px solid var(--line);background:#74c9de;display:inline-block}
+#draftPreview .draftPhotoNone{font-size:4.2cqw;color:var(--sub);font-weight:700;padding:6cqw 2cqw;border:1.5px dashed var(--line);border-radius:12px;text-align:center}
+#draftPreview .draftBodyBox{background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:2.8cqw 3.2cqw;color:#2e2129}
+#draftPreview .draftBodyLab{font-size:3.6cqw;font-weight:800;color:#5f4656;margin-bottom:.8cqw}
+#draftBody{font-size:4.6cqw;line-height:1.55;word-break:break-word;white-space:pre-wrap}
+#draftPreview .draftGift{font-size:4.6cqw;font-weight:800;color:#c2437e;line-height:1.45}
+#draftPreview .draftGift.none{color:var(--sub);font-weight:700}
+#draftPreview .draftNote{font-size:3.7cqw;color:var(--sub);line-height:1.5}
+#draftPreview .gateErr{margin-top:0}
+#draftPreview .gateErr:empty{display:none}
+#draftPreview .draftBtns{display:flex;gap:2cqw;width:100%;margin-top:1cqw}
+#draftPreview .draftBtns button{flex:1;font-family:inherit;font-size:5.2cqw;font-weight:800;border-radius:99px;padding:2.2cqw;cursor:pointer;border:1.5px solid var(--line);background:var(--btn);color:var(--ink)}
+#draftPreview .draftBtns #btnDraftSend{background:var(--accent);border-color:var(--accent);color:#fff}
+#draftPreview .draftBtns button:active{transform:scale(.96)}
+#draftPreview .draftBtns button:disabled{opacity:.45;cursor:default}
 /* カメラ動き検知の作業用要素（画面には出さない。設定画面のカメラON/OFFで使う） */
 .camHidden{position:absolute;left:-9999px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}
 .camHidden video{width:1px;height:1px}
@@ -701,6 +727,20 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
   </section>
   <!-- お手紙の送信アニメーション用オーバーレイ（中身は JS が送信成功時に作る） -->
   <div id="sendFx" class="hidden" aria-hidden="true"></div>
+  <!-- お手紙の下書きプレビュー: 送る前に内容を確認して「送る／やめる」を選ぶ確認ウィンドウ。
+       中身（宛先・写真・本文・プレゼント）は JS が送信準備のたびに下書きから流し込む -->
+  <div id="draftPreview" class="hidden" role="dialog" aria-modal="true" aria-label="送る前の確認">
+    <div class="draftCard">
+      <h3>この内容で 送る？</h3>
+      <div class="draftTo"><span class="draftToLab">あて先</span><span id="draftTo"></span></div>
+      <div class="draftPhotoWrap"><img id="draftPhoto" alt="一緒に送る水槽の写真"><div id="draftPhotoNone" class="draftPhotoNone hidden">写真は ありません</div></div>
+      <div class="draftBodyBox"><div class="draftBodyLab">メッセージ</div><div id="draftBody"></div></div>
+      <div class="draftGift" id="draftGift"></div>
+      <div class="gateErr" id="draftErr"></div>
+      <div class="draftNote">「やめる」を押すと、書いた内容は そのまま残るよ。</div>
+      <div class="draftBtns"><button id="btnDraftCancel">やめる</button><button id="btnDraftSend">送る</button></div>
+    </div>
+  </div>
   <section class="screen hidden" id="shopScreen">
     <h2>🛒 お店</h2>
     <div class="setRow"><span class="lab">ポイント</span><b class="ptsVal" id="shopPoints">0P</b></div>
@@ -909,7 +949,7 @@ CONFIG — 調整値はここに集約。表示は iPhone フルスクリーン�
 水槽ロジカル座標は 320×156 を画面いっぱいに引き伸ばして使う。
 ============================================================ */
 /* アプリのバージョン（画面右下に小さく表示する。上げる時はここだけ変える） */
-const APP_VERSION = "v2.6";
+const APP_VERSION = "v2.7";
 try{ document.getElementById("versionTag").textContent = APP_VERSION; }catch(e){}
 /* ---------- 起動時の自動アップデート確認 ----------
    ページを開いた時に、キャッシュを使わず自分のHTMLを取り直して
@@ -2541,7 +2581,7 @@ document.addEventListener("contextmenu", (e)=>{
   // 設定画面（#settingsScreen）と あそび選択画面（#playSelect）と お手紙画面（#letterScreen）の中だけは
   // 縦スクロールを許可する（どちらも CSS で touch-action:pan-y を指定済み）
   dev.addEventListener("touchmove", (e)=>{
-    if(e.target && e.target.closest && e.target.closest("#settingsScreen, #playSelect, #letterScreen, #shopScreen, #catalogScreen, #roomScreen, #arrangeScreen")) return;
+    if(e.target && e.target.closest && e.target.closest("#settingsScreen, #playSelect, #letterScreen, #shopScreen, #catalogScreen, #roomScreen, #arrangeScreen, #draftPreview")) return;
     e.preventDefault();
   }, {passive:false});
   // PCブラウザのトラックパッドピンチ／Ctrl+ホイール拡大もゲーム画面内では抑止
@@ -5779,6 +5819,7 @@ async function deleteLetter(m){
 }
 function openLetters(){
   ensureAudio();
+  try{ hideDraftPreview(); }catch(e){} // 開き直した時は下書きプレビューが残らないようにする
   screen = "letters"; showScreen();
   selectedLetterId = null; confirmDeleteId = null;
   clearReplyTo(); // 開き直した時は返信モードを解除して通常の送信フォームにする
@@ -5997,10 +6038,69 @@ function playSendAnim(photoData, bodyText){
   }catch(e){}
 }
 let msgSending = false;
+/* ---------- 下書きプレビュー（送信前の確認ステップ） ----------
+   「この内容で送る」を押したら、いきなり送らず、まず下書きプレビューを出す。
+   バリデーション（空欄・合言葉の長さ・自分の水槽チェック）は従来どおり
+   プレビューの前に行い、エラー時はプレビューを出さず従来のエラーメッセージを
+   作成画面に出す。プレビューの「送る」で初めて Firestore へ保存し、成功時に
+   送信アニメーションを出す。「やめる」ではプレビューを閉じるだけで、本文・
+   宛先・プレゼントの選択は一切消さない（入力欄には触れない）。
+   写真はプレビュー準備時に captureCharPhoto() で撮ったものを保持し、
+   プレビュー表示・実際の送信・送信アニメーションで同じ1枚を使う */
+let pendingDraft = null; // { toHash, passText, body, giftVal, photoData, destLabel, wasReply } | null
+let draftPreparing = false;
+function hideDraftPreview(){
+  pendingDraft = null;
+  const pv = document.getElementById("draftPreview"); if(pv) pv.classList.add("hidden");
+  const de = document.getElementById("draftErr"); if(de) de.textContent = "";
+  const bs = document.getElementById("btnDraftSend");
+  if(bs){ bs.disabled = false; bs.textContent = "送る"; }
+  const bc = document.getElementById("btnDraftCancel"); if(bc) bc.disabled = false;
+}
+function showDraftPreview(d){
+  const toEl = document.getElementById("draftTo"); if(toEl) toEl.textContent = d.destLabel;
+  const bodyEl = document.getElementById("draftBody"); if(bodyEl) bodyEl.textContent = d.body;
+  const giftEl = document.getElementById("draftGift");
+  if(giftEl){
+    if(d.giftVal){ giftEl.textContent = "🎁 プレゼント： " + d.giftVal + "を 添えるよ"; giftEl.classList.remove("none"); }
+    else { giftEl.textContent = "プレゼント： なし"; giftEl.classList.add("none"); }
+  }
+  const im = document.getElementById("draftPhoto"), none = document.getElementById("draftPhotoNone");
+  if(d.photoData){
+    if(im){ im.src = d.photoData; im.classList.remove("hidden"); }
+    if(none) none.classList.add("hidden");
+  } else {
+    if(im){ im.removeAttribute("src"); im.classList.add("hidden"); }
+    if(none) none.classList.remove("hidden");
+  }
+  const de = document.getElementById("draftErr"); if(de) de.textContent = "";
+  const pv = document.getElementById("draftPreview"); if(pv) pv.classList.remove("hidden");
+}
+/* 宛先の子の名前を、相手の水槽ドキュメントから分かる時だけ拾う。
+   共有ドキュメントの data（セーブJSON）の中の S.name を読むだけ。
+   取れない・遅い時は null を返し、呼び出し側は合言葉ベースの表示に落とす */
+async function lookupDestPetName(toHash){
+  try{
+    if(!fbDb || !toHash) return null;
+    const snap = await Promise.race([
+      fbDb.collection(SHARE_COLLECTION).doc(toHash).get(),
+      new Promise((_, rej)=>setTimeout(()=>rej(new Error("timeout")), 3500))
+    ]);
+    if(!snap || !snap.exists) return null;
+    const d = snap.data() || {};
+    if(!d.data) return null;
+    const parsed = JSON.parse(d.data);
+    const nm = parsed && parsed.S && parsed.S.name ? String(parsed.S.name) : "";
+    return nm || null;
+  }catch(e){ return null; }
+}
+/* 「この内容で送る」: バリデーション → 下書きを組み立ててプレビューを出す（まだ送らない） */
 async function sendLetter(){
   const err = document.getElementById("msgErr"), msg = document.getElementById("msgSendMsg");
   err.textContent = ""; msg.textContent = "";
-  if(msgSending) return;
+  if(msgSending || draftPreparing) return;
+  const pv = document.getElementById("draftPreview");
+  if(pv && !pv.classList.contains("hidden")) return; // プレビュー表示中の二重起動を防ぐ
   if(!fbDb){ err.textContent = "共有に つながっていないので 送れません"; return; }
   const body = document.getElementById("msgBody").value.trim();
   if(!body){ err.textContent = "メッセージを 入れてね"; return; }
@@ -6015,30 +6115,73 @@ async function sendLetter(){
     toHash = await hashPass(passText);
   }
   if(sharePassHash && toHash === sharePassHash){ err.textContent = "自分の水槽には 送れないよ（別の部屋の 合言葉を 入れてね）"; return; }
-  msgSending = true;
+  draftPreparing = true;
+  const sendBtn = document.getElementById("btnMsgSend");
+  if(sendBtn){ sendBtn.disabled = true; sendBtn.textContent = "まってね…"; }
   try{
     const giftSel = document.getElementById("msgGiftSel");
     const giftVal = giftSel ? giftSel.value : "";
-    const photoData = captureCharPhoto(); // 送信アニメーションのサムネイルにも、送る写真そのものを使う
+    let destLabel;
+    if(replyTo){
+      destLabel = replyTo.label; // 返信は差出人の子の名前入りのラベルがそのまま宛先表示になる
+    } else {
+      const passShown = String(passText).normalize("NFC").trim();
+      destLabel = "合言葉「" + passShown + "」の お部屋";
+      const petName = await lookupDestPetName(toHash); // 相手の子の名前が分かればそちらも出す
+      if(petName) destLabel = petName + "の おうち（合言葉「" + passShown + "」）";
+    }
+    if(screen !== "letters") return; // 宛先確認の途中でお手紙画面を閉じていたら、プレビューは出さない
+    const photoData = captureCharPhoto(); // プレビュー・送信・アニメーションで同じ写真を使う
+    pendingDraft = { toHash: toHash, passText: passText, body: body, giftVal: giftVal, photoData: photoData, destLabel: destLabel, wasReply: !!replyTo };
+    showDraftPreview(pendingDraft);
+    log("✉️ お手紙の下書きプレビューを出した");
+  }finally{
+    draftPreparing = false;
+    if(sendBtn){ sendBtn.disabled = false; sendBtn.textContent = "この内容で 送る"; }
+  }
+}
+/* プレビューの「やめる」: プレビューを閉じて作成画面に戻る。入力内容は保持する */
+function cancelDraft(){
+  if(msgSending) return; // 送信処理中は閉じない
+  ensureAudio();
+  hideDraftPreview();
+  log("✉️ お手紙の送信を やめた（下書きは保持）");
+}
+/* プレビューの「送る」: ここで初めて実際に送信する。成功したら送信アニメーション */
+async function confirmSendDraft(){
+  const d = pendingDraft; if(!d || msgSending) return;
+  const err = document.getElementById("msgErr"), msg = document.getElementById("msgSendMsg");
+  const dErr = document.getElementById("draftErr");
+  const bs = document.getElementById("btnDraftSend"), bc = document.getElementById("btnDraftCancel");
+  msgSending = true;
+  if(bs){ bs.disabled = true; bs.textContent = "送っているよ…"; }
+  if(bc) bc.disabled = true;
+  if(dErr) dErr.textContent = "";
+  try{
     await fbDb.collection(MSG_COLLECTION).add({
-      to: toHash, from: userName || "だれか", fromPet: S ? S.name : "",
+      to: d.toHash, from: userName || "だれか", fromPet: S ? S.name : "",
       fromHash: sharePassHash || null, // 差出人の水槽ハッシュ。受け取った側が合言葉なしで返信できるように
-      body: body, photo: photoData, at: Date.now(), read: false,
-      gift: giftVal ? giftVal : null, giftTaken: false
+      body: d.body, photo: d.photoData, at: Date.now(), read: false,
+      gift: d.giftVal ? d.giftVal : null, giftTaken: false
     });
+    hideDraftPreview(); // 送信できたらプレビューを閉じる（入力欄の後片付けは従来どおり下で行う）
+    const giftSel = document.getElementById("msgGiftSel");
     document.getElementById("msgBody").value = "";
     if(giftSel) giftSel.value = "";
-    if(!replyTo){
-      rememberSentPass(passText); // 送れた合言葉は履歴に覚えて、次回ドロップダウンから選べるようにする
+    if(!d.wasReply){
+      rememberSentPass(d.passText); // 送れた合言葉は履歴に覚えて、次回ドロップダウンから選べるようにする
       document.getElementById("msgToInput").value = "";
     }
-    const wasReply = !!replyTo;
-    if(wasReply) clearReplyTo(); // 返信を送り終えたら通常の送信フォームに戻す
-    msg.textContent = wasReply ? "返信を 送ったよ！ 相手の水槽に 届きます" : "送ったよ！ 相手の水槽に 届きます";
-    playSendAnim(photoData, body); // 送信成功の合図に、手紙が相手へ飛んでいくアニメーションを出す（失敗時は出さない）
-    log(wasReply ? "✉️ お手紙に返信した" : "✉️ お手紙を送った");
+    if(d.wasReply) clearReplyTo(); // 返信を送り終えたら通常の送信フォームに戻す
+    msg.textContent = d.wasReply ? "返信を 送ったよ！ 相手の水槽に 届きます" : "送ったよ！ 相手の水槽に 届きます";
+    playSendAnim(d.photoData, d.body); // 送信成功の合図に、手紙が相手へ飛んでいくアニメーションを出す（失敗時は出さない）
+    log(d.wasReply ? "✉️ お手紙に返信した" : "✉️ お手紙を送った");
   }catch(e){
+    // 失敗時はプレビューを開いたままにして、その場で理由を見せて再試行できるようにする
+    if(dErr) dErr.textContent = "送れませんでした。接続を 確認して もう一度 試してね";
     err.textContent = "送れませんでした。接続を 確認して もう一度 試してね";
+    if(bs){ bs.disabled = false; bs.textContent = "送る"; }
+    if(bc) bc.disabled = false;
   }
   msgSending = false;
 }
@@ -6046,6 +6189,8 @@ document.getElementById("btnLetter").addEventListener("pointerdown", (e)=>{ e.st
 document.getElementById("btnLetter").addEventListener("click", ()=>{ if(screen==="main") openLetters(); });
 document.getElementById("btnLetterBack").addEventListener("click", ()=>{ ensureAudio(); closeToMain(); });
 document.getElementById("btnMsgSend").addEventListener("click", ()=>{ sendLetter(); });
+document.getElementById("btnDraftSend").addEventListener("click", ()=>{ ensureAudio(); confirmSendDraft(); });
+document.getElementById("btnDraftCancel").addEventListener("click", ()=>{ cancelDraft(); });
 /* ドロップダウンで合言葉を選んだら、そのまま合言葉入力欄へ入れる（直接入力もそのまま使える） */
 document.getElementById("msgToSel").addEventListener("change", (e)=>{
   const v = e.target.value;
@@ -6269,6 +6414,7 @@ refreshUserNameUI();
 
 /* ---------- 設定画面（画面下の歯車ボタンから直接開く。パスワード認証は廃止） ---------- */
 function closeToMain(){
+  try{ hideDraftPreview(); }catch(e){} // お手紙の下書きプレビューが開いたまま水槽に戻らないようにする
   // ウインドウを閉じて水槽に戻る時は配置モードも終わらせる（バーとドラッグ可が残らないように）
   if(typeof placeMode!=="undefined" && placeMode){
     placeMode = false;
