@@ -398,10 +398,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
       <option value="normal">実時間（現実と同じ・1時間＝1時間）</option>
     </select></div>
     <div class="setNote">時間は 現実と 同じ速さです。</div>
-    <div class="setSec">この部屋の合言葉</div>
-    <div class="roomPassBox" id="setCurrentPass">—</div>
-    <div class="setNote" id="setCurrentPassNote">この部屋の合言葉を家族や友達に教えると、一緒にこの子を育てられます。</div>
-    <div id="passRevealBox" class="hidden">
+    <div class="setSec setGone">この部屋の合言葉</div>
+    <div class="roomPassBox setGone" id="setCurrentPass">—</div>
+    <div class="setNote setGone" id="setCurrentPassNote">この部屋の合言葉を家族や友達に教えると、一緒にこの子を育てられます。</div>
+    <div id="passRevealBox" class="hidden setGone">
       <div class="setNote">合言葉を 入れて「表示する」を 押してね。</div>
       <input id="setPassReveal" type="text" placeholder="いまの部屋の合言葉" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="ja">
       <div class="gateErr" id="passRevealErr"></div>
@@ -501,7 +501,7 @@ CONFIG — 調整値はここに集約。表示は iPhone フルスクリーン�
 水槽ロジカル座標は 320×156 を画面いっぱいに引き伸ばして使う。
 ============================================================ */
 /* アプリのバージョン（画面右下に小さく表示する。上げる時はここだけ変える） */
-const APP_VERSION = "v1.8";
+const APP_VERSION = "v1.9";
 try{ document.getElementById("versionTag").textContent = APP_VERSION; }catch(e){}
 /* ---------- 起動時の自動アップデート確認 ----------
    ページを開いた時に、キャッシュを使わず自分のHTMLを取り直して
@@ -4332,7 +4332,7 @@ document.getElementById("btnGoRoom").addEventListener("click", async ()=>{
   err.textContent = "部屋に 移動しています…";
   try{
     const hash = await hashPass(p);
-    if(hash === sharePassHash){ rememberRoomPass(p); err.textContent = "それは いま いる部屋の 合言葉だよ（上の「この部屋の合言葉」に 表示しました）"; goingRoom = false; return; } // いまの合言葉を打ってくれた場合は、この端末にだけ覚えて表示する（共有データには出さない）
+    if(hash === sharePassHash){ rememberRoomPass(p); err.textContent = "それは いま いる部屋の 合言葉だよ"; goingRoom = false; return; } // いまの合言葉を打ってくれた場合は、この端末にだけ覚える（共有データには出さない）
     try{ if(shareDirty) flushShareSave(); }catch(e){} // いまの子の最新状態を その合言葉の置き場へ送ってから離れる
     if(shareSaveTimer){ clearTimeout(shareSaveTimer); shareSaveTimer = null; }
     if(shareUnsub){ try{ shareUnsub(); }catch(e){} shareUnsub = null; }
