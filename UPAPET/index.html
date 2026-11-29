@@ -64,6 +64,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
 #reaper{position:absolute;z-index:5;transform:translate(-50%,-50%);image-rendering:pixelated;display:none;cursor:pointer;touch-action:none;opacity:.5;filter:drop-shadow(0 2px 5px rgba(20,10,40,.4))}
 #reaper.bye{opacity:0;transition:opacity .9s ease}
 #reaperCount{position:absolute;z-index:6;transform:translate(-50%,-100%);background:rgba(28,22,44,.88);color:#e9e2ff;font-size:3.6cqw;font-weight:700;line-height:1.3;padding:.6cqw 2.2cqw;border-radius:99px;pointer-events:none;display:none;white-space:nowrap}
+/* 体の大きさ表示（水槽の左上に小さく。値は JS の displayCm() が正で、renderStats で更新する） */
+#sizeTag{position:absolute;left:2.5cqw;top:calc(var(--sat) + max(40px,10.5cqw) + 8px);z-index:7;background:rgba(30,24,20,.55);color:#ffe9c9;font-size:3.6cqw;font-weight:700;line-height:1.3;padding:.5cqw 2cqw;border-radius:99px;pointer-events:none;white-space:nowrap}
 /* モード中の操作ヒント */
 .modeHint{position:absolute;left:50%;top:calc(var(--sat) + max(40px,10.5cqw) + 10px);transform:translateX(-50%);z-index:7;max-width:92%;background:rgba(30,24,20,.78);color:#ffe9c9;font-size:4.4cqw;font-weight:700;line-height:1.45;text-align:center;padding:1.8cqw 3.4cqw;border-radius:99px;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* 餌やり: 飛んでいく餌（選んだ餌のイラスト） */
@@ -242,6 +244,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
     <div id="reaperCount"></div>
     <canvas id="mossCanvas" width="320" height="156"></canvas>
     <div id="zzz">Z z</div>
+    <div id="sizeTag"></div>
     <div class="modeHint hidden" id="modeHint"></div>
     <img id="foodProj" data-asset="assets/food-akamushi.png" alt="" draggable="false">
   </div>
@@ -326,6 +329,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
     <div class="setSec first">あなたの名前（この端末）</div>
     <input id="setUserName" type="text" placeholder="あなたの名前（10文字まで）" maxlength="10" autocomplete="off">
     <div class="setRow"><span class="lab">ウーパールーパーが この名前で 呼びかけます。名前は この端末だけに 保存されます。</span><button id="btnSetUserName">変更</button></div>
+    <div class="setSec">表示</div>
+    <div class="setRow"><span class="lab">時計表示（5秒 さわらないと 出てくる 時計）</span><button id="btnSetClock">ON</button></div>
     <div class="setSec setGone">音とカメラ</div>
     <div class="setRow setGone"><span class="lab">声</span><button id="btnSetVoice">ON</button></div>
     <div class="setRow setGone"><span class="lab">カメラ（動き検知）</span><button id="btnSetCam">OFF</button></div>
@@ -932,6 +937,11 @@ function ensureAudio(){
    常時表示ではない: タップ（操作）が5秒間無いと実際の現在時刻を水槽の真ん中に
    大きく自動表示し、どこかへのタップで消える。消えた後も5秒無操作で再表示する。
    見た目は1種に固定（タップで切り替わったりしない）。 */
+/* 時計表示の ON/OFF（設定画面で切り替える。端末ごとの表示設定なので
+   共有データには含めず、この端末にだけ覚える。既定は ON） */
+const CLOCK_ON_KEY = "upapet_clock_on";
+let clockOn = true;
+try{ clockOn = localStorage.getItem(CLOCK_ON_KEY) !== "0"; }catch(e){}
 let idleClockTimer = null, idleClockTick = null;
 function fmtClock(){
   const d = new Date();
@@ -947,6 +957,7 @@ function hideIdleClock(){
   if(idleClockTick){ clearInterval(idleClockTick); idleClockTick = null; }
 }
 function showIdleClock(){
+  if(!clockOn) return; // 時計表示OFFの間は出さない
   const el = document.getElementById("idleClock"); if(!el) return;
   el.textContent = fmtClock(); el.classList.add("show");
   startClockTick();
@@ -954,7 +965,16 @@ function showIdleClock(){
 function armIdleClock(){
   hideIdleClock();
   if(idleClockTimer) clearTimeout(idleClockTimer);
+  if(!clockOn) return; // 時計表示OFFの間はタイマーも張らない
   idleClockTimer = setTimeout(showIdleClock, 5000);
+}
+/* 設定画面の「時計表示」ボタンから呼ばれる。OFF にしたら表示中の時計も
+   すぐ消し、ON にしたら通常どおり5秒無操作で出るようにする */
+function toggleClock(){
+  clockOn = !clockOn;
+  try{ localStorage.setItem(CLOCK_ON_KEY, clockOn ? "1" : "0"); }catch(e){}
+  if(clockOn){ armIdleClock(); }
+  else { hideIdleClock(); if(idleClockTimer){ clearTimeout(idleClockTimer); idleClockTimer = null; } }
 }
 /* 時計へのタップは時計自身のハンドラが扱う（タップ=消える／ドラッグ=移動。
    下の「時計のドラッグ移動」セクション参照） */
@@ -2950,7 +2970,8 @@ tankEl.addEventListener("pointercancel", endTankPointer);
 /* ---------- 表示 ---------- */
 const STAT_DEFS = [["belly","おなか","#f59e4c"],["mood","きげん","#e85d8a"],["energy","げんき","#7bc950"],["water","みず","#2e9db4"],["health","たいちょう","#9b7ede"]];
 function renderStats(){
-  const box = document.getElementById("status"); if(!S){ box.innerHTML=""; return; }
+  const box = document.getElementById("status"); if(!S){ box.innerHTML=""; const st0=document.getElementById("sizeTag"); if(st0) st0.textContent=""; return; }
+  const sizeTagEl = document.getElementById("sizeTag"); if(sizeTagEl) sizeTagEl.textContent = "からだ 約" + displayCm() + "cm";
   box.innerHTML = STAT_DEFS.map(([k,label,col])=>{ const v=Math.round(S.stats[k]); const low = v<25; return '<div class="st"><span class="stLab">'+label+'</span><div class="stRow"><div class="bar"><i style="width:'+v+'%;background:'+(low ? "#e0483e" : col)+'"></i></div><b'+(low ? ' style="color:#d43a2f"' : '')+'>'+v+'</b></div></div>'; }).join("");
   syncMoss(); // 苔の表示も全モードで追従させる（掃除中は syncMoss 側で除外）
 }
@@ -3361,6 +3382,7 @@ function syncSettingsUI(){
   const un = document.getElementById("setUserName");
   if(un && document.activeElement !== un) un.value = userName;
   document.getElementById("btnSetVoice").textContent = voiceOn ? "ON" : "OFF";
+  document.getElementById("btnSetClock").textContent = clockOn ? "ON" : "OFF";
   document.getElementById("btnSetCam").textContent = camOn ? "ON" : "OFF";
   const ss = document.getElementById("setSpeedSel");
   if(ss) ss.value = gameSpeed;
@@ -3381,6 +3403,11 @@ document.getElementById("btnSetUserName").addEventListener("click", ()=>{
 document.getElementById("btnSetVoice").addEventListener("click", (e)=>{
   toggleVoice();
   e.target.textContent = voiceOn ? "ON" : "OFF";
+});
+document.getElementById("btnSetClock").addEventListener("click", (e)=>{
+  ensureAudio();
+  toggleClock();
+  e.target.textContent = clockOn ? "ON" : "OFF";
 });
 document.getElementById("btnSetCam").addEventListener("click", (e)=>{
   toggleCam();
