@@ -501,7 +501,7 @@ CONFIG — 調整値はここに集約。表示は iPhone フルスクリーン�
 水槽ロジカル座標は 320×156 を画面いっぱいに引き伸ばして使う。
 ============================================================ */
 /* アプリのバージョン（画面右下に小さく表示する。上げる時はここだけ変える） */
-const APP_VERSION = "v1.9";
+const APP_VERSION = "v1.10";
 try{ document.getElementById("versionTag").textContent = APP_VERSION; }catch(e){}
 /* ---------- 起動時の自動アップデート確認 ----------
    ページを開いた時に、キャッシュを使わず自分のHTMLを取り直して
@@ -3868,9 +3868,9 @@ function loadSentPasses(){
 function rememberSentPass(plain){
   const p = String(plain == null ? "" : plain).normalize("NFC").trim();
   if(!p) return;
-  let arr = loadSentPasses().filter(x=>x !== p); // 重複は新しい順に並べ直す
+  let arr = loadSentPasses().filter(x=>x !== p); // 重複は新しい順に並べ直す（同じ合言葉は1件だけ）
   arr.unshift(p);
-  arr = arr.slice(0, 20); // 履歴は新しいものから20件まで
+  // 件数の上限は無し：前に送った合言葉はすべて残す
   try{ localStorage.setItem(MSG_RECIPIENTS_KEY, JSON.stringify(arr)); }catch(e){}
   refreshSentPassSel();
 }
