@@ -74,8 +74,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
 #reaperCount{position:absolute;z-index:6;transform:translate(-50%,-100%);background:rgba(28,22,44,.88);color:#e9e2ff;font-size:3.6cqw;font-weight:700;line-height:1.3;padding:.6cqw 2.2cqw;border-radius:99px;pointer-events:none;display:none;white-space:nowrap}
 /* 体の大きさ表示（水槽の左上に小さく。値は JS の displayCm() が正で、renderStats で更新する） */
 #sizeTag{position:absolute;left:2.5cqw;top:calc(var(--sat) + max(40px,10.5cqw) + 8px);z-index:7;background:rgba(30,24,20,.55);color:#ffe9c9;font-size:3.6cqw;font-weight:700;line-height:1.3;padding:.5cqw 2cqw;border-radius:99px;pointer-events:none;white-space:nowrap}
-/* 一緒に過ごした日数表示（水槽の左下に小さく。ステータス帯・ボタン帯に重ならない高さ。値は S.days で、renderStats で更新する） */
-#daysTag{position:absolute;left:2.5cqw;bottom:calc(max(60px,15cqw) + max(44px,11.5cqw) + var(--sab) + 8px);z-index:7;background:rgba(30,24,20,.55);color:#ffe9c9;font-size:3.6cqw;font-weight:700;line-height:1.3;padding:.5cqw 2cqw;border-radius:99px;pointer-events:none;white-space:nowrap}
+/* 一緒に過ごした日数表示（水槽の左下に小さく。お手紙ボタンは右下に独立配置。
+   値は S.days で、renderStats で更新する） */
+#blRow{position:absolute;left:2.5cqw;bottom:calc(max(60px,15cqw) + max(44px,11.5cqw) + var(--sab) + 8px);z-index:9;display:flex;align-items:center;gap:2.2cqw}
+#daysTag{background:rgba(30,24,20,.55);color:#ffe9c9;font-size:3.6cqw;font-weight:700;line-height:1.3;padding:.5cqw 2cqw;border-radius:99px;pointer-events:none;white-space:nowrap}
 /* モード中の操作ヒント */
 .modeHint{position:absolute;left:50%;top:calc(var(--sat) + max(40px,10.5cqw) + 10px);transform:translateX(-50%);z-index:7;max-width:92%;background:rgba(30,24,20,.78);color:#ffe9c9;font-size:4.4cqw;font-weight:700;line-height:1.45;text-align:center;padding:1.8cqw 3.4cqw;border-radius:99px;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* 餌やり: 飛んでいく餌（選んだ餌のイラスト） */
@@ -227,24 +229,31 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
 @media (prefers-reduced-motion: reduce){#deadImgWrap{transition-duration:.9s}.spark{animation-duration:1.2s}}
 /* バージョン表示（画面の右下に小さく。値は JS の APP_VERSION 定数が正） */
 #versionTag{position:fixed;right:10px;bottom:calc(6px + env(safe-area-inset-bottom));z-index:60;font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--sub);opacity:.75;pointer-events:none}
-/* お手紙ボタン（水槽画面の右下。バージョン表示と重ならないよう、その上に置く。
+/* お手紙ボタン（水槽の右下。枠なし＝枠線・角丸・背景・影なしで、
+   背景透過済みの手紙イラストをそのまま表示する。下端は左下の日数表示と
+   同じ高さにそろえ、画面右下のバージョン表示とは重ならない位置。
    未読がある間は .unread が付いて「ぷるっと」震えるアニメーションを繰り返す） */
-#btnLetter{position:fixed;right:10px;bottom:calc(30px + env(safe-area-inset-bottom));z-index:60;width:54px;height:54px;padding:0;border:2px solid rgba(255,255,255,.85);border-radius:14px;overflow:hidden;background:#c13584;box-shadow:0 3px 10px rgba(120,30,80,.35);cursor:pointer}
-#btnLetter img{width:100%;height:100%;display:block;object-fit:cover;image-rendering:pixelated}
-#btnLetter .lBadge{position:absolute;top:2px;left:2px;min-width:22px;height:22px;line-height:22px;padding:0 5px;border-radius:99px;background:#e0483e;color:#fff;font-size:12px;font-weight:800;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+#btnLetter{position:absolute;right:2.5cqw;bottom:calc(max(60px,15cqw) + max(44px,11.5cqw) + var(--sab) + 8px);z-index:9;width:13cqw;max-width:56px;padding:0;border:none;background:none;box-shadow:none;cursor:pointer}
+#btnLetter img{width:100%;height:auto;display:block}
+#btnLetter .lBadge{position:absolute;top:-5px;right:-5px;z-index:1;min-width:22px;height:22px;line-height:22px;padding:0 5px;border-radius:99px;background:#e0483e;color:#fff;font-size:12px;font-weight:800;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.3)}
 #btnLetter.unread{animation:letterWiggle 2.6s ease-in-out infinite}
 @keyframes letterWiggle{0%,72%,100%{transform:rotate(0deg) translateY(0)}76%{transform:rotate(-5deg) translateY(-2px)}80%{transform:rotate(5deg) translateY(0)}84%{transform:rotate(-4deg) translateY(-1px)}88%{transform:rotate(3deg) translateY(0)}92%{transform:rotate(-2deg)}}
 @media (prefers-reduced-motion: reduce){#btnLetter.unread{animation:none}}
 /* お手紙画面（設定画面と同じく縦スクロール可） */
 #letterScreen{z-index:40;overflow-y:auto;touch-action:pan-y}
-.letterItem{display:flex;gap:3cqw;padding:2.6cqw;border:1.5px solid var(--line);border-radius:14px;background:#fff;margin-bottom:2.4cqw}
+.letterItem{display:flex;gap:3cqw;padding:2.6cqw;border:1.5px solid var(--line);border-radius:14px;background:#fff;margin-bottom:2.4cqw;cursor:pointer;color:#2e2129}
+.letterItem.selected{border-color:var(--accent);box-shadow:0 0 0 2px rgba(232,93,138,.35)}
+.letterDelRow{display:flex;gap:2cqw;margin-top:2cqw}
+.letterDelRow button{flex:1;font-family:inherit;font-size:4.4cqw;font-weight:800;border-radius:99px;padding:1.6cqw;cursor:pointer;border:1.5px solid var(--line);background:var(--btn);color:var(--ink)}
+.letterDelRow button.lDel{background:#e0483e;border-color:#e0483e;color:#fff}
+.letterDelRow button:active{transform:scale(.97)}
 .letterItem.unreadItem{border-color:var(--accent);background:#fff5f8}
 .letterItem .lPhoto{width:22cqw;height:22cqw;max-width:96px;max-height:96px;object-fit:cover;border-radius:10px;flex:0 0 auto;background:#74c9de}
 .letterItem .lBody{flex:1 1 auto;min-width:0}
-.letterItem .lFrom{font-weight:800;font-size:4.4cqw;color:var(--ink)}
+.letterItem .lFrom{font-weight:800;font-size:4.4cqw;color:#2e2129}
 .letterItem .lNew{display:inline-block;background:#e0483e;color:#fff;font-size:3.2cqw;font-weight:800;border-radius:99px;padding:.2cqw 2cqw;margin-left:1.6cqw;vertical-align:middle}
-.letterItem .lText{font-size:4.2cqw;line-height:1.5;color:var(--ink);word-break:break-word;white-space:pre-wrap;margin-top:.8cqw}
-.letterItem .lDate{font-size:3.4cqw;color:var(--sub);margin-top:.8cqw}
+.letterItem .lText{font-size:4.2cqw;line-height:1.5;color:#2e2129;word-break:break-word;white-space:pre-wrap;margin-top:.8cqw}
+.letterItem .lDate{font-size:3.4cqw;color:#5f4656;margin-top:.8cqw}
 /* カメラ動き検知の作業用要素（画面には出さない。設定画面のカメラON/OFFで使う） */
 .camHidden{position:absolute;left:-9999px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}
 .camHidden video{width:1px;height:1px}
@@ -268,7 +277,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
     <canvas id="mossCanvas" width="320" height="156"></canvas>
     <div id="zzz">Z z</div>
     <div id="sizeTag"></div>
-    <div id="daysTag"></div>
+    <div id="blRow"><div id="daysTag"></div></div>
+    <button id="btnLetter" class="hidden" aria-label="お手紙を 見る・送る"><img src="assets/letter-icon.png" alt=""><span class="lBadge hidden" id="letterBadge"></span></button>
     <div class="modeHint hidden" id="modeHint"></div>
     <img id="foodProj" data-asset="assets/food-akamushi.png" alt="" draggable="false">
   </div>
@@ -398,7 +408,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
   <section class="screen hidden" id="letterScreen">
     <h2>✉️ お手紙</h2>
     <div class="setSec first">届いた お手紙</div>
-    <div id="letterList"></div>
+    <div class="setNote">お手紙を タップして 選ぶと、その下に「消す」ボタンが 出ます。</div>
+    <div id="letterList" style="margin-top:2cqw"></div>
     <div class="setSec">お手紙を 送る</div>
     <div class="setNote">送りたい相手の部屋の「合言葉」を 選ぶか、新しい合言葉を 入れてね。送ると、いまの この子の写真も 一緒に 届きます。</div>
     <div class="setRow"><span class="lab">送ったことがある 相手</span><select id="msgToSel"><option value="">（新しい合言葉を入力）</option></select></div>
@@ -416,7 +427,6 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
 </div>
 
 <div id="versionTag">v1.0</div>
-<button id="btnLetter" class="hidden" aria-label="お手紙を 見る・送る"><img src="assets/letter-icon.webp" alt=""><span class="lBadge hidden" id="letterBadge"></span></button>
 <div class="camHidden" aria-hidden="true"><video id="camVideo" muted playsinline autoplay></video><canvas id="camCanvas" width="64" height="48"></canvas></div>
 </div>
 
@@ -460,7 +470,7 @@ CONFIG — 調整値はここに集約。表示は iPhone フルスクリーン�
 水槽ロジカル座標は 320×156 を画面いっぱいに引き伸ばして使う。
 ============================================================ */
 /* アプリのバージョン（画面右下に小さく表示する。上げる時はここだけ変える） */
-const APP_VERSION = "v1.2";
+const APP_VERSION = "v1.4";
 try{ document.getElementById("versionTag").textContent = APP_VERSION; }catch(e){}
 /* ---------- 起動時の自動アップデート確認 ----------
    ページを開いた時に、キャッシュを使わず自分のHTMLを取り直して
@@ -3412,10 +3422,12 @@ Firestore の upapet_messages コレクションを使う。1通 = 1ドキュメ
   at: 送信時刻(ms), read: 既読かどうか }
 受信側は 自分の部屋（sharePassHash）宛てを購読する。届いたら（開いた時に
 未読が残っていたら）キャラが「○○が『…』って言ってたよ」と伝える。
-メッセージは確認しても消さず履歴として残り、消えるのは水槽ごと
-1ヶ月ルールで削除される時だけ。既読は部屋全体で共有される。
+メッセージは確認しても消さず履歴として残るが、お手紙画面で1通ずつ選んで
+消すこともできる（水槽ごと1ヶ月ルールで削除される時にも一緒に消える）。
+既読は部屋全体で共有される。
 ============================================================ */
 let msgUnsub = null, letters = [], msgSeenIds = new Set(), msgFirstSnap = true;
+let selectedLetterId = null, confirmDeleteId = null; // お手紙画面で選択中／削除確認中の手紙
 function unreadCount(){ return letters.filter(m=>!m.read).length; }
 function updateLetterBtn(){
   const b = document.getElementById("btnLetter"); if(!b) return;
@@ -3480,7 +3492,8 @@ function renderLetters(){
   }
   for(const m of letters){
     const d = document.createElement("div");
-    d.className = "letterItem" + (m.read ? "" : " unreadItem");
+    const isSel = (selectedLetterId === m.id);
+    d.className = "letterItem" + (m.read ? "" : " unreadItem") + (isSel ? " selected" : "");
     if(m.photo){
       const im = document.createElement("img"); im.className = "lPhoto"; im.src = m.photo;
       im.alt = m.fromPet ? m.fromPet + "の写真" : "送ってくれた子の写真";
@@ -3493,17 +3506,47 @@ function renderLetters(){
     const t = document.createElement("div"); t.className = "lText"; t.textContent = m.body;
     const dt = document.createElement("div"); dt.className = "lDate"; dt.textContent = m.at ? new Date(m.at).toLocaleString("ja-JP") : "";
     b.appendChild(f); b.appendChild(t); b.appendChild(dt);
+    if(isSel){
+      // 選択中の手紙だけ、下に「消す」ボタンを出す（1回目は確認に変わる）
+      const row = document.createElement("div"); row.className = "letterDelRow";
+      if(confirmDeleteId === m.id){
+        const yes = document.createElement("button"); yes.className = "lDel"; yes.textContent = "ほんとうに 消す";
+        yes.addEventListener("click", (e)=>{ e.stopPropagation(); deleteLetter(m); });
+        const no = document.createElement("button"); no.textContent = "やめる";
+        no.addEventListener("click", (e)=>{ e.stopPropagation(); confirmDeleteId = null; renderLetters(); });
+        row.appendChild(yes); row.appendChild(no);
+      } else {
+        const del = document.createElement("button"); del.className = "lDel"; del.textContent = "この お手紙を 消す";
+        del.addEventListener("click", (e)=>{ e.stopPropagation(); confirmDeleteId = m.id; renderLetters(); });
+        row.appendChild(del);
+      }
+      b.appendChild(row);
+    }
     d.appendChild(b);
+    d.addEventListener("click", ()=>{
+      if(selectedLetterId === m.id){ selectedLetterId = null; confirmDeleteId = null; }
+      else { selectedLetterId = m.id; confirmDeleteId = null; }
+      renderLetters();
+    });
     box.appendChild(d);
   }
+}
+/* 選んだお手紙を1通だけ消す（Firestore のドキュメントごと削除。履歴からも消える） */
+async function deleteLetter(m){
+  if(fbDb){ try{ await fbDb.collection(MSG_COLLECTION).doc(m.id).delete(); }catch(e){} }
+  letters = letters.filter(x=>x.id !== m.id);
+  selectedLetterId = null; confirmDeleteId = null;
+  renderLetters(); updateLetterBtn();
+  log("✉️ お手紙を 消した");
 }
 function openLetters(){
   ensureAudio();
   screen = "letters"; showScreen();
+  selectedLetterId = null; confirmDeleteId = null;
   renderLetters();
   refreshRecipientOptions();
   document.getElementById("msgErr").textContent = "";
-  // 開いたら未読を既読にする（履歴としては残る。消えるのは1ヶ月ルールで水槽ごと消える時だけ）
+  // 開いたら未読を既読にする（履歴としては残る。消す時は手紙を選んで「消す」ボタンから）
   const unread = letters.filter(m=>!m.read);
   if(unread.length){
     unread.forEach(m=>{ m.read = true; });
@@ -3572,7 +3615,7 @@ async function sendLetter(){
     if(passLen(passText) < 4){ err.textContent = "合言葉は 4文字以上に してね"; return; }
     toHash = await hashPass(passText);
   }
-  if(sharePassHash && toHash === sharePassHash){ err.textContent = "それは 自分の部屋の 合言葉だよ（別の部屋の合言葉を 入れてね）"; return; }
+  if(sharePassHash && toHash === sharePassHash){ err.textContent = "自分の水槽には 送れないよ（別の部屋の 合言葉を 入れてね）"; return; }
   msgSending = true;
   try{
     await fbDb.collection(MSG_COLLECTION).add({
@@ -3589,6 +3632,7 @@ async function sendLetter(){
   }
   msgSending = false;
 }
+document.getElementById("btnLetter").addEventListener("pointerdown", (e)=>{ e.stopPropagation(); }); // 水槽の右下に置くので、水槽側のタップ処理（なでる等）を発動させない
 document.getElementById("btnLetter").addEventListener("click", ()=>{ if(screen==="main") openLetters(); });
 document.getElementById("btnLetterBack").addEventListener("click", ()=>{ ensureAudio(); closeToMain(); });
 document.getElementById("btnMsgSend").addEventListener("click", ()=>{ sendLetter(); });
