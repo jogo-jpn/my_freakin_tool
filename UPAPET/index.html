@@ -199,6 +199,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
 .setRow .lab{flex:1;line-height:1.45}
 .setRow button{flex:0 0 auto;font-family:inherit;font-size:5.1cqw;font-weight:700;border:1.5px solid var(--line);background:var(--btn);color:var(--ink);border-radius:8px;padding:1.8cqw 3.6cqw;cursor:pointer;min-width:26cqw}
 .setNote{font-size:4.6cqw;color:var(--sub);line-height:1.5;margin-top:1.2cqw}
+/* この部屋の合言葉（設定画面の表示専用。大きく太く出して家族に伝えやすくする） */
+.roomPassBox{margin-top:2cqw;padding:2.6cqw 3.2cqw;border:1.5px solid var(--line);border-radius:10px;background:var(--btn);color:var(--ink);font-size:6.6cqw;font-weight:800;letter-spacing:.05em;line-height:1.4;word-break:break-all}
+.roomPassBox.unknown{font-size:4.8cqw;font-weight:700;letter-spacing:0;color:var(--sub)}
 .introUrl{word-break:break-all;font-size:4.6cqw;color:var(--accent2);line-height:1.45;text-decoration:underline}
 .qrBox{display:flex;justify-content:center;margin-top:2.5cqw}
 .qrBox svg{width:54cqw;height:54cqw;background:#fff;border:1.5px solid var(--line);border-radius:10px}
@@ -382,6 +385,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
       <option value="fast">早回し・テスト用（1時間／5秒）</option>
       <option value="super">超早回し・テスト用（1時間／1秒）</option>
     </select></div>
+    <div class="setSec">この部屋の合言葉</div>
+    <div class="roomPassBox" id="setCurrentPass">—</div>
+    <div class="setNote" id="setCurrentPassNote">家族が この合言葉を 入れると、同じ子に 会えます。合言葉は この端末の中だけに 覚えていて、共有データには 入っていません。</div>
     <div class="setSec">他の部屋に行く</div>
     <div class="setNote">合言葉ごとに「部屋」が あり、部屋ごとに 別の子を 育てています。行きたい部屋の 合言葉を 入れると、その部屋の子に 会えます。いまの子は いまの合言葉の 部屋に そのまま 残るので、また その合言葉を 入れれば 戻ってこられます。まだ誰も 使っていない合言葉（4文字以上）を 入れると、その部屋では 新しい子（卵の状態）から 始まります。</div>
     <input id="setRoomPass" type="text" placeholder="行きたい部屋の合言葉（日本語もOK）" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="ja">
@@ -470,7 +476,7 @@ CONFIG — 調整値はここに集約。表示は iPhone フルスクリーン�
 水槽ロジカル座標は 320×156 を画面いっぱいに引き伸ばして使う。
 ============================================================ */
 /* アプリのバージョン（画面右下に小さく表示する。上げる時はここだけ変える） */
-const APP_VERSION = "v1.4";
+const APP_VERSION = "v1.5";
 try{ document.getElementById("versionTag").textContent = APP_VERSION; }catch(e){}
 /* ---------- 起動時の自動アップデート確認 ----------
    ページを開いた時に、キャッシュを使わず自分のHTMLを取り直して
@@ -3302,9 +3308,34 @@ const SHARE_COLLECTION = "upapet_shared", LEGACY_SHARE_DOC = "main"; // ドキ�
 const MSG_COLLECTION = "upapet_messages"; // お手紙用コレクション（宛先＝相手の合言葉のハッシュ）
 const ROOM_STALE_MS = 30*24*60*60*1000; // 1ヶ月（30日）開かれていない水槽は、合言葉ごと削除して新規扱いにする
 const PASS_FLAG_KEY = "upapet_pass_hash";
+const PASS_PLAIN_KEY = "upapet_pass_plain"; // 現在の部屋の合言葉の平文（この端末の中だけに保存。共有セーブには平文を置かない）
+let currentRoomPass = ""; // この端末が覚えている現在の部屋の合言葉（平文）。設定画面の表示専用
+let pendingRoomPass = ""; // 入力された合言葉の平文（部屋が開けた時だけ currentRoomPass として確定させる）
 let shareMode = "booting"; // booting | shared | local
 let fbDb = null, shareDocRef = null, shareUnsub = null;
 let sharePassHash = null, pendingDocData = null;
+/* 入力された合言葉を この端末だけに覚える（表示用。共有データには入れない） */
+function rememberRoomPass(plain){
+  if(!plain) return;
+  currentRoomPass = String(plain).normalize("NFC");
+  try{ localStorage.setItem(PASS_PLAIN_KEY, currentRoomPass); }catch(e){}
+  updateRoomPassUI();
+}
+/* 設定画面の「この部屋の合言葉」表示を いまの状態に合わせる */
+function updateRoomPassUI(){
+  const el = document.getElementById("setCurrentPass"); if(!el) return;
+  const note = document.getElementById("setCurrentPassNote");
+  if(shareMode === "shared" && currentRoomPass){
+    el.textContent = currentRoomPass; el.classList.remove("unknown");
+    if(note) note.textContent = "家族が この合言葉を 入れると、同じ子に 会えます。合言葉は この端末の中だけに 覚えていて、共有データには 入っていません。";
+  } else if(shareMode === "shared"){
+    el.textContent = "この端末では まだ 分かりません"; el.classList.add("unknown");
+    if(note) note.textContent = "この端末では 合言葉を 入力せずに 開いたため、まだ 覚えていません。下の「他の部屋に行く」に いまの合言葉を 入れると、この端末に 覚えて ここに 表示されます。";
+  } else {
+    el.textContent = "共有していません"; el.classList.add("unknown");
+    if(note) note.textContent = "いまは 共有（合言葉）を 使っていないので、合言葉は ありません。";
+  }
+}
 let sharedUpdatedAt = 0; // いま手元にある共有データの updatedAt（これより新しいものだけ取り込む）
 let applyingRemote = false, shareDirty = false, shareSaveTimer = null;
 function setShareState(t){ log("🐾 " + t); }
@@ -3715,6 +3746,7 @@ function acceptShared(data){
   }
   saveLocal();
   shareMode = "shared";
+  if(pendingRoomPass){ rememberRoomPass(pendingRoomPass); pendingRoomPass = ""; } // 部屋が開けたので、入力された合言葉を この端末に覚える
   setShareState("共有中（家族と おなじ子）");
   subscribeShare();
   subscribeMessages(); // この部屋宛てのお手紙の購読も始める
@@ -3732,6 +3764,15 @@ async function initShare(){
     let stored = null;
     try{ stored = localStorage.getItem(PASS_FLAG_KEY); }catch(e){}
     if(stored){
+      // 端末に覚えている平文が そのハッシュと一致する時だけ、表示用に取り込む
+      // （別の部屋の平文が残っていたら捨てる。平文が無い旧端末では表示は「まだ分かりません」になる）
+      try{
+        const plain = localStorage.getItem(PASS_PLAIN_KEY);
+        if(plain){
+          if(await hashPass(plain) === stored) currentRoomPass = String(plain).normalize("NFC");
+          else { try{ localStorage.removeItem(PASS_PLAIN_KEY); }catch(e){} }
+        }
+      }catch(e){}
       await openPetForHash(stored); // 合言葉が通った端末: 入力を省略して その合言葉の子を開く
     } else {
       gateShow("gateEnter"); setShareState("合言葉まち");
@@ -3750,9 +3791,11 @@ document.getElementById("btnPassSetup").addEventListener("click", async ()=>{
   if(p1.normalize("NFC") !== p2.normalize("NFC")){ err.textContent = "2つの 合言葉が ちがいます"; return; }
   err.textContent = "";
   try{
+    pendingRoomPass = p1; // 開けたら acceptShared が この端末に覚える
     await openPetForHash(await hashPass(p1)); // 既に使われている合言葉なら その子が開き、新しい合言葉なら卵から始まる
     log("🐾 合言葉を決めて 家族共有を はじめた");
   }catch(e){
+    pendingRoomPass = "";
     err.textContent = "共有を はじめられませんでした。接続を 確認して もう一度 試してね";
   }
 });
@@ -3763,9 +3806,11 @@ document.getElementById("btnPassEnter").addEventListener("click", async ()=>{
   if(passLen(p) < 4){ err.textContent = "合言葉は 4文字以上に してね"; return; }
   err.textContent = "";
   try{
+    pendingRoomPass = p; // 開けたら acceptShared が この端末に覚える
     await openPetForHash(await hashPass(p)); // 合言葉ごとに別の子: その合言葉の子が開く（初めてなら卵から）
     document.getElementById("passIn").value = "";
   }catch(e){
+    pendingRoomPass = "";
     err.textContent = "共有に つなげませんでした。接続を 確認して もう一度 試してね";
   }
 });
@@ -3816,6 +3861,7 @@ document.getElementById("btnSettingsGear").addEventListener("click", ()=>{ ensur
    声・カメラ・リセット・速度は本体側の処理（toggleVoice / toggleCam /
    doReset / gameSpeed 変数）を直接使う（状態は1か所で管理する） */
 function syncSettingsUI(){
+  updateRoomPassUI(); // 「この部屋の合言葉」の表示を いまの部屋・端末の記憶に合わせる
   const un = document.getElementById("setUserName");
   if(un && document.activeElement !== un) un.value = userName;
   document.getElementById("btnSetVoice").textContent = voiceOn ? "ON" : "OFF";
@@ -3938,17 +3984,19 @@ document.getElementById("btnGoRoom").addEventListener("click", async ()=>{
   err.textContent = "部屋に 移動しています…";
   try{
     const hash = await hashPass(p);
-    if(hash === sharePassHash){ err.textContent = "それは いま いる部屋の 合言葉だよ"; goingRoom = false; return; }
+    if(hash === sharePassHash){ rememberRoomPass(p); err.textContent = "それは いま いる部屋の 合言葉だよ（上の「この部屋の合言葉」に 表示しました）"; goingRoom = false; return; } // いまの合言葉を打ってくれた場合は、そのまま この端末に覚えて表示できるようにする
     try{ if(shareDirty) flushShareSave(); }catch(e){} // いまの子の最新状態を その合言葉の置き場へ送ってから離れる
     if(shareSaveTimer){ clearTimeout(shareSaveTimer); shareSaveTimer = null; }
     if(shareUnsub){ try{ shareUnsub(); }catch(e){} shareUnsub = null; }
     unsubscribeMessages(); // お手紙の購読も いまの部屋の分は止める（新しい部屋で acceptShared が張り直す）
     shareMode = "booting"; sharePassHash = null; shareDocRef = null; pendingDocData = null; sharedUpdatedAt = 0; shareDirty = false;
+    pendingRoomPass = p; // 開けたら acceptShared が この端末に覚える（表示も新しい部屋の合言葉に切り替わる）
     await openPetForHash(hash); // その合言葉の子を開く（端末の控えも その合言葉に切り替わる）。acceptShared→finishBoot で水槽／卵の画面へ移る
     document.getElementById("setRoomPass").value = "";
     err.textContent = "";
     log("🐾 他の部屋に行く: 別の合言葉の子へ 移動した");
   }catch(e){
+    pendingRoomPass = "";
     err.textContent = "部屋に 行けませんでした。接続を 確認して もう一度 試してね";
     initShare(); // 失敗したら、端末に控えた いまの合言葉の子を 開き直す
   }
