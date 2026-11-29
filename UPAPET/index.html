@@ -387,7 +387,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
     </select></div>
     <div class="setSec">この部屋の合言葉</div>
     <div class="roomPassBox" id="setCurrentPass">—</div>
-    <div class="setNote" id="setCurrentPassNote">家族が この合言葉を 入れると、同じ子に 会えます。合言葉は この端末の中だけに 覚えていて、共有データには 入っていません。</div>
+    <div class="setNote" id="setCurrentPassNote">家族が この合言葉を 入れると、同じ子に 会えます。合言葉は 家族の共有データにも 覚えているので、どの端末からでも ここで 見られます。</div>
     <div class="setSec">他の部屋に行く</div>
     <div class="setNote">合言葉ごとに「部屋」が あり、部屋ごとに 別の子を 育てています。行きたい部屋の 合言葉を 入れると、その部屋の子に 会えます。いまの子は いまの合言葉の 部屋に そのまま 残るので、また その合言葉を 入れれば 戻ってこられます。まだ誰も 使っていない合言葉（4文字以上）を 入れると、その部屋では 新しい子（卵の状態）から 始まります。</div>
     <input id="setRoomPass" type="text" placeholder="行きたい部屋の合言葉（日本語もOK）" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="ja">
@@ -476,7 +476,7 @@ CONFIG — 調整値はここに集約。表示は iPhone フルスクリーン�
 水槽ロジカル座標は 320×156 を画面いっぱいに引き伸ばして使う。
 ============================================================ */
 /* アプリのバージョン（画面右下に小さく表示する。上げる時はここだけ変える） */
-const APP_VERSION = "v1.5";
+const APP_VERSION = "v1.6";
 try{ document.getElementById("versionTag").textContent = APP_VERSION; }catch(e){}
 /* ---------- 起動時の自動アップデート確認 ----------
    ページを開いた時に、キャッシュを使わず自分のHTMLを取り直して
@@ -3279,9 +3279,12 @@ document.getElementById("deadScreen").addEventListener("pointerdown", ()=>{ star
 /* ============================================================
 家族共有（Firebase Firestore）— 家族全員が同じ1匹を共有する。
 セーブ先は Firestore の upapet_shared コレクションで、合言葉ごとに
-1ドキュメント。ドキュメントIDは合言葉の SHA-256 ハッシュそのもの
-（合言葉の平文は保存しない）。中身は { passHash, data（セーブ全体の
-JSON文字列）, updatedAt } で、passHash はドキュメントIDと同じ値。
+1ドキュメント。ドキュメントIDは合言葉の SHA-256 ハッシュそのもの。
+中身は { passHash, data（セーブ全体の JSON文字列）, updatedAt,
+lastAccessAt, passPlain } で、passHash はドキュメントIDと同じ値。
+passPlain は合言葉の平文で、合言葉を入力して部屋を作った／開いた端末が
+書き込む。平文を端末内に持っていない家族の端末でも、ドキュメントから
+読み取って設定画面の「この部屋の合言葉」に表示できるようにするため。
 - 合言葉: 入力した合言葉のハッシュで決まるドキュメントを読み書きする。
   まだ無い合言葉では新しい子（卵の状態）から始まる。通った端末は
   ハッシュを端末側に控え、次回から入力を省略する。設定画面の
@@ -3308,18 +3311,29 @@ const SHARE_COLLECTION = "upapet_shared", LEGACY_SHARE_DOC = "main"; // ドキ�
 const MSG_COLLECTION = "upapet_messages"; // お手紙用コレクション（宛先＝相手の合言葉のハッシュ）
 const ROOM_STALE_MS = 30*24*60*60*1000; // 1ヶ月（30日）開かれていない水槽は、合言葉ごと削除して新規扱いにする
 const PASS_FLAG_KEY = "upapet_pass_hash";
-const PASS_PLAIN_KEY = "upapet_pass_plain"; // 現在の部屋の合言葉の平文（この端末の中だけに保存。共有セーブには平文を置かない）
+const PASS_PLAIN_KEY = "upapet_pass_plain"; // 現在の部屋の合言葉の平文（この端末の控え。共有ドキュメントにも passPlain として保持し、平文を持たない端末でも設定画面で見られるようにする）
 let currentRoomPass = ""; // この端末が覚えている現在の部屋の合言葉（平文）。設定画面の表示専用
 let pendingRoomPass = ""; // 入力された合言葉の平文（部屋が開けた時だけ currentRoomPass として確定させる）
 let shareMode = "booting"; // booting | shared | local
 let fbDb = null, shareDocRef = null, shareUnsub = null;
 let sharePassHash = null, pendingDocData = null;
-/* 入力された合言葉を この端末だけに覚える（表示用。共有データには入れない） */
+/* 合言葉（平文）を この端末に覚える（設定画面の表示用）。
+   共有ドキュメントへの保持は acceptShared／openPetForHash／flushShareSave が
+   passPlainField() 経由で行う */
 function rememberRoomPass(plain){
   if(!plain) return;
   currentRoomPass = String(plain).normalize("NFC");
   try{ localStorage.setItem(PASS_PLAIN_KEY, currentRoomPass); }catch(e){}
   updateRoomPassUI();
+}
+/* 共有ドキュメントへ一緒に書く合言葉（平文）のフィールド。
+   この端末が平文を知っている時だけ { passPlain } を返し、知らない時は
+   空オブジェクトを返す。入力された合言葉（pendingRoomPass）があれば
+   そちらを優先する（部屋の移動中は currentRoomPass が前の部屋のものの
+   ままなので、先に pending を見ること） */
+function passPlainField(){
+  const p = pendingRoomPass || currentRoomPass;
+  return p ? { passPlain: String(p).normalize("NFC") } : {};
 }
 /* 設定画面の「この部屋の合言葉」表示を いまの状態に合わせる */
 function updateRoomPassUI(){
@@ -3327,10 +3341,10 @@ function updateRoomPassUI(){
   const note = document.getElementById("setCurrentPassNote");
   if(shareMode === "shared" && currentRoomPass){
     el.textContent = currentRoomPass; el.classList.remove("unknown");
-    if(note) note.textContent = "家族が この合言葉を 入れると、同じ子に 会えます。合言葉は この端末の中だけに 覚えていて、共有データには 入っていません。";
+    if(note) note.textContent = "家族が この合言葉を 入れると、同じ子に 会えます。合言葉は 家族の共有データにも 覚えているので、どの端末からでも ここで 見られます。";
   } else if(shareMode === "shared"){
     el.textContent = "この端末では まだ 分かりません"; el.classList.add("unknown");
-    if(note) note.textContent = "この端末では 合言葉を 入力せずに 開いたため、まだ 覚えていません。下の「他の部屋に行く」に いまの合言葉を 入れると、この端末に 覚えて ここに 表示されます。";
+    if(note) note.textContent = "合言葉を 知っている端末で この部屋を 開くと、共有データに 覚えられて、ここに 表示されるようになります。下の「他の部屋に行く」に いまの合言葉を 入れても 表示されます。";
   } else {
     el.textContent = "共有していません"; el.classList.add("unknown");
     if(note) note.textContent = "いまは 共有（合言葉）を 使っていないので、合言葉は ありません。";
@@ -3384,7 +3398,7 @@ function flushShareSave(){
   const now = Math.max(Date.now(), sharedUpdatedAt + 1);
   sharedUpdatedAt = now; // 自分の書き込みのエコーは updatedAt 一致で取り込まない
   try{
-    shareDocRef.set({ passHash: sharePassHash, data: payloadString(), updatedAt: now, lastAccessAt: now }) // lastAccessAt も一緒に更新（1ヶ月ルールの起点）
+    shareDocRef.set(Object.assign({ passHash: sharePassHash, data: payloadString(), updatedAt: now, lastAccessAt: now }, passPlainField()), { merge: true }) // lastAccessAt も一緒に更新（1ヶ月ルールの起点）。合言葉を知っている端末は passPlain も一緒に保持し、知らない端末の保存では merge で消さない
       .then(()=>{ setShareState("共有中（家族と おなじ子）"); })
       .catch(()=>{ shareDirty = true; setShareState("共有中（送信まち…接続を待っています）"); });
   }catch(e){ shareDirty = true; }
@@ -3433,6 +3447,8 @@ function subscribeShare(){
     try{
       if(!snap.exists) return;
       const d = snap.data() || {};
+      // 共有ドキュメントに合言葉（平文）が入っていて、この端末がまだ知らない時は取り込む（設定画面に表示できるように）
+      if(!currentRoomPass && typeof d.passPlain==="string" && d.passPlain) rememberRoomPass(d.passPlain);
       if(typeof d.updatedAt==="number" && d.updatedAt > sharedUpdatedAt && d.data && d.data !== payloadString()){
         sharedUpdatedAt = d.updatedAt;
         applyingRemote = true;
@@ -3690,7 +3706,7 @@ async function tryMigrateLegacy(hash){
     const md = mainSnap.data() || {};
     if(!md.passHash || md.passHash !== hash || !md.data) return null;
     const now = Date.now();
-    const migrated = { passHash: hash, data: md.data, updatedAt: now };
+    const migrated = Object.assign({ passHash: hash, data: md.data, updatedAt: now }, passPlainField());
     await shareDocRefFor(hash).set(migrated);
     log("🐾 いままでの子を この合言葉の子として 引き継いだ");
     return migrated;
@@ -3714,13 +3730,15 @@ async function openPetForHash(hash){
       log("🗑 1ヶ月 開かれていなかったので、その合言葉の水槽を 削除して 新しくはじめた");
       resetToFreshPet();
       const now = Date.now(); sharedUpdatedAt = now;
-      const fresh = { passHash: hash, data: payloadString(), updatedAt: now, lastAccessAt: now };
+      const fresh = Object.assign({ passHash: hash, data: payloadString(), updatedAt: now, lastAccessAt: now }, passPlainField());
       await shareDocRef.set(fresh);
       try{ localStorage.setItem(PASS_FLAG_KEY, hash); }catch(e){}
       acceptShared(fresh);
       return;
     }
-    try{ await shareDocRef.update({ lastAccessAt: Date.now() }); }catch(e){} // 開くたびに最終アクセス日時を更新する
+    // ドキュメント側に合言葉（平文）があって、この端末がまだ知らない時は取り込む
+    if(!pendingRoomPass && !currentRoomPass && typeof d0.passPlain === "string" && d0.passPlain) rememberRoomPass(d0.passPlain);
+    try{ await shareDocRef.update(Object.assign({ lastAccessAt: Date.now() }, passPlainField())); }catch(e){} // 開くたびに最終アクセス日時を更新する。合言葉を知っている端末は、ドキュメントに平文が無ければ一緒に書き込む
     try{ localStorage.setItem(PASS_FLAG_KEY, hash); }catch(e){}
     acceptShared(snap.data());
     return;
@@ -3733,7 +3751,7 @@ async function openPetForHash(hash){
   }
   resetToFreshPet(); // 初めて使う合言葉: 新しい子（卵の状態）から
   const now = Date.now(); sharedUpdatedAt = now;
-  const fresh = { passHash: hash, data: payloadString(), updatedAt: now, lastAccessAt: now };
+  const fresh = Object.assign({ passHash: hash, data: payloadString(), updatedAt: now, lastAccessAt: now }, passPlainField()); // 最初に作った合言葉も、平文を知る端末が作るこのドキュメントに passPlain として残す
   await shareDocRef.set(fresh);
   try{ localStorage.setItem(PASS_FLAG_KEY, hash); }catch(e){}
   acceptShared(fresh);
@@ -3743,10 +3761,17 @@ function acceptShared(data){
   if(data){
     if(typeof data.updatedAt==="number") sharedUpdatedAt = data.updatedAt;
     if(data.data) applyPayloadString(data.data);
+    // 共有ドキュメントに合言葉（平文）が入っていて、この端末がまだ知らない時は取り込む（最初に作った合言葉を、平文を持たない端末でも設定画面で見られるように）
+    if(!pendingRoomPass && !currentRoomPass && typeof data.passPlain==="string" && data.passPlain) rememberRoomPass(data.passPlain);
   }
   saveLocal();
   shareMode = "shared";
   if(pendingRoomPass){ rememberRoomPass(pendingRoomPass); pendingRoomPass = ""; } // 部屋が開けたので、入力された合言葉を この端末に覚える
+  // この端末が合言葉を知っているのに ドキュメント側にまだ無い時は、ドキュメントにも保持する（他の端末でも見られるように）
+  if(currentRoomPass && shareDocRef && !(data && data.passPlain === currentRoomPass)){
+    try{ shareDocRef.update({ passPlain: currentRoomPass }).catch(()=>{}); }catch(e){}
+  }
+  updateRoomPassUI();
   setShareState("共有中（家族と おなじ子）");
   subscribeShare();
   subscribeMessages(); // この部屋宛てのお手紙の購読も始める
@@ -3765,7 +3790,8 @@ async function initShare(){
     try{ stored = localStorage.getItem(PASS_FLAG_KEY); }catch(e){}
     if(stored){
       // 端末に覚えている平文が そのハッシュと一致する時だけ、表示用に取り込む
-      // （別の部屋の平文が残っていたら捨てる。平文が無い旧端末では表示は「まだ分かりません」になる）
+      // （別の部屋の平文が残っていたら捨てる。端末に平文が無い時は、openPetForHash／
+      // acceptShared が共有ドキュメントの passPlain から読み取って表示できるようにする）
       try{
         const plain = localStorage.getItem(PASS_PLAIN_KEY);
         if(plain){
@@ -3984,7 +4010,7 @@ document.getElementById("btnGoRoom").addEventListener("click", async ()=>{
   err.textContent = "部屋に 移動しています…";
   try{
     const hash = await hashPass(p);
-    if(hash === sharePassHash){ rememberRoomPass(p); err.textContent = "それは いま いる部屋の 合言葉だよ（上の「この部屋の合言葉」に 表示しました）"; goingRoom = false; return; } // いまの合言葉を打ってくれた場合は、そのまま この端末に覚えて表示できるようにする
+    if(hash === sharePassHash){ rememberRoomPass(p); if(shareDocRef){ try{ shareDocRef.update({ passPlain: currentRoomPass }).catch(()=>{}); }catch(e){} } err.textContent = "それは いま いる部屋の 合言葉だよ（上の「この部屋の合言葉」に 表示しました）"; goingRoom = false; return; } // いまの合言葉を打ってくれた場合は、この端末に覚えるのに加えて共有ドキュメントにも保持し、他の端末でも表示できるようにする
     try{ if(shareDirty) flushShareSave(); }catch(e){} // いまの子の最新状態を その合言葉の置き場へ送ってから離れる
     if(shareSaveTimer){ clearTimeout(shareSaveTimer); shareSaveTimer = null; }
     if(shareUnsub){ try{ shareUnsub(); }catch(e){} shareUnsub = null; }
