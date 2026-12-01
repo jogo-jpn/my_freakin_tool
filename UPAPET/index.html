@@ -1172,8 +1172,7 @@ const ASSET_GROUP_FILES = {
   "sp-rainbow": "assets/bundle-sp-rainbow.json",
   "sp-ribbon": "assets/bundle-sp-ribbon.json",
   "sp-yankee": "assets/bundle-sp-yankee.json",
-  "fn-a": "assets/bundle-fn-a.json",
-  "fn-b": "assets/bundle-fn-b.json",
+  fn: "assets/bundle-fn.json",
   wp: "assets/bundle-wp.json",
   game: "assets/bundle-game.json",
   slotp1: "assets/bundle-slotp1.json",
@@ -1192,7 +1191,7 @@ function assetGroupOf(path){
     const si = rest.indexOf("/");
     return si >= 0 ? "sp-" + rest.slice(0, si) : "sp-sakura"; // さくら種だけサブフォルダ無し
   }
-  if(path.indexOf("assets/fn/") === 0) { const fm = /fn-(\d+)\.webp/.exec(path); return (fm && +fm[1] >= 201) ? "fn-b" : "fn-a"; }
+  if(path.indexOf("assets/fn/") === 0) return "fn";
   if(path.indexOf("assets/wp-") === 0) return "wp";
   if(path.indexOf("assets/slot-plate-b1") === 0) return "slotp1";
   if(path.indexOf("assets/slot-plate-b2") === 0) return "slotp2";
@@ -1262,14 +1261,14 @@ function loadAssetGroup(name){
   }).catch(()=>{ ASSET_GROUP_STATE[name] = "done"; flushAssets(); });
 }
 loadAssetGroup("core");
-loadAssetGroup("fn-a"); loadAssetGroup("fn-b"); loadAssetGroup("wp"); loadAssetGroup("game"); loadAssetGroup("slotp1"); loadAssetGroup("slotp2"); loadAssetGroup("slotp3"); // 起動時は必須UI素材（卵・餌・うんち・死神・手紙アイコン）だけを先に読む
+loadAssetGroup("fn"); loadAssetGroup("wp"); loadAssetGroup("game"); loadAssetGroup("slotp1"); loadAssetGroup("slotp2"); loadAssetGroup("slotp3"); // 起動時は必須UI素材（卵・餌・うんち・死神・手紙アイコン）だけを先に読む
 
 /* ============================================================
 CONFIG — 調整値はここに集約。表示は iPhone フルスクリーン（100dvh）前提で、
 水槽ロジカル座標は 320×156 を画面いっぱいに引き伸ばして使う。
 ============================================================ */
 /* アプリのバージョン（画面右下に小さく表示する。上げる時はここだけ変える） */
-const APP_VERSION = "v2.9";
+const APP_VERSION = "v2.10";
 try{ document.getElementById("versionTag").textContent = APP_VERSION; }catch(e){}
 /* ---------- 起動時の自動アップデート確認 ----------
    ページを開いた時に、キャッシュを使わず自分のHTMLを取り直して
@@ -2095,7 +2094,7 @@ function wpImage(id){
 function fnPath(id){ return "assets/fn/fn-" + String(id).padStart(3,"0") + ".webp"; }
 /* 廃止した家具のid（ドット絵でないイラスト調）: 83=ハロウィンの墓石、92=ケーキの家。
    お店・図鑑・模様替えには出さず、所持・配置データからも fnValid で除外する */
-const FN_REMOVED = { 83: true, 92: true };
+const FN_REMOVED = { 83: true, 92: true, 201: true, 202: true, 203: true, 204: true, 205: true, 206: true, 207: true, 208: true, 209: true, 210: true, 211: true, 212: true, 213: true, 214: true, 215: true, 216: true, 217: true, 218: true, 219: true, 220: true, 221: true, 222: true, 223: true, 224: true, 225: true, 226: true, 227: true, 228: true, 229: true, 230: true, 231: true, 232: true, 233: true, 234: true, 235: true, 236: true, 237: true, 238: true, 239: true, 240: true, 241: true, 242: true, 243: true, 244: true, 245: true, 246: true, 247: true, 248: true, 249: true, 250: true };
 for(let _fnRm=101; _fnRm<=200; _fnRm++) FN_REMOVED[_fnRm] = true; // 旧イラスト調家具（101〜200）は廃止のまま除外
 function fnValid(id){ return typeof id==="number" && id>=1 && id<=FN_NAMES.length && !FN_REMOVED[id]; }
 const FN_TOTAL = FN_NAMES.length - Object.keys(FN_REMOVED).length; // 有効な家具の総数（148）
