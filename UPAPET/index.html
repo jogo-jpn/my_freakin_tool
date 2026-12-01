@@ -483,6 +483,37 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
 #arrFnPop .popBtns button{flex:1;font-family:inherit;font-size:5.2cqw;font-weight:800;border-radius:99px;padding:2.2cqw;cursor:pointer;border:1.5px solid var(--line);background:var(--btn);color:var(--ink)}
 #arrFnPop .popBtns #btnArrPopPlace{background:var(--accent);border-color:var(--accent);color:#fff}
 #arrFnPop .popBtns button:active{transform:scale(.96)}
+#arrFnPop .popBtns #btnArrPopGift{background:#fff;border-color:var(--accent);color:var(--accent)}
+#arrFnPop .popBtns #btnArrPopGift:disabled{opacity:.45;border-color:var(--line);color:var(--sub);cursor:default}
+#btnArrWpGift:disabled{opacity:.45;cursor:default}
+/* アイテムプレゼント送信ウィンドウ（模様替えの小ウィンドウと同じ流儀で、持ち物画面より上に重ねる） */
+#giftSendPop{position:absolute;inset:0;z-index:51;display:flex;align-items:center;justify-content:center;background:rgba(26,16,30,.48);padding:6cqw}
+#giftSendPop .popCard{background:var(--panel);color:var(--ink);border:3px solid #7c4a63;border-radius:16px;box-shadow:0 16px 44px rgba(24,8,24,.5);padding:4.5cqw;width:82%;max-width:320px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:1.6cqw;max-height:94%;overflow-y:auto;touch-action:pan-y}
+#giftSendPop .popCard img{width:44%;aspect-ratio:1/1;object-fit:contain;image-rendering:pixelated;display:block}
+#giftSendPop .popCard img.cover{object-fit:cover;border-radius:8px;image-rendering:auto}
+#giftSendName{font-size:5.6cqw;font-weight:800;text-align:center;line-height:1.35}
+#giftSendPop select,#giftSendPop input[type="text"]{font-family:inherit;font-size:5cqw;line-height:1.5;padding:2cqw;border:1.5px solid var(--line);border-radius:8px;background:var(--btn);color:var(--ink);width:100%;box-sizing:border-box;min-height:11cqw}
+#giftSendPop .popBtns{display:flex;gap:2cqw;width:100%;margin-top:1cqw}
+#giftSendPop .popBtns button{flex:1;font-family:inherit;font-size:5.2cqw;font-weight:800;border-radius:99px;padding:2.2cqw;cursor:pointer;border:1.5px solid var(--line);background:var(--btn);color:var(--ink)}
+#giftSendPop .popBtns #btnGiftSend{background:var(--accent);border-color:var(--accent);color:#fff}
+#giftSendPop .popBtns button:active{transform:scale(.96)}
+#giftSendPop .popBtns button:disabled{opacity:.45;cursor:default}
+#giftSendPop .gateErr{margin-top:0;width:100%}
+#giftSendPop .gateErr:empty{display:none}
+/* プレゼント受け取り通知ウィンドウ（お手紙画面を開いた時に、まだ見ていない
+   受け取りをまとめて表示する。様式は既存のウインドウに合わせる:
+   左上の丸い×ボタン＋カードの外側タップで閉じる。×ボタンがスクロールで
+   流れないよう、スクロールするのは一覧部分だけにする） */
+#giftNoticePop{position:absolute;inset:0;z-index:47;display:flex;align-items:center;justify-content:center;background:rgba(26,16,30,.48);padding:6cqw;box-sizing:border-box}
+#giftNoticePop .gnCard{position:relative;background:var(--panel);color:var(--ink);border:3px solid #7c4a63;border-radius:16px;box-shadow:0 16px 44px rgba(24,8,24,.5);padding:4.5cqw;width:84%;max-width:330px;box-sizing:border-box;display:flex;flex-direction:column;gap:2cqw;max-height:94%}
+#giftNoticePop h3{font-size:5.8cqw;font-weight:800;margin:0;line-height:1.3;padding-left:11.5cqw}
+#giftNoticePop .gnClose{position:absolute;top:2.2cqw;left:2.4cqw;width:10.5cqw;height:10.5cqw;max-width:44px;max-height:44px;border-radius:50%;border:1.5px solid var(--line);background:var(--btn);color:var(--ink);font-size:6cqw;font-weight:800;line-height:1;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 8px rgba(24,8,24,.25)}
+#giftNoticePop .gnClose:active{transform:scale(.93)}
+#giftNoticeList{display:flex;flex-direction:column;gap:2cqw;overflow-y:auto;touch-action:pan-y;min-height:0}
+.gnRow{display:flex;align-items:center;gap:3cqw;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:2.2cqw 2.6cqw}
+.gnRow img{width:13cqw;height:13cqw;max-width:54px;max-height:54px;object-fit:contain;image-rendering:pixelated;flex:0 0 auto;display:block}
+.gnRow img.cover{object-fit:cover;border-radius:6px;image-rendering:auto}
+.gnRow .gnText{flex:1 1 auto;min-width:0;font-size:4.6cqw;font-weight:800;line-height:1.45;color:#2e2129;word-break:break-word}
 /* ポイント獲得の浮き文字（あそびの報酬など） */
 .ptFx{position:absolute;z-index:8;pointer-events:none;color:#e8930c;font-weight:900;text-shadow:0 1px 0 #fff,0 0 6px rgba(255,255,255,.85);animation:heartFloat 1.05s ease-out forwards}
 /* お店・インテリア図鑑（設定画面と同じく縦スクロール可） */
@@ -505,7 +536,15 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
 /* 持ち物画面のカテゴリボタンも お店と同じ2×2グリッド（上段: 家具／壁紙、下段: おくすり／グッズ） */
 #arrangeScreen .arrTabs{display:grid;grid-template-columns:1fr 1fr;gap:2cqw}
 /* お店の「家具／壁紙」切替タブ: 選ばれている方をアクセント色で示す */
-#shopScreen .row button.tabOn,#arrangeScreen .row button.tabOn{background:var(--accent);border-color:var(--accent);color:#fff}
+#shopScreen .row button.tabOn,#arrangeScreen .row button.tabOn,#letterScreen .row button.tabOn{background:var(--accent);border-color:var(--accent);color:#fff}
+/* お手紙画面の受信／送信トレイ見出し: タップでトレイ全体（一覧）を
+   折りたたみ／展開する。見出しにはトレイ名・件数・開閉マーク（開=▲／閉=▼）を出し、
+   受信トレイは未読がある間 NEW バッジも出す */
+#letterScreen .trayHead{display:flex;align-items:center;gap:2.4cqw;width:100%;margin-top:2cqw;padding:2.4cqw 3cqw;font-family:inherit;font-size:5cqw;font-weight:800;color:var(--ink);background:var(--btn);border:1.5px solid var(--line);border-radius:12px;cursor:pointer;text-align:left}
+#letterScreen .trayHead:active{transform:scale(.98)}
+#letterScreen .trayHead .trayCount{font-size:4.2cqw;font-weight:700;color:var(--sub)}
+#letterScreen .trayHead .lNew{display:inline-block;background:#e0483e;color:#fff;font-size:3.2cqw;font-weight:800;border-radius:99px;padding:.2cqw 2cqw;vertical-align:middle}
+#letterScreen .trayHead .trayMark{margin-left:auto;font-size:4cqw;color:var(--sub);flex:0 0 auto}
 .itemCard{border:1.5px solid var(--line);background:var(--btn);border-radius:10px;padding:1.6cqw;display:flex;flex-direction:column;align-items:center;gap:1cqw;color:var(--ink);min-width:0;box-sizing:border-box;overflow:hidden}
 .itemCard .icName,.itemCard .icNo{max-width:100%;overflow-wrap:anywhere;word-break:break-word;text-align:center}
 .itemCard .buyRow{min-width:0}
@@ -570,8 +609,14 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
 @media (prefers-reduced-motion: reduce){#btnLetter.unread{animation:none}}
 /* お手紙画面（設定画面と同じく縦スクロール可） */
 #letterScreen{z-index:40;overflow-y:auto;touch-action:pan-y}
-.letterItem{display:flex;gap:3cqw;padding:2.6cqw;border:1.5px solid var(--line);border-radius:14px;background:#fff;margin-bottom:2.4cqw;cursor:pointer;color:#2e2129}
-.letterItem.selected{border-color:var(--accent);box-shadow:0 0 0 2px rgba(232,93,138,.35)}
+.letterItem{padding:2.6cqw;border:1.5px solid var(--line);border-radius:14px;background:#fff;margin-bottom:2.4cqw;color:#2e2129}
+.letterItem .lHead{display:flex;align-items:baseline;gap:2.4cqw}
+.letterItem .lHead .lDate{margin-top:0}
+/* 送信トレイの既読状態（見出しの右端。既読は緑、未読は控えめな色） */
+.letterItem .lReadState{margin-left:auto;font-size:3.6cqw;font-weight:800;flex:0 0 auto}
+.letterItem .lReadState.done{color:#2e9e5b}
+.letterItem .lReadState.wait{color:#8a6a7a}
+.letterItem .lDetail{display:flex;gap:3cqw;margin-top:2cqw}
 .letterDelRow{display:flex;gap:2cqw;margin-top:2cqw}
 .letterDelRow button{flex:1;font-family:inherit;font-size:4.4cqw;font-weight:800;border-radius:99px;padding:1.6cqw;cursor:pointer;border:1.5px solid var(--line);background:var(--btn);color:var(--ink)}
 .letterDelRow button.lDel{background:#e0483e;border-color:#e0483e;color:#fff}
@@ -639,6 +684,40 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
 #draftPreview .draftBtns #btnDraftSend{background:var(--accent);border-color:var(--accent);color:#fff}
 #draftPreview .draftBtns button:active{transform:scale(.96)}
 #draftPreview .draftBtns button:disabled{opacity:.45;cursor:default}
+/* 下書きプレビュー内のアイテムプレゼント表示（画像＋名前。餌プレゼントと同じ位置に出す） */
+#draftPreview .draftItemRow{display:flex;align-items:center;gap:3cqw;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:2.2cqw 2.6cqw}
+#draftPreview .draftItemRow img{width:13cqw;height:13cqw;max-width:54px;max-height:54px;object-fit:contain;image-rendering:pixelated;flex:0 0 auto;display:block}
+#draftPreview .draftItemRow img.cover{object-fit:cover;border-radius:6px;image-rendering:auto}
+#draftPreview .draftItemLab{font-size:3.6cqw;font-weight:800;color:#5f4656;line-height:1.3}
+#draftItemName{font-size:4.8cqw;font-weight:800;color:#c2437e;line-height:1.4;word-break:break-word}
+/* お手紙作成画面: 選んだアイテムのプレゼント表示（画像＋名前＋外すボタン） */
+.msgItemPreview{display:flex;align-items:center;gap:3cqw;background:#fff;border:1.5px solid var(--accent);border-radius:12px;padding:2.2cqw 2.6cqw;margin-top:2cqw;color:#2e2129}
+.msgItemPreview img{width:13cqw;height:13cqw;max-width:54px;max-height:54px;object-fit:contain;image-rendering:pixelated;flex:0 0 auto;display:block}
+.msgItemPreview img.cover{object-fit:cover;border-radius:6px;image-rendering:auto}
+.msgItemPreview .msgItemInfo{flex:1 1 auto;min-width:0}
+.msgItemPreview .msgItemLab{font-size:3.6cqw;font-weight:800;color:#5f4656;line-height:1.3}
+#msgItemName{font-size:4.8cqw;font-weight:800;color:#c2437e;line-height:1.4;word-break:break-word}
+.msgItemPreview button{flex:0 0 auto;font-family:inherit;font-size:4.4cqw;font-weight:800;border-radius:99px;padding:1.6cqw 3.4cqw;cursor:pointer;border:1.5px solid var(--line);background:var(--btn);color:var(--ink)}
+.msgItemPreview button:active{transform:scale(.96)}
+/* アイテム選択画面（お手紙作成画面から開く。持ち物と同じカード一覧で、
+   タップで選択→OKで確定して作成画面へ戻る。やめる／×／外側タップでは何も変えない） */
+#itemPickPop{position:absolute;inset:0;z-index:52;display:flex;align-items:center;justify-content:center;background:rgba(26,16,30,.48);padding:6cqw;box-sizing:border-box}
+#itemPickPop .ipCard{position:relative;background:var(--panel);color:var(--ink);border:3px solid #7c4a63;border-radius:16px;box-shadow:0 16px 44px rgba(24,8,24,.5);padding:4.5cqw;width:88%;max-width:340px;box-sizing:border-box;display:flex;flex-direction:column;gap:2cqw;max-height:94%}
+#itemPickPop h3{font-size:5.8cqw;font-weight:800;margin:0;line-height:1.3;padding-left:11.5cqw}
+#itemPickPop .ipClose{position:absolute;top:2.2cqw;left:2.4cqw;width:10.5cqw;height:10.5cqw;max-width:44px;max-height:44px;border-radius:50%;border:1.5px solid var(--line);background:var(--btn);color:var(--ink);font-size:6cqw;font-weight:800;line-height:1;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 8px rgba(24,8,24,.25)}
+#itemPickPop .ipClose:active{transform:scale(.93)}
+#itemPickList{overflow-y:auto;touch-action:pan-y;min-height:0}
+#itemPickList .itemGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+#itemPickList .itemCard{cursor:pointer}
+#itemPickList .itemCard.disabled{opacity:.5;cursor:default}
+#itemPickList .itemCard.disabled img{filter:grayscale(.7)}
+#itemPickPop .gateErr{margin-top:0}
+#itemPickPop .gateErr:empty{display:none}
+#itemPickPop .ipBtns{display:flex;gap:2cqw;width:100%}
+#itemPickPop .ipBtns button{flex:1;font-family:inherit;font-size:5.2cqw;font-weight:800;border-radius:99px;padding:2.2cqw;cursor:pointer;border:1.5px solid var(--line);background:var(--btn);color:var(--ink)}
+#itemPickPop .ipBtns #btnItemPickOk{background:var(--accent);border-color:var(--accent);color:#fff}
+#itemPickPop .ipBtns button:active{transform:scale(.96)}
+#itemPickPop .ipBtns button:disabled{opacity:.45;cursor:default}
 /* カメラ動き検知の作業用要素（画面には出さない。設定画面のカメラON/OFFで使う） */
 .camHidden{position:absolute;left:-9999px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}
 .camHidden video{width:1px;height:1px}
@@ -868,20 +947,30 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
   </section>
   <section class="screen hidden" id="letterScreen">
     <h2>✉️ お手紙</h2>
-    <div class="setSec first">届いた お手紙</div>
-    <div class="setNote">タップで 返信・削除が できます。</div>
-    <div id="letterList" style="margin-top:2cqw"></div>
+    <button type="button" class="trayHead" id="trayHeadIn" aria-expanded="false"><span class="trayName">受信トレイ</span><span class="trayCount" id="trayCountIn"></span><span class="lNew hidden" id="trayNewIn">NEW</span><span class="trayMark" id="trayMarkIn">▼</span></button>
+    <div id="letterInPane" class="hidden">
+      <div class="setNote" style="margin-top:2cqw">届いた お手紙です。返信・削除が できます。</div>
+      <div id="letterList" style="margin-top:2cqw"></div>
+    </div>
+    <button type="button" class="trayHead" id="trayHeadOut" aria-expanded="false" style="margin-top:3cqw"><span class="trayName">送信トレイ</span><span class="trayCount" id="trayCountOut"></span><span class="trayMark" id="trayMarkOut">▼</span></button>
+    <div id="letterOutPane" class="hidden">
+      <div class="setNote" style="margin-top:2cqw">送った お手紙です。相手が 読むと「既読」に なります。</div>
+      <div id="sentLetterList" style="margin-top:2cqw"></div>
+    </div>
     <div class="setSec">お手紙を 送る</div>
-    <div class="setNote">相手の合言葉を 入れてね。写真も 一緒に 届きます。</div>
     <div id="replyBanner" class="hidden">
       <div class="rbText" id="replyBannerText"></div>
       <div class="row" style="margin-top:1.5cqw"><button id="btnReplyCancel">返信を やめる（宛先を 入れ直す）</button></div>
     </div>
-    <select id="msgToSel" class="hidden" aria-label="前に送った合言葉から選ぶ" style="width:100%;margin-top:2cqw"><option value="">前に送った合言葉から 選ぶ</option></select>
     <input id="msgToInput" type="text" placeholder="相手の合言葉（4文字以上・日本語もOK）" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="ja">
     <input id="msgBody" type="text" placeholder="メッセージ（100文字まで）" maxlength="100" autocomplete="off" lang="ja" style="margin-top:2cqw">
-    <div class="setRow"><span class="lab">プレゼントに 餌を 添える</span><select id="msgGiftSel"><option value="">（なし）</option><option value="ケーキ">ケーキ</option><option value="せんべい">せんべい</option><option value="ラーメン">ラーメン</option></select></div>
-    <div class="setNote">食べると おなかと きげんが 最大に なります。</div>
+    <div class="setRow"><span class="lab">餌を添える</span><select id="msgGiftSel"><option value="">（なし）</option><option value="ケーキ">ケーキ</option><option value="せんべい">せんべい</option><option value="ラーメン">ラーメン</option></select></div>
+    <div class="setRow"><span class="lab">アイテムを添える</span><button id="btnMsgItemPick">アイテムを選ぶ</button></div>
+    <div id="msgItemPreview" class="msgItemPreview hidden">
+      <img id="msgItemImg" alt="">
+      <div class="msgItemInfo"><div class="msgItemLab">🎁 添えるアイテム</div><div id="msgItemName"></div></div>
+      <button id="btnMsgItemClear">外す</button>
+    </div>
     <div class="gateErr" id="msgErr"></div>
     <div class="setMsg" id="msgSendMsg"></div>
     <div class="row" style="margin-top:2cqw"><button id="btnMsgSend" class="primary">この内容で 送る</button></div>
@@ -898,6 +987,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
       <div class="draftPhotoWrap"><img id="draftPhoto" alt="一緒に送る水槽の写真"><div id="draftPhotoNone" class="draftPhotoNone hidden">写真は ありません</div></div>
       <div class="draftBodyBox"><div class="draftBodyLab">メッセージ</div><div id="draftBody"></div></div>
       <div class="draftGift" id="draftGift"></div>
+      <div class="draftItemRow hidden" id="draftItemRow"><img id="draftItemImg" alt=""><div><div class="draftItemLab">🎁 プレゼント（アイテム）</div><div id="draftItemName"></div></div></div>
       <div class="gateErr" id="draftErr"></div>
       <div class="draftNote">「やめる」を押すと、書いた内容は そのまま残るよ。</div>
       <div class="draftBtns"><button id="btnDraftCancel">やめる</button><button id="btnDraftSend">送る</button></div>
@@ -974,6 +1064,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
   <section class="screen hidden" id="arrangeScreen">
     <h2>🎒 持ち物</h2>
     <div class="row arrTabs" style="margin-top:2cqw"><button id="btnArrTabFn" class="tabOn">家具</button><button id="btnArrTabWp">壁紙</button><button id="btnArrTabMed">おくすり</button><button id="btnArrTabGoods">グッズ</button></div>
+    <div class="setMsg" id="arrGiftMsg"></div>
     <div class="row" style="margin-top:2cqw"><button id="btnArrangeMove" class="primary">配置変更</button></div>
     <div id="arrFnPane">
       <div class="setSec">家具</div>
@@ -982,7 +1073,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
     <div id="arrWpPane" class="hidden">
       <div id="arrWpAction" class="hidden">
         <div class="rbText" id="arrWpActionName"></div>
-        <div class="row" style="margin-top:1.5cqw"><button id="btnArrWpApply">背景にする</button><button id="btnArrWpClose">やめる</button></div>
+        <div class="row" style="margin-top:1.5cqw"><button id="btnArrWpApply">背景にする</button><button id="btnArrWpGift">友達に送る</button><button id="btnArrWpClose">やめる</button></div>
       </div>
       <div class="setSec">持っている壁紙</div>
       <div class="itemGrid" id="arrWpGrid"></div>
@@ -1005,6 +1096,43 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
       <div id="arrFnPopName"></div>
       <div id="arrFnPopState"></div>
       <div class="popBtns"><button id="btnArrPopPlace">おく</button><button id="btnArrPopCancel">やめる</button></div>
+      <div class="popBtns"><button id="btnArrPopGift">友達に送る</button></div>
+    </div>
+  </div>
+  <!-- アイテムプレゼント送信ウィンドウ: 送るアイテムと宛先の合言葉を確認して送る -->
+  <div id="giftSendPop" class="hidden" role="dialog" aria-modal="true" aria-label="友達に送る">
+    <div class="popCard">
+      <img id="giftSendImg" alt="">
+      <div id="giftSendName"></div>
+      <div class="setNote">送る相手の合言葉を 入れてね。</div>
+      <input id="giftPassInput" type="text" placeholder="相手の合言葉（4文字以上・日本語もOK）" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="ja">
+      <input id="giftMsgInput" type="text" placeholder="メッセージ（任意・100文字まで）" maxlength="100" autocomplete="off" lang="ja">
+      <div class="setNote">メッセージを 書くと、アイテム付きの お手紙として 届くよ。書かないと アイテムだけが 届きます。</div>
+      <div class="gateErr" id="giftErr"></div>
+      <div class="popBtns"><button id="btnGiftCancel">やめる</button><button id="btnGiftSend">送る</button></div>
+    </div>
+  </div>
+  <!-- アイテム選択画面: お手紙作成画面の「アイテムを選ぶ」から開く。
+       持ち物（家具・壁紙・おくすり・グッズ）を画像付きで並べ、タップで選択、
+       OKで確定して作成画面へ戻る。やめる／×／外側タップでは何も変えずに戻る -->
+  <div id="itemPickPop" class="hidden" role="dialog" aria-modal="true" aria-label="アイテムを選ぶ">
+    <div class="ipCard">
+      <button id="btnItemPickClose" class="ipClose" aria-label="閉じる">×</button>
+      <h3>🎁 添えるアイテムを 選んでね</h3>
+      <div class="setNote">タップで 選んで、「OK」で 決めてね。置いてある家具と 使用中の壁紙は 選べないよ。</div>
+      <div id="itemPickList"></div>
+      <div class="gateErr" id="itemPickErr"></div>
+      <div class="ipBtns"><button id="btnItemPickCancel">やめる</button><button id="btnItemPickOk">OK</button></div>
+    </div>
+  </div>
+  <!-- プレゼント受け取り通知ウィンドウ: お手紙画面を開いた時に、まだ見ていない
+       受け取り（アイテムプレゼント＋お手紙に添えられた餌）をまとめて表示する。
+       中身（行の一覧）は JS が S.giftNotices から流し込む -->
+  <div id="giftNoticePop" class="hidden" role="dialog" aria-modal="true" aria-label="プレゼントが届いたよ">
+    <div class="gnCard">
+      <button id="btnGiftNoticeClose" class="gnClose" aria-label="閉じる">×</button>
+      <h3>🎁 プレゼントが 届いたよ！</h3>
+      <div id="giftNoticeList"></div>
     </div>
   </div>
   <div id="failShade"></div>
@@ -1044,7 +1172,8 @@ const ASSET_GROUP_FILES = {
   "sp-rainbow": "assets/bundle-sp-rainbow.json",
   "sp-ribbon": "assets/bundle-sp-ribbon.json",
   "sp-yankee": "assets/bundle-sp-yankee.json",
-  fn: "assets/bundle-fn.json",
+  "fn-a": "assets/bundle-fn-a.json",
+  "fn-b": "assets/bundle-fn-b.json",
   wp: "assets/bundle-wp.json",
   game: "assets/bundle-game.json",
   slotp1: "assets/bundle-slotp1.json",
@@ -1063,7 +1192,7 @@ function assetGroupOf(path){
     const si = rest.indexOf("/");
     return si >= 0 ? "sp-" + rest.slice(0, si) : "sp-sakura"; // さくら種だけサブフォルダ無し
   }
-  if(path.indexOf("assets/fn/") === 0) return "fn";
+  if(path.indexOf("assets/fn/") === 0) { const fm = /fn-(\d+)\.webp/.exec(path); return (fm && +fm[1] >= 201) ? "fn-b" : "fn-a"; }
   if(path.indexOf("assets/wp-") === 0) return "wp";
   if(path.indexOf("assets/slot-plate-b1") === 0) return "slotp1";
   if(path.indexOf("assets/slot-plate-b2") === 0) return "slotp2";
@@ -1133,14 +1262,14 @@ function loadAssetGroup(name){
   }).catch(()=>{ ASSET_GROUP_STATE[name] = "done"; flushAssets(); });
 }
 loadAssetGroup("core");
-loadAssetGroup("fn"); loadAssetGroup("wp"); loadAssetGroup("game"); loadAssetGroup("slotp1"); loadAssetGroup("slotp2"); loadAssetGroup("slotp3"); // 起動時は必須UI素材（卵・餌・うんち・死神・手紙アイコン）だけを先に読む
+loadAssetGroup("fn-a"); loadAssetGroup("fn-b"); loadAssetGroup("wp"); loadAssetGroup("game"); loadAssetGroup("slotp1"); loadAssetGroup("slotp2"); loadAssetGroup("slotp3"); // 起動時は必須UI素材（卵・餌・うんち・死神・手紙アイコン）だけを先に読む
 
 /* ============================================================
 CONFIG — 調整値はここに集約。表示は iPhone フルスクリーン（100dvh）前提で、
 水槽ロジカル座標は 320×156 を画面いっぱいに引き伸ばして使う。
 ============================================================ */
 /* アプリのバージョン（画面右下に小さく表示する。上げる時はここだけ変える） */
-const APP_VERSION = "v2.8";
+const APP_VERSION = "v2.9";
 try{ document.getElementById("versionTag").textContent = APP_VERSION; }catch(e){}
 /* ---------- 起動時の自動アップデート確認 ----------
    ページを開いた時に、キャッシュを使わず自分のHTMLを取り直して
@@ -1575,14 +1704,22 @@ function applyRealDecay(){
   // 1個につき発生ペース+50%（CONFIG.MOSS.poopBoost）。ページを閉じている間も
   // lastDecayAt との差分（elapsedH）でまとめて増える（実時間ルールに乗る）
   ensureMoss();
-  S.mossAcc += elapsedH * CONFIG.MOSS.perHour * (1 + CONFIG.MOSS.poopBoost * poopN);
-  let mossGrew = false;
-  while(S.mossAcc >= 1){
-    S.mossAcc -= 1;
-    if(addMoss(1) > 0) mossGrew = true;
-    else { S.mossAcc = 0; break; } // 上限に達していたら蓄積は捨てる（掃除した直後にドッと増えないように）
+  /* お掃除ロボット稼働中は苔が一切増えない: 時間経過ぶんの蓄積もしない
+     （効果が切れた直後にまとめて生えないように、蓄積はその場で捨てる）。
+     既に生えている苔はそのまま残る */
+  const robotOnDecay = (typeof goodsActive==="function") && goodsActive("robot");
+  if(robotOnDecay){
+    S.mossAcc = 0;
+  } else {
+    S.mossAcc += elapsedH * CONFIG.MOSS.perHour * (1 + CONFIG.MOSS.poopBoost * poopN);
+    let mossGrew = false;
+    while(S.mossAcc >= 1){
+      S.mossAcc -= 1;
+      if(addMoss(1) > 0) mossGrew = true;
+      else { S.mossAcc = 0; break; } // 上限に達していたら蓄積は捨てる（掃除した直後にドッと増えないように）
+    }
+    if(mossGrew) save();
   }
-  if(mossGrew) save();
   /* グッズの効果（実時間24時間）: お掃除ロボット使用中は みずを100に、
      自動餌やり機使用中は おなかを100に保つ（減衰・餌やりの水コスト等で
      下がっても、ここで毎回100へ戻す。goodsActive はグッズ定義側） */
@@ -1909,7 +2046,7 @@ applyDecoTheme();
   （S は save() 経由でローカル＋共有セーブの両方に保存される）。
 ・壁紙の変更は模様替え画面の壁紙タブで行う（設定画面には おへや関係の項目を置かない）。
 ・ポイント: あそぶモードのゲームの成功などでもらえる（お仕事モードは廃止）。
-・お店: ポイントで家具（98種・ドット絵のみ）と
+・お店: ポイントで家具（148種・ドット絵のみ）と
   壁紙（柄もの13種）を買える。買った家具は水槽に置け、移動・回転は配置モード中だけできる。
 ・図鑑: 所有した家具・壁紙は絵付き、未所有はシルエット＋？？？で表示する。
 ============================================================ */
@@ -1921,6 +2058,11 @@ applyDecoTheme();
    FN_NAMES／FN_PRICES の並び（id）と画像ファイル名は詰めずに維持し、
    有効な家具かどうかは fnValid（有効id集合）で判定する */
 const FN_NAMES = ["土管ハウス","かまくら","きのこの家","カボチャの家","貝がらの家","テラコッタの壺","竹筒ハウス","ログハウス","岩の洞窟","ハート型シェルター","ハンモック","水草ベッド","大きな葉っぱのベッド","雲のクッション","星型クッション","貝がらベッド","ゆりかご","こたつ","ふとんセット","月のベッド","観覧車","メリーゴーラウンド","滑り台","ブランコ","シーソー","トランポリン","泡玉ボール","輪くぐりリング","トンネル","サンゴのジャングルジム","太鼓橋","サンゴのアーチ","流木の橋","石段","竹の浮き橋","虹の橋","雲のステップ","貝の階段","本の階段","氷の橋","水草のカーテン","桜の木","藤の花","ひまわり","チューリップ畑","竹林","もみじ","海藻の森","光るキノコ","四つ葉のクローバー畑","苔むした岩","溶岩ロック","水晶クラスター","流木のアーチ","石灯籠","滝つき岩山","鍾乳洞の柱","亀の甲羅岩","ハート岩","星屑の小石畳","鳥居","提灯","竹の垣根","枯山水の庭","茶室","桜の暖簾","風鈴","招き猫の置物","達磨の置物","金魚鉢","沈没船","宝箱","海賊の舵","人魚の像","竜宮城の門","真珠の貝","イカリのオブジェ","灯台","魔法のランプ","妖精のドア","クリスマスツリー","雪だるま","ハロウィンの墓石","七夕の笹","こいのぼり","門松","雛壇","花火のオブジェ","紅葉の山","てるてる坊主","ティーカップ","ケーキの家","ドーナツの浮き輪","プリンアラモード岩","お風呂セット","テレビ","ピアノ","本棚","郵便ポスト","UPAの看板"];
+/* 新家具50種（id 201〜250・ドット絵）を追加登録。旧id 101〜200 は廃止済みで
+   画像も無いため、名前は空席のままにして id の並び（FN_NAMES[id-1]）を維持する
+   （101〜200 は FN_REMOVED 側でも除外する。新家具 201〜250 は除外に含めない） */
+for(let _fnPad=0; _fnPad<100; _fnPad++) FN_NAMES.push("");
+FN_NAMES.push("サンゴのランプ","二段ベッド","シャンデリア","しんじゅのオルゴール","ふうしゃ","ヒトデクッション","電話ボックス","せんすいかんの窓","うきわ","ビーチパラソル","ヤシの木","ロッキングチェア","テント","ランタン","まるた小屋","だんろ","ロケット","ぼうえんきょう","わくせいランプ","UFOキャッチャー","ギター","ハープ","わだいこ","スピーカー","レコードプレーヤー","おかしのソファ","バイオリン","アイスライト","ポップコーンマシン","ドラムセット","ダーツ","ビリヤード","サッカーボール","サーフボード","かき氷機","わたあめ機","せんぷうき","かんらんしゃ","ききゅう","きしゃ","おしろ","ピラミッド","ストーブ","かがみもち","びょうぶ","ぼんさい","サンタさん","かぼちゃランプ","イースターエッグ","かぶとかざり");
 /* 壁紙は柄もののみ13種。自然風景系12種（wp-01〜12）は廃止済み。
    柄でない5種（雲の上=wp-13・虹グラデーション=wp-14・星屑=wp-16・竜宮城=wp-19・
    お菓子の国=wp-20）も廃止し、柄ものの既存3種（パステルドット=wp-15・
@@ -1954,8 +2096,9 @@ function fnPath(id){ return "assets/fn/fn-" + String(id).padStart(3,"0") + ".web
 /* 廃止した家具のid（ドット絵でないイラスト調）: 83=ハロウィンの墓石、92=ケーキの家。
    お店・図鑑・模様替えには出さず、所持・配置データからも fnValid で除外する */
 const FN_REMOVED = { 83: true, 92: true };
+for(let _fnRm=101; _fnRm<=200; _fnRm++) FN_REMOVED[_fnRm] = true; // 旧イラスト調家具（101〜200）は廃止のまま除外
 function fnValid(id){ return typeof id==="number" && id>=1 && id<=FN_NAMES.length && !FN_REMOVED[id]; }
-const FN_TOTAL = FN_NAMES.length - Object.keys(FN_REMOVED).length; // 有効な家具の総数（98）
+const FN_TOTAL = FN_NAMES.length - Object.keys(FN_REMOVED).length; // 有効な家具の総数（148）
 /* 家具の価格表（FN_NAMES と同じ順・100種）。見た目・大きさ・豪華さで決める:
    観覧車など大きくて豪華なものは高く（最大2800P）、
    てるてる坊主などシンプルな小物は安く（最安150P）。
@@ -1971,6 +2114,14 @@ const FN_PRICES = [
 2200,1000,550,1600,2600,900,380,1400,1100,800,
 950,350,450,300,500,400,1700,750,1000,150,
 320,1500,280,600,850,900,2000,700,380,300];
+/* 新家具50種（id 201〜250）の価格（FN_NAMES の追加分と同じ順）。
+   旧id 101〜200 は廃止済みのため 0 で空席を維持し、並びを詰めない */
+for(let _fnPad=0; _fnPad<100; _fnPad++) FN_PRICES.push(0);
+FN_PRICES.push(650,1600,2400,1200,1800,450,2000,900,300,550,
+700,1100,1500,600,2600,2200,1900,1300,1400,2800,
+1000,2100,1700,800,1500,2300,1600,750,1750,2400,
+650,2500,400,850,1250,1350,700,2900,1550,1850,
+3000,1450,950,500,1150,1050,900,600,550,1950);
 function fnPrice(id){ return FN_PRICES[id-1] || 300; }
 /* ---------- グッズ（お掃除ロボット／自動餌やり機） ----------
    家具ではなく「グッズ」という別カテゴリ。おくすりと同じ消耗品方式で、
@@ -2822,7 +2973,7 @@ function shopGridClick(e){
     if(S.ownedFn.indexOf(n)>=0 || (!pointsInfinite() && S.points < price)){ buildShop(); return; }
     if(!pointsInfinite()) S.points -= price; S.ownedFn.push(n);
     save();
-    blip(1040,.09,"sine",.13,0);
+    coinSound(); // 購入成立: コインのチャリチャリーン
     log("🛒 家具「" + FN_NAMES[n-1] + "」を買った（" + price + "P）");
     openArrange(); // 買ったら「持ち物」の画面（家具タブ）へ移動する
   }
@@ -2833,7 +2984,7 @@ function shopGridClick(e){
     if(!w || wpOwned(id) || (!pointsInfinite() && S.points < w.price)){ buildShop(); return; }
     if(!pointsInfinite()) S.points -= w.price; S.ownedWp.push(id);
     save(); buildShop();
-    blip(1040,.09,"sine",.13,0);
+    coinSound(); // 購入成立: コインのチャリチャリーン
     log("🛒 壁紙「" + w.name + "」を買った（" + w.price + "P）");
   }
   else if(act==="applywp"){ S.wallpaper = id; save(); blip(880,.07,"sine",.12,0); closeToMain(); } // 背景を適用したら水槽（メイン画面）に戻る
@@ -2846,7 +2997,7 @@ function shopGridClick(e){
     if(!S.medStock || typeof S.medStock!=="object") S.medStock = {};
     S.medStock[m.id] = medStockOf(m.id) + 1;
     save();
-    blip(1040,.09,"sine",.13,0);
+    coinSound(); // 購入成立: コインのチャリチャリーン
     log("🛒 おくすり「" + m.name + "」を買った（" + m.price + "P）");
     buildShop();
     const mm2 = document.getElementById("medMsg");
@@ -2866,7 +3017,7 @@ function shopGridClick(e){
     if(!S.goodsStock || typeof S.goodsStock!=="object") S.goodsStock = {};
     S.goodsStock[g.id] = goodsStockOf(g.id) + 1;
     save();
-    blip(1040,.09,"sine",.13,0);
+    coinSound(); // 購入成立: コインのチャリチャリーン
     log("🛒 グッズ「" + g.name + "」を買った（" + g.price + "P）");
     buildShop();
     const gm2 = document.getElementById("goodsMsg");
@@ -2922,7 +3073,7 @@ document.getElementById("colorVarGrid").addEventListener("click", (e)=>{
   S.shopColor = sc.id;
   colorChangeOpen = false;
   save(); // ローカル＋共有セーブに反映（表示は charFilter が S.shopColor を読むので即変わる）
-  blip(1040,.09,"sine",.13,0);
+  coinSound(); // 支払い成立: コインのチャリチャリーン
   log("🎨 カラーチェンジで " + S.name + " の 色を「" + sc.name + "」に 変えた（" + COLOR_CHANGE_PRICE + "P）");
   buildShop();
   const msg = document.getElementById("colorChangeMsg");
@@ -2957,7 +3108,7 @@ document.getElementById("btnRebornYes").addEventListener("click", ()=>{
   rebornConfirmOpen = false;
   framesFor(ns.id); // 新しい種族の画像の読み込みを開始する（遅延ロード。メイン画面に戻れば表示される）
   save(); // ローカル＋共有セーブに反映
-  blip(1040,.09,"sine",.13,0);
+  coinSound(); // 支払い成立: コインのチャリチャリーン
   log("🔄 転生で " + S.name + " の 種類が「" + ns.name + "」に 変わった（" + REBORN_PRICE + "P）");
   buildShop();
   const msg = document.getElementById("rebornMsg");
@@ -3067,6 +3218,8 @@ function openArrange(){
   if(!S) return;
   arrSel = null; arrTab = "fn"; arrWpSel = null;
   try{ closeArrFnPop(); }catch(e){} // 前回のポップアップが残っていたら閉じてから開く
+  try{ closeGiftSend(); }catch(e){} // 送信ウィンドウが残っていたら閉じてから開く
+  const gm0 = document.getElementById("arrGiftMsg"); if(gm0) gm0.textContent = "";
   screen = "arrange"; buildArrange(); showScreen();
 }
 /* 持ち物画面の「家具／壁紙／おくすり／グッズ」切替タブ: 選んだ方の一覧だけ出す（お店と同じ） */
@@ -3120,6 +3273,7 @@ function buildArrange(){
         + '<div class="icNo">' + m.effect + '</div>'
         + '<div class="icNo">もっている： ' + stock + 'こ</div>'
         + (stock > 0 ? '<button data-act="drink" data-id="' + m.id + '">のむ</button>' : '')
+        + (stock > 0 ? '<button data-act="giftmed" data-id="' + m.id + '">友達に送る</button>' : '')
         + '</div>';
     }
     const amg = document.getElementById("arrMedGrid");
@@ -3138,6 +3292,7 @@ function buildArrange(){
         + '<div class="icNo">もっている： ' + stock + 'こ</div>'
         + (active ? '<div class="icNo" id="arrGoodsRemain-' + g.id + '">効果中： ' + goodsRemainText(g.id) + '</div>' : '')
         + (stock > 0 ? '<button data-act="usegoods" data-id="' + g.id + '">つかう</button>' : '')
+        + (stock > 0 ? '<button data-act="giftgoods" data-id="' + g.id + '">友達に送る</button>' : '')
         + '</div>';
     }
     const agg = document.getElementById("arrGoodsGrid");
@@ -3154,6 +3309,8 @@ function syncArrWpAction(){
   const b = document.getElementById("btnArrWpApply");
   b.textContent = applied ? "使用中" : "背景にする";
   b.disabled = applied;
+  const gb = document.getElementById("btnArrWpGift");
+  if(gb){ gb.disabled = applied || !w.id; gb.textContent = applied ? "使用中は送れない" : "友達に送る"; } // 使用中の壁紙は送れない
 }
 /* 模様替えの家具ポップアップ（小ウィンドウ）: 家具の絵＋名前＋状態表示と
    「おく／はずす」「やめる」ボタンを1つの小ウィンドウに収める。
@@ -3167,12 +3324,175 @@ function openArrFnPop(){
   const placed = S.placedFn.some(p=>p.id===arrSel);
   document.getElementById("arrFnPopState").textContent = placed ? "おへやに 置いてある" : "";
   document.getElementById("btnArrPopPlace").textContent = placed ? "はずす" : "おく";
+  const gb = document.getElementById("btnArrPopGift");
+  if(gb){ gb.disabled = placed; gb.textContent = placed ? "置いてある家具は送れない" : "友達に送る"; } // 配置中の家具は送れない
   pop.classList.remove("hidden");
 }
 function closeArrFnPop(){
   const pop = document.getElementById("arrFnPop"); if(pop) pop.classList.add("hidden");
   arrSel = null;
   document.querySelectorAll("#arrFnGrid .itemCard.sel").forEach(c=>c.classList.remove("sel"));
+}
+/* ---------- アイテムプレゼント（持ち物を友達の部屋へ送る） ----------
+   お手紙と同じ合言葉方式: 宛先は相手の合言葉ハッシュ、配送は
+   upapet_messages に kind:"item" のドキュメントを作ることで行う。
+   送信ウィンドウでメッセージを書いた場合は kind:"item" ではなく、
+   お手紙へのアイテム添付と同じ「アイテム付きのお手紙」（本文＋item
+   フィールド）として届ける（受信側はお手紙一覧に表示しつつ、アイテムを
+   持ち物へ自動追加して受け取り通知にも記録する）。
+   送信成功した時だけ自分の在庫を減らす。家具・壁紙は送信前に宛先の
+   共有ドキュメントを読んで重複チェックする（相手が既に持っていたら
+   送らない）。受信側の自動追加＋ドキュメント削除は subscribeMessages 側 */
+let giftTarget = null; // { type:"fn"|"wp"|"med"|"goods", id } | null
+let giftSending = false;
+const itemGrantedIds = new Set(); // このセッションで受け取り済みのアイテムプレゼントID（二重受取防止）
+function giftItemName(type, id){
+  if(type==="fn"){ const n = Number(id); return (n>=1 && n<=FN_NAMES.length) ? FN_NAMES[n-1] : "家具"; }
+  if(type==="wp"){ const w = WP_LIST.find(x=>x.id===id); return w ? w.name : "壁紙"; }
+  if(type==="med"){ const m = medById(id); return m ? m.name : "おくすり"; }
+  if(type==="goods"){ const g = goodsById(id); return g ? g.name : "グッズ"; }
+  return "プレゼント";
+}
+function giftItemImg(type, id){
+  if(type==="fn") return fnPath(Number(id));
+  if(type==="wp") return id ? "assets/" + id + ".webp" : "";
+  if(type==="med"){ const m = medById(id); return m ? m.img : ""; }
+  if(type==="goods"){ const g = goodsById(id); return g ? g.img : ""; }
+  return "";
+}
+function giftBlockedReason(type, id){
+  if(!S) return "送れません";
+  ensureShopFields();
+  if(type==="fn"){
+    if(S.ownedFn.indexOf(Number(id))<0) return "持っていないよ";
+    if(S.placedFn.some(p=>p.id===Number(id))) return "置いてある家具は送れないよ。先に はずしてね";
+  } else if(type==="wp"){
+    if(!id || !wpOwned(id)) return "持っていないよ";
+    if(S.wallpaper===id) return "使用中の壁紙は送れないよ";
+  } else if(type==="med"){
+    if(medStockOf(id)<=0) return "在庫がないよ";
+  } else if(type==="goods"){
+    if(goodsStockOf(id)<=0) return "在庫がないよ";
+  }
+  return "";
+}
+function openGiftSend(type, id){
+  if(!S) return;
+  ensureAudio();
+  const reason = giftBlockedReason(type, id);
+  if(reason){
+    const gm = document.getElementById("arrGiftMsg"); if(gm) gm.textContent = reason;
+    blip(420,.07,"sine",.08,0);
+    return;
+  }
+  giftTarget = { type: type, id: id };
+  const pop = document.getElementById("giftSendPop"); if(!pop) return;
+  const img = document.getElementById("giftSendImg");
+  const path = giftItemImg(type, id);
+  if(img){
+    img.classList.toggle("cover", type==="wp");
+    if(path) resolveThumb(img, path); else img.removeAttribute("src");
+  }
+  document.getElementById("giftSendName").textContent = giftItemName(type, id) + " を送る";
+  const inp = document.getElementById("giftPassInput"); if(inp) inp.value = "";
+  const gmi = document.getElementById("giftMsgInput"); if(gmi) gmi.value = ""; // メッセージ欄は開くたびに空にする
+  const err = document.getElementById("giftErr"); if(err) err.textContent = "";
+  const bs = document.getElementById("btnGiftSend"); if(bs){ bs.disabled = false; bs.textContent = "送る"; }
+  try{ closeArrFnPop(); }catch(e){}
+  pop.classList.remove("hidden");
+  blip(760,.05,"sine",.08,0);
+}
+function closeGiftSend(){
+  const pop = document.getElementById("giftSendPop"); if(pop) pop.classList.add("hidden");
+  giftTarget = null;
+}
+/* 宛先がその家具/壁紙を既に持っているか。宛先ドキュメントが無い／
+   読めない／データが壊れている場合は「持っていない（送れる）」扱い */
+async function lookupDestOwnsItem(toHash, type, id){
+  try{
+    if(!fbDb || !toHash) return false;
+    const snap = await Promise.race([
+      fbDb.collection(SHARE_COLLECTION).doc(toHash).get(),
+      new Promise((_, rej)=>setTimeout(()=>rej(new Error("timeout")), 3500))
+    ]);
+    if(!snap || !snap.exists) return false;
+    const d = snap.data() || {};
+    if(!d.data) return false;
+    const parsed = JSON.parse(d.data);
+    const oS = parsed && parsed.S ? parsed.S : null;
+    if(!oS) return false;
+    if(type==="fn") return Array.isArray(oS.ownedFn) && oS.ownedFn.indexOf(Number(id))>=0;
+    if(type==="wp") return Array.isArray(oS.ownedWp) && oS.ownedWp.indexOf(id)>=0;
+    return false;
+  }catch(e){ return false; }
+}
+async function doSendGift(){
+  const err = document.getElementById("giftErr");
+  if(!giftTarget || giftSending) return;
+  if(err) err.textContent = "";
+  if(!fbDb || shareMode!=="shared"){ if(err) err.textContent = "共有に つながっていないので 送れません"; return; }
+  const inp = document.getElementById("giftPassInput");
+  const passText = inp ? inp.value : "";
+  if(!passText || !String(passText).trim()){ if(err) err.textContent = "相手の合言葉を 入れてね"; return; }
+  if(passLen(passText) < 4){ if(err) err.textContent = "合言葉は 4文字以上に してね"; return; }
+  const reason2 = giftBlockedReason(giftTarget.type, giftTarget.id); // 開いてから状態が変わっていたら送らない
+  if(reason2){ if(err) err.textContent = reason2; return; }
+  giftSending = true;
+  const bs = document.getElementById("btnGiftSend"); if(bs){ bs.disabled = true; bs.textContent = "送っているよ…"; }
+  const bc = document.getElementById("btnGiftCancel"); if(bc) bc.disabled = true;
+  try{
+    const toHash = await hashPass(passText);
+    if(sharePassHash && toHash === sharePassHash){ if(err) err.textContent = "自分の水槽には 送れないよ（別の部屋の 合言葉を 入れてね）"; return; }
+    const t = giftTarget;
+    const name = giftItemName(t.type, t.id);
+    if(t.type==="fn" || t.type==="wp"){
+      const owns = await lookupDestOwnsItem(toHash, t.type, t.id);
+      if(owns){ if(err) err.textContent = name + "は もう持ってるみたい"; return; }
+    }
+    /* メッセージが書かれている場合は「アイテム付きのお手紙」として届ける
+       （お手紙へのアイテム添付と同じ配送・受信の仕組み: 受信側のお手紙一覧に
+       通常のお手紙として表示され、アイテムは受信時に持ち物へ自動追加＋
+       受け取り通知に記録される）。空の場合は従来どおりアイテムのみの送信 */
+    const gmi2 = document.getElementById("giftMsgInput");
+    const giftMsgText = gmi2 ? gmi2.value.trim() : "";
+    if(giftMsgText){
+      let giftPhoto = null;
+      try{ giftPhoto = captureCharPhoto(); }catch(e){} // 通常のお手紙と同じ水槽写真を添える
+      await fbDb.collection(MSG_COLLECTION).add({
+        to: toHash, from: userName || "だれか", fromName: userName || "だれか", fromPet: S ? S.name : "",
+        fromHash: sharePassHash || null,
+        body: giftMsgText, photo: giftPhoto, at: Date.now(), read: false,
+        gift: null, giftTaken: false,
+        item: { type: t.type, id: t.id }, itemTaken: false
+      });
+    } else {
+      await fbDb.collection(MSG_COLLECTION).add({
+        to: toHash, from: userName || "だれか", fromName: userName || "だれか", fromPet: S ? S.name : "",
+        fromHash: sharePassHash || null,
+        body: name + "を送ったよ", photo: null, at: Date.now(), read: false,
+        kind: "item", item: { type: t.type, id: t.id }
+      });
+    }
+    // 送信成功した時だけ自分の在庫を減らす
+    ensureShopFields();
+    if(t.type==="fn") S.ownedFn = S.ownedFn.filter(x=>x!==Number(t.id));
+    else if(t.type==="wp") S.ownedWp = S.ownedWp.filter(x=>x!==t.id);
+    else if(t.type==="med") S.medStock[t.id] = Math.max(0, medStockOf(t.id) - 1);
+    else if(t.type==="goods") S.goodsStock[t.id] = Math.max(0, goodsStockOf(t.id) - 1);
+    save(); // ローカル＋共有セーブに反映
+    const sentName = name;
+    closeGiftSend();
+    buildArrange();
+    const gm = document.getElementById("arrGiftMsg"); if(gm) gm.textContent = "「" + sentName + "」を 送ったよ！";
+    blip(1040,.09,"sine",.13,0);
+    log("🎁 「" + sentName + "」を 友達に送った");
+  }catch(e){
+    if(err) err.textContent = "送れませんでした。接続を 確認して もう一度 試してね";
+  }finally{
+    giftSending = false;
+    const bs2 = document.getElementById("btnGiftSend"); if(bs2){ bs2.disabled = false; bs2.textContent = "送る"; }
+    const bc2 = document.getElementById("btnGiftCancel"); if(bc2) bc2.disabled = false;
+  }
 }
 document.getElementById("arrFnGrid").addEventListener("click", (e)=>{
   if(!S) return;
@@ -3192,7 +3512,20 @@ document.getElementById("btnArrPopPlace").addEventListener("click", ()=>{
   closeArrFnPop();
   togglePlace(id); // 置く→配置モードへ／はずす→その場で一覧更新
 });
+document.getElementById("btnArrPopGift").addEventListener("click", ()=>{
+  ensureAudio(); if(arrSel===null) return;
+  openGiftSend("fn", arrSel); // 配置中の家具は openGiftSend 側でも弾く（ボタン自体も無効化済み）
+});
 document.getElementById("btnArrPopCancel").addEventListener("click", ()=>{ ensureAudio(); closeArrFnPop(); });
+document.getElementById("btnGiftSend").addEventListener("click", ()=>{ ensureAudio(); doSendGift(); });
+document.getElementById("btnGiftCancel").addEventListener("click", ()=>{ if(giftSending) return; ensureAudio(); closeGiftSend(); });
+document.getElementById("giftSendPop").addEventListener("click", (e)=>{ if(e.target===e.currentTarget && !giftSending) closeGiftSend(); });
+document.getElementById("btnGiftNoticeClose").addEventListener("click", ()=>{ ensureAudio(); closeGiftNotice(); });
+document.getElementById("giftNoticePop").addEventListener("click", (e)=>{ if(e.target===e.currentTarget) closeGiftNotice(); }); // カードの外側タップで閉じる
+document.getElementById("btnArrWpGift").addEventListener("click", ()=>{
+  ensureAudio(); if(arrWpSel===null || arrWpSel===undefined || !S) return;
+  openGiftSend("wp", arrWpSel); // 使用中の壁紙は openGiftSend 側でも弾く（ボタン自体も無効化済み）
+});
 document.getElementById("arrFnPop").addEventListener("click", (e)=>{ if(e.target===e.currentTarget) closeArrFnPop(); }); // 背景（小ウィンドウの外側）タップでも閉じる
 document.getElementById("arrWpGrid").addEventListener("click", (e)=>{
   const card = e.target.closest ? e.target.closest("[data-arrwp]") : null;
@@ -3232,6 +3565,9 @@ document.getElementById("arrMedGrid").addEventListener("click", (e)=>{
     const el = document.getElementById("arrMedMsg");
     if(el) el.textContent = msg || "";
   }
+  else if(b.getAttribute("data-act")==="giftmed"){
+    openGiftSend("med", b.getAttribute("data-id"));
+  }
 });
 /* 持ち物画面のグッズ「つかう」: お店と共用の useGoods で使い、一覧を更新して結果を表示する */
 document.getElementById("arrGoodsGrid").addEventListener("click", (e)=>{
@@ -3243,6 +3579,9 @@ document.getElementById("arrGoodsGrid").addEventListener("click", (e)=>{
     buildArrange();
     const el = document.getElementById("arrGoodsMsg");
     if(el) el.textContent = msg || "";
+  }
+  else if(b.getAttribute("data-act")==="giftgoods"){
+    openGiftSend("goods", b.getAttribute("data-id"));
   }
 });
 document.getElementById("btnArrangeMove").addEventListener("click", ()=>{
@@ -3337,7 +3676,7 @@ document.addEventListener("contextmenu", (e)=>{
   // 設定画面（#settingsScreen）と あそび選択画面（#playSelect）と お手紙画面（#letterScreen）の中だけは
   // 縦スクロールを許可する（どちらも CSS で touch-action:pan-y を指定済み）
   dev.addEventListener("touchmove", (e)=>{
-    if(e.target && e.target.closest && e.target.closest("#settingsScreen, #playSelect, #letterScreen, #shopScreen, #catalogScreen, #roomScreen, #arrangeScreen, #draftPreview")) return;
+    if(e.target && e.target.closest && e.target.closest("#settingsScreen, #playSelect, #letterScreen, #shopScreen, #catalogScreen, #roomScreen, #arrangeScreen, #draftPreview, #giftSendPop, #itemPickPop")) return;
     e.preventDefault();
   }, {passive:false});
   // PCブラウザのトラックパッドピンチ／Ctrl+ホイール拡大もゲーム画面内では抑止
@@ -3356,6 +3695,36 @@ function blip(freq, dur, type, vol, when){
     g.gain.linearRampToValueAtTime(vol||0.16, t+0.012);
     g.gain.exponentialRampToValueAtTime(0.001, t+dur);
     o.connect(g); g.connect(masterGain || AC.destination); o.start(t); o.stop(t+dur+0.05);
+  }catch(e){}
+}
+/* 購入成立時のコイン音「チャリチャリーン」: 金属的な非整数倍音を持つ
+   短い打音を時間差で重ね、コインがジャラッと落ちる音にする。
+   blip と同じ作法（voiceOn ガード・AC未初期化時は無音・例外ガード付き）で、
+   購入が成立した時だけ呼ぶ（買えない時・確認を出すだけの時は鳴らさない） */
+function coinSound(){
+  if(!voiceOn) return;
+  try{
+    if(!AC || AC.state !== "running") return; // 未初期化時は無音（例外にしない）
+    setAmbientSession(); // 再生前にミックス形式を再設定（他アプリの音を止めない）
+    const dest = masterGain || AC.destination;
+    const t0 = AC.currentTime;
+    // 1打分の金属音: 基音＋非整数倍音（金属・ベルの倍音列）を一斉に鳴らして急減衰させる
+    function clink(when, base, dur, vol){
+      const t = t0 + when;
+      const parts = [[1,1],[2.76,.6],[5.40,.35],[8.93,.18]];
+      for(let i=0;i<parts.length;i++){
+        const o = AC.createOscillator(), g = AC.createGain();
+        o.type = "sine"; o.frequency.value = base * parts[i][0];
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(vol * parts[i][1], t + 0.004);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        o.connect(g); g.connect(dest); o.start(t); o.stop(t + dur + 0.05);
+      }
+    }
+    clink(0,    2093, .18, .15); // チャ
+    clink(.055, 2637, .20, .13); // リ
+    clink(.12,  1760, .55, .17); // チャリーン（余韻は長めに響かせる）
+    clink(.19,  2349, .38, .09); // 落ちたコインのはね返り
   }catch(e){}
 }
 /* 声専用の発声: 声タイプのビブラートと「はなごえ」の5度重ねに対応 */
@@ -5526,6 +5895,13 @@ document.addEventListener("keydown", (e)=>{
    当たったら即時に所持ポイントへ加算して保存する。結果発表画面は
    出さず、「やめる」で あそぶ選択へ戻る。1回以上SPINしたセッションは、終了時に
    既存のあそぶ扱いで育成pt+3を1回だけ加算する（cleanupSlotGame で実施）。
+   SPINを押すと、まず3リールとも現在の停止位置からランダムに抽選した停止
+   位置（各リール別・シンボル境界にぴったり合う位置）へ回転しながら収束する
+   リセット動作（約1秒・左→中→右と0.15秒ずつ遅れてカチッと停止）を行い、
+   完了したらそのまま通常のスピンが自動で始まる。
+   リセット中はSTOPは押せない（SPIN・BETは回転中と同じく無効）。ポイント
+   不足でスピンできない時はリセット動作もしない。画面を開いた時には
+   リセットはせず、前回の停止位置のまま表示される。
    音はスロット専用: BGMは BGM_TRACKS.slot（スロット画面を開いている間だけ
    syncModeBgm が選ぶ）、効果音は SPIN開始音・回転中のカチカチ音（絵柄が
    1コマ進むたび）・STOPの止まる音・当選ファンファーレ＋コイン音・ハズレ音を
@@ -5552,7 +5928,7 @@ const SLOT_STRIPS = [
   [4,7,5,6,2,7,3,5,6,4,7,1,5,3,6,7,2,4,6,5,3,0],
   [6,3,7,5,4,6,7,2,5,3,6,4,1,7,5,6,3,4,7,5,2,0]
 ];
-const SLOT_SPEED = 6.5; // 回転速度（コマ/秒。3リールとも完全に同じ速度。目押しが十分できるよう 10→6.5 に落とした。STOPでピタッと止まるキレは従来通り）
+const SLOT_SPEED = 7.5; // 回転速度（コマ/秒。3リールとも完全に同じ速度。「少しだけ早く」の要望で 6.5→7.5 に上げた。目押しはまだ可能な速さ。STOPでピタッと止まるキレは従来通り）
 /* 当選ライン定義（cells は [行, 列]）。有効になる条件はベット数による */
 const SLOT_LINES = [
   { el:"slLineMid",   bet:1, label:"中央の横1ライン",           cells:[[1,0],[1,1],[1,2]] },
@@ -5562,7 +5938,7 @@ const SLOT_LINES = [
   { el:"slLineDiagU", bet:3, label:"横3ライン＋斜め2ライン",    cells:[[2,0],[1,1],[0,2]] }
 ];
 const SLOT_BET_LABEL = { 1:"中央の横1ライン", 2:"横3ライン", 3:"横3ライン＋斜め2ライン" };
-let slotGame = null; // { bet, spins, ptGiven, spinning, reels:[{el,strip,imgs,s,spinning,lastK}], raf, lastTs, msgTimer, evalTimer, quitTimer }
+let slotGame = null; // { bet, spins, ptGiven, spinning, resetting, reels:[{el,strip,imgs,s,spinning,lastK,resetting,rFrom,rTo,rDelay,rDur,rT,rDone}], raf, lastTs, msgTimer, evalTimer, quitTimer }
 function slCanAfford(bet){ return pointsInfinite() || (S && S.points >= bet * 10); }
 function slActiveLines(){ const g = slotGame; if(!g) return []; return SLOT_LINES.filter(l=>l.bet <= g.bet); }
 function slSetMsg(text, cls){
@@ -5620,7 +5996,23 @@ function slTick(ts){
   let dt = (ts - g.lastTs) / 1000; g.lastTs = ts;
   if(dt > 0.05) dt = 0.05;
   for(let i = 0; i < 3; i++){
-    if(g.reels[i].spinning) g.reels[i].s += SLOT_SPEED * dt;
+    const r = g.reels[i];
+    if(r.resetting){ // リセット回転中: 抽選したランダムな停止位置へ減速しながら収束させる
+      r.rT += dt;
+      const t = Math.min(1, Math.max(0, (r.rT - r.rDelay) / r.rDur));
+      const p = 1 - (1 - t) * (1 - t); // easeOutQuad（最後はカチッと止まる）
+      r.s = r.rFrom + (r.rTo - r.rFrom) * p;
+      slRenderReel(i);
+      if(t >= 1 && !r.rDone){
+        r.rDone = true; r.resetting = false; r.s = r.rTo; // ちょうど抽選した位置で確定
+        slRenderReel(i);
+        r.el.classList.remove("stopped"); void r.el.offsetWidth; r.el.classList.add("stopped"); // 止まった弾み（STOPと同じ）
+        slSfxStop();
+        if(g.reels.every(x=>!x.resetting)) slBeginSpin(); // 3リール揃ったら通常スピンへ
+      }
+      continue;
+    }
+    if(r.spinning) r.s += SLOT_SPEED * dt;
     slRenderReel(i);
   }
 }
@@ -5694,10 +6086,42 @@ function slSpin(){
   if(!pointsInfinite()){ S.points -= g.bet * 10; save(); } // 無限モードでは差し引かない
   g.spins++;
   g.spinning = true;
-  g.reels.forEach(r=>{ r.spinning = true; });
+  slStartReset(); // まずリセット回転（完了後に通常スピンが自動で始まる）
   slSfxSpin();
   slSyncControls();
   log("🎰 SPIN（ベット " + g.bet + "＝" + g.bet * 10 + "P）");
+}
+/* リセット回転の開始: 3リールとも現在の停止位置から、そのリールの帯の上で
+   ランダムに抽選した停止位置（シンボル境界＝整数コマの位置）まで、通常回転
+   と同じ下方向スクロールで回転しながら収束する。抽選位置が現在位置と同じか
+   近すぎる（前進距離6コマ未満）時はもう1周回してから揃え、どの位置からでも
+   目に見える回転動作になるようにする。各リール0.7秒かけて減速収束し、開始を
+   0.15秒ずつずらすので左→中→右の順に約1秒で止まる */
+function slStartReset(){
+  const g = slotGame; if(!g) return;
+  g.resetting = true;
+  slSetMsg("リセット中…");
+  for(let i = 0; i < 3; i++){
+    const r = g.reels[i], L = SLOT_STRIPS[i].length;
+    const from = Math.round(r.s); // 停止位置は整数コマに揃っている
+    const cur = ((from % L) + L) % L; // 現在位置の帯インデックス
+    const target = Math.floor(Math.random() * L); // このリールのランダムな停止位置（帯インデックス）
+    let d = ((target - cur) % L + L) % L; // 現在位置から抽選位置までの前進距離（コマ）
+    if(d < 6) d += L; // 同じ位置・近すぎる位置は1周分足して必ず回転が見えるようにする
+    r.s = from;
+    r.spinning = false;
+    r.resetting = true; r.rDone = false;
+    r.rFrom = from; r.rTo = from + d;
+    r.rDelay = i * 0.15; r.rDur = 0.7; r.rT = 0;
+  }
+}
+/* リセット完了: そのまま通常のスピンを始める（STOPが有効になる） */
+function slBeginSpin(){
+  const g = slotGame; if(!g) return;
+  g.resetting = false;
+  g.reels.forEach(r=>{ r.spinning = true; });
+  slSetMsg("");
+  slSyncControls();
 }
 function slStopReel(i){
   const g = slotGame; if(!g || !g.spinning) return;
@@ -5757,6 +6181,7 @@ function slEvaluate(){
 function slQuitGame(){
   const g = slotGame; if(!g) return;
   ensureAudio();
+  if(g.resetting){ slExitToSelect(); return; } // リセット回転中はまだスピンが始まっていないので、判定せずそのまま戻る
   if(g.spinning){
     for(let i = 0; i < 3; i++){ if(g.reels[i].spinning){ g.reels[i].s = Math.round(g.reels[i].s); g.reels[i].spinning = false; slRenderReel(i); } }
     g.spinning = false;
@@ -5796,12 +6221,12 @@ function startSlotGame(){
     }
     reel.appendChild(stripEl);
     reelsEl.appendChild(reel);
-    reels.push({ el: reel, strip: stripEl, imgs: imgs, s: Math.floor(Math.random() * 22), spinning: false, lastK: null });
+    reels.push({ el: reel, strip: stripEl, imgs: imgs, s: Math.floor(Math.random() * 22), spinning: false, lastK: null, resetting: false, rFrom: 0, rTo: 0, rDelay: 0, rDur: 0.7, rT: 0, rDone: false });
   }
   const wg = document.getElementById("slWinGrid");
   wg.innerHTML = "";
   for(let i = 0; i < 9; i++){ const d = document.createElement("div"); d.className = "slWinCell"; wg.appendChild(d); }
-  slotGame = { bet: 1, spins: 0, ptGiven: false, spinning: false, reels: reels, raf: null, lastTs: 0, msgTimer: null, evalTimer: null, quitTimer: null };
+  slotGame = { bet: 1, spins: 0, ptGiven: false, spinning: false, resetting: false, reels: reels, raf: null, lastTs: 0, msgTimer: null, evalTimer: null, quitTimer: null };
   // 残高に合わせて初期ベットを選ぶ（買えないベットは選べない）
   if(!slCanAfford(1)) slSetMsg("ポイントが たりないよ（10P ひつよう）", "err"); else slSetMsg("");
   /* 土台15枚（ベット3種 × 通常＋押下4種）を先読みして、ベット切替や
@@ -5976,6 +6401,9 @@ function ensureMoss(){
    守るため再描画しない（モードを抜けた時に renderMoss がまとめて描く） */
 function addMoss(n){
   if(!S) return 0;
+  /* お掃除ロボット稼働中は苔を増やさない（時間経過・餌やり・うんち加速の
+     全ルートをここで一括で止める。既に生えている苔は消さない） */
+  if(typeof goodsActive==="function" && goodsActive("robot")) return 0;
   ensureMoss();
   let added = 0;
   while(added < n && S.mossSpots.length < CONFIG.MOSS.max){ S.mossSpots.push(makeMossSpot()); added++; }
@@ -6092,6 +6520,8 @@ function drawPoops(){
 }
 function spawnPoop(){
   if(!S) return;
+  /* お掃除ロボット稼働中は うんちを新しく出さない（既にある うんちはそのまま） */
+  if(typeof goodsActive==="function" && goodsActive("robot")) return;
   if(!Array.isArray(S.poops)) S.poops = [];
   if(S.poops.length >= CONFIG.POOP.max) return;
   const s = poopSize();
@@ -6114,6 +6544,9 @@ function processPoopDue(){ // 予定時刻を過ぎた うんちを出す（ア�
   S.poopDue = S.poopDue.filter(t => t > now);
   const due = before - S.poopDue.length;
   if(due <= 0) return;
+  /* お掃除ロボット稼働中に発火した分は追加せず、予定だけを消す
+     （効果が切れた後に まとめて出ることもない） */
+  if(typeof goodsActive==="function" && goodsActive("robot")){ save(); return; }
   for(let i=0;i<due;i++) spawnPoop();
   save();
 }
@@ -6636,9 +7069,6 @@ function updateRoomPassUI(){
     if(reveal) reveal.classList.add("hidden");
   }
 }
-/* お手紙で「送ったことがある合言葉」の履歴は この端末の中だけに保存し、
-   送信画面のドロップダウンから選べるようにする（読み書きはお手紙まわりの
-   loadSentPasses / rememberSentPass が担当。共有ドキュメントには書かない） */
 let sharedUpdatedAt = 0; // いま手元にある共有データの updatedAt（これより新しいものだけ取り込む）
 let applyingRemote = false, shareDirty = false, shareSaveTimer = null;
 function setShareState(t){ log("🐾 " + t); }
@@ -6802,11 +7232,26 @@ Firestore の upapet_messages コレクションを使う。1通 = 1ドキュメ
 知らせたら readNotified=true を書き込んで二重通知を防ぐ）。
 プレゼント: 送信時に餌（ケーキ・せんべい・ラーメン）を1つ添付でき（gift フィールド）、
 受信側は未受け取り（giftTaken でない）手紙の到着時に在庫 S.giftStock へ +1 する。
+アイテム添付: 餌とは別枠で、持ち物のアイテムを1つ添付できる（item フィールド
+{ type:"fn"|"wp"|"med"|"goods", id }。プレゼントは餌と合わせて1通に1つまで）。
+送信成功時だけ送信側の持ち物から減り、受信側は未受け取り（itemTaken でない）
+手紙の到着時に、アイテムプレゼントの直接送信と同じ処理で持ち物へ自動追加する
+（二重防止は itemTaken＋letterItemGrantedIds。既に持っている家具・壁紙は破棄）。
 受け取り済みは手紙ドキュメントの giftTaken とセッション内の giftGrantedIds で二重防止。
+受け取り通知: アイテムプレゼント・添付餌のどちらも、実際に受け取れた時に
+S.giftNotices へ未表示通知を記録し、お手紙画面を開いた時にウインドウで
+「○○から ○○を受け取ったよ！」とまとめて表示する（表示したら消去してセーブ）。
+きげんボーナス: 新しいお手紙（kind:"item" のメッセージ無し送信は除く）を
+受信側で初めて処理した時に きげん（S.stats.mood）を +15 する（上限100）。
+判定は到着アナウンスと同じ msgSeenIds で行い、1通につき1回だけ。
+既読処理や一覧表示のタイミングでは加算しない。
 ============================================================ */
 let msgUnsub = null, letters = [], msgSeenIds = new Set(), msgFirstSnap = true;
 const giftGrantedIds = new Set(); // このセッションで受け取り済みのプレゼント手紙ID
+const letterItemGrantedIds = new Set(); // このセッションで受け取り済みの「アイテム付きお手紙」のID（餌とは別枠で二重受け取り防止）
 let selectedLetterId = null, confirmDeleteId = null; // お手紙画面で選択中／削除確認中の手紙
+let trayInOpen = false, trayOutOpen = false; // お手紙画面のトレイ開閉状態: 見出しタップでトレイ全体を折りたたみ／展開する。開いた時は受信・送信とも折りたたんだ状態から始める。作成フォームは常時使える
+let sentLetters = []; // 送信トレイ用: 自分の部屋から送ったお手紙（既読通知の購読 subscribeSentReceipts が同じスナップショットから構築する）
 function unreadCount(){ return letters.filter(m=>!m.read).length; }
 function updateLetterBtn(){
   const b = document.getElementById("btnLetter"); if(!b) return;
@@ -6824,9 +7269,42 @@ function subscribeMessages(){
   try{
     msgUnsub = fbDb.collection(MSG_COLLECTION).where("to","==",sharePassHash).onSnapshot(snap=>{
       try{
-        const list = [];
-        snap.forEach(doc=>{ const d = doc.data() || {}; list.push({ id: doc.id, from: d.from || "だれか", fromPet: d.fromPet || "", fromHash: d.fromHash || null, body: d.body || "", photo: d.photo || null, at: d.at || 0, read: !!d.read, readBy: d.readBy || "", readByPet: d.readByPet || "", readAt: d.readAt || 0, readNotified: !!d.readNotified, gift: d.gift || null, giftTaken: !!d.giftTaken }); });
-        list.sort((a,b)=>b.at - a.at); // 新しい順
+        const allList = [];
+        snap.forEach(doc=>{ const d = doc.data() || {}; allList.push({ id: doc.id, from: d.from || d.fromName || "だれか", fromName: d.fromName || d.from || "", fromPet: d.fromPet || "", fromHash: d.fromHash || null, body: d.body || "", photo: d.photo || null, at: d.at || 0, read: !!d.read, readBy: d.readBy || "", readByPet: d.readByPet || "", readAt: d.readAt || 0, readNotified: !!d.readNotified, gift: d.gift || null, giftTaken: !!d.giftTaken, kind: d.kind || "", item: (d.item && typeof d.item==="object") ? d.item : null, itemTaken: !!d.itemTaken }); });
+        allList.sort((a,b)=>b.at - a.at); // 新しい順
+        /* アイテムプレゼント（kind:"item"）はお手紙一覧には出さず、持ち物へ
+           自動追加してドキュメントを削除する（二重受取防止は itemGrantedIds
+           ＋削除の二段構え）。既に持っている家具・壁紙が届いたら追加せず破棄 */
+        const itemDocs = allList.filter(m=>m.kind==="item" && m.item && m.item.type);
+        if(itemDocs.length && S){
+          for(const m of itemDocs){
+            if(itemGrantedIds.has(m.id)) continue;
+            itemGrantedIds.add(m.id);
+            try{
+              ensureShopFields();
+              const t = m.item.type, iid = m.item.id;
+              const iname = giftItemName(t, iid);
+              let added = false;
+              if(t==="fn"){ const n = Number(iid); if(fnValid(n) && S.ownedFn.indexOf(n)<0){ S.ownedFn.push(n); added = true; } }
+              else if(t==="wp"){ if(iid && WP_LIST.some(x=>x.id===iid) && S.ownedWp.indexOf(iid)<0){ S.ownedWp.push(iid); added = true; } }
+              else if(t==="med"){ if(medById(iid)){ S.medStock[iid] = medStockOf(iid) + 1; added = true; } }
+              else if(t==="goods"){ if(goodsById(iid)){ S.goodsStock[iid] = goodsStockOf(iid) + 1; added = true; } }
+              if(added){
+                pushGiftNotice({ from: (m.fromName || m.from || "だれか"), type: t, id: iid, at: Date.now() }); // お手紙画面を開いた時にウインドウで知らせるための未表示通知（共有セーブに記録される）
+                saveLocal(); scheduleShareSave();
+                if(screen==="arrange"){ try{ buildArrange(); }catch(e){} }
+                const senderName = m.fromName || m.from || "だれか";
+                const line = senderName + "から " + iname + "が届いたよ！";
+                setTimeout(()=>{ try{ if(screen==="main" && S && !S.sleeping) say(line); }catch(e){} }, msgFirstSnap ? 2600 : 700);
+                log("🎁 " + senderName + "から「" + iname + "」が届いた");
+              } else {
+                log("🎁 届いた「" + iname + "」は 既に持っていたので 追加しなかった");
+              }
+            }catch(e){}
+            if(fbDb){ try{ fbDb.collection(MSG_COLLECTION).doc(m.id).delete().catch(()=>{}); }catch(e){} }
+          }
+        }
+        const list = allList.filter(m=>m.kind!=="item");
         letters = list;
         // プレゼント付きの手紙は、届いた時点で在庫（S.giftStock）へ +1 する（1通につき1個だけ）
         const grantedNow = []; // このスナップショットで新たに在庫へ入ったプレゼント
@@ -6835,18 +7313,63 @@ function subscribeMessages(){
             if(m.gift && GIFT_FOODS.indexOf(m.gift) >= 0 && !m.giftTaken && !giftGrantedIds.has(m.id)){
               giftGrantedIds.add(m.id); m.giftTaken = true;
               const gs = ensureGiftStock(); gs[m.gift] = (gs[m.gift] || 0) + 1;
+              pushGiftNotice({ from: (m.from || m.fromName || "だれか"), food: m.gift, at: Date.now() }); // お手紙画面を開いた時にウインドウで知らせるための未表示通知（共有セーブに記録される）
               saveLocal(); scheduleShareSave(); refreshFoodChips();
               if(fbDb){ try{ fbDb.collection(MSG_COLLECTION).doc(m.id).update({ giftTaken: true }).catch(()=>{}); }catch(e){} }
               grantedNow.push(m);
               log("🎁 プレゼントの" + m.gift + "を受け取った（在庫 " + gs[m.gift] + "個）");
             }
           }
+          /* アイテム付きのお手紙（item フィールド。餌とは別枠）: アイテムプレゼントの
+             直接送信と同じ受信処理で持ち物へ自動追加し、受け取り通知にも記録する。
+             二重受け取り防止は itemTaken（ドキュメント側）＋ letterItemGrantedIds（セッション側）。
+             既に持っている家具・壁紙は破棄し、通知もしない（itemTaken だけ立てて処理済みにする） */
+          for(const m of list){
+            if(m.item && m.item.type && !m.itemTaken && !letterItemGrantedIds.has(m.id)){
+              letterItemGrantedIds.add(m.id); m.itemTaken = true;
+              try{
+                ensureShopFields();
+                const t = m.item.type, iid = m.item.id;
+                const iname = giftItemName(t, iid);
+                let added = false;
+                if(t==="fn"){ const n = Number(iid); if(fnValid(n) && S.ownedFn.indexOf(n)<0){ S.ownedFn.push(n); added = true; } }
+                else if(t==="wp"){ if(iid && WP_LIST.some(x=>x.id===iid) && S.ownedWp.indexOf(iid)<0){ S.ownedWp.push(iid); added = true; } }
+                else if(t==="med"){ if(medById(iid)){ S.medStock[iid] = medStockOf(iid) + 1; added = true; } }
+                else if(t==="goods"){ if(goodsById(iid)){ S.goodsStock[iid] = goodsStockOf(iid) + 1; added = true; } }
+                if(added){
+                  pushGiftNotice({ from: (m.fromName || m.from || "だれか"), type: t, id: iid, at: Date.now() }); // お手紙画面を開いた時の「○○から ○○を受け取ったよ！」ウインドウに出す
+                  saveLocal(); scheduleShareSave();
+                  if(screen==="arrange"){ try{ buildArrange(); }catch(e){} }
+                  log("✉️🎁 お手紙に添えられていた「" + iname + "」を受け取った");
+                } else {
+                  log("✉️🎁 お手紙に添えられていた「" + iname + "」は 既に持っていたので 追加しなかった");
+                }
+              }catch(e){}
+              if(fbDb){ try{ fbDb.collection(MSG_COLLECTION).doc(m.id).update({ itemTaken: true }).catch(()=>{}); }catch(e){} }
+            }
+          }
+        }
+        /* 新しいお手紙が届いたら きげん+15（上限100でクランプし、セーブへ反映）。
+           対象は list に残るお手紙全般（通常・アイテム付き・メッセージ付き直接送信）。
+           kind:"item"（メッセージ無しのアイテムのみ送信）は list に含まれないので対象外。
+           判定は到着アナウンスと同じ msgSeenIds（二重処理防止）を使い、このセッションで
+           初めて見る未読のお手紙だけを数えるので、1通につき1回だけ加算される。
+           既読化や一覧表示では msgSeenIds に登録済みのため加算されない */
+        if(S && S.stats){
+          const freshLetters = list.filter(m=>!m.read && !msgSeenIds.has(m.id));
+          if(freshLetters.length){
+            for(const m of freshLetters){
+              S.stats.mood = clamp(S.stats.mood + 15);
+              log("✉️ " + (m.from || "だれか") + "から お手紙が届いた（きげん+15）");
+            }
+            saveLocal(); scheduleShareSave();
+          }
         }
         // プレゼントが届いたら、キャラが「ごはんの在庫に 入ったよ」と伝える。
         // 手紙の伝言と一緒に出せる時は 1つのセリフにまとめ、伝言が無い時
         // （既読だった等）は プレゼントのセリフだけを出す
         const giftStockText = (mm)=> "プレゼントの" + mm.gift + "が ごはんの在庫に 入ったよ！";
-        const giftSuffix = (mm)=> (mm.gift && GIFT_FOODS.indexOf(mm.gift) >= 0 ? " " + giftStockText(mm) : (mm.gift ? " プレゼントの" + mm.gift + "も 届いたよ！" : ""));
+        const giftSuffix = (mm)=> (mm.gift && GIFT_FOODS.indexOf(mm.gift) >= 0 ? " " + giftStockText(mm) : (mm.gift ? " プレゼントの" + mm.gift + "も 届いたよ！" : (mm.item && mm.item.type ? " プレゼントの" + giftItemName(mm.item.type, mm.item.id) + "も 届いたよ！" : "")));
         let spokeGift = !grantedNow.length; // プレゼントのセリフを伝言に含められたら true
         let giftDelay = 700; // 単独で出す時の待ち時間（伝言が先に出る時は、その後に出す）
         const unread = list.filter(m=>!m.read);
@@ -6912,12 +7435,21 @@ function subscribeSentReceipts(){
     sentUnsub = fbDb.collection(MSG_COLLECTION).where("fromHash","==",sharePassHash).onSnapshot(snap=>{
       try{
         const fresh = [];
+        const sentAll = [];
         snap.forEach(doc=>{
           const d = doc.data() || {};
+          /* 送信トレイ用に送ったお手紙も集める。アイテムのみの直接送信（kind:"item"）は
+             受信時に自動で消えるドキュメントなので対象外（お手紙として送ったものだけ） */
+          if((d.kind || "") !== "item"){
+            sentAll.push({ id: doc.id, body: d.body || "", photo: d.photo || null, at: d.at || 0, read: !!d.read, readBy: d.readBy || "", readByPet: d.readByPet || "", readAt: d.readAt || 0, gift: d.gift || null, item: (d.item && typeof d.item==="object") ? d.item : null });
+          }
           if(d.read && d.readAt && !d.readNotified && !receiptSpokenIds.has(doc.id) && !receiptPending.some(p=>p.id===doc.id)){
             fresh.push({ id: doc.id, readBy: d.readBy || "", readByPet: d.readByPet || "", readAt: d.readAt || 0 });
           }
         });
+        sentAll.sort((a,b)=>b.at - a.at); // 新しい順
+        sentLetters = sentAll;
+        if(typeof screen!=="undefined" && screen==="letters") renderSentLetters();
         if(fresh.length){
           for(const f of fresh) receiptPending.push(f);
           receiptPending.sort((a,b)=>b.readAt - a.readAt); // いちばん最近 読まれた手紙から知らせる
@@ -6932,6 +7464,7 @@ function subscribeSentReceipts(){
 function unsubscribeSentReceipts(){
   if(sentUnsub){ try{ sentUnsub(); }catch(e){} sentUnsub = null; }
   receiptPending = []; receiptSpokenIds = new Set(); receiptFirstSnap = true; receiptRetry = 0;
+  sentLetters = [];
 }
 /* たまっている既読通知を キャラに言ってもらう。メイン画面で 子が起きている
    時だけ言い、それ以外の時は少し待ってから また試す（言えなかった通知は
@@ -6971,6 +7504,7 @@ async function deleteRoomMessages(hash){
 }
 function renderLetters(){
   const box = document.getElementById("letterList"); if(!box) return;
+  syncTrays(); // 見出しの件数・NEWバッジを最新の一覧に合わせる
   box.innerHTML = "";
   if(!letters.length){
     const d = document.createElement("div"); d.className = "setNote"; d.textContent = "まだ お手紙は 届いていません。";
@@ -6978,24 +7512,29 @@ function renderLetters(){
   }
   for(const m of letters){
     const d = document.createElement("div");
-    const isSel = (selectedLetterId === m.id);
-    d.className = "letterItem" + (m.read ? "" : " unreadItem") + (isSel ? " selected" : "");
-    if(m.photo){
-      const im = document.createElement("img"); im.className = "lPhoto"; im.src = m.photo;
-      im.alt = m.fromPet ? m.fromPet + "の写真" : "送ってくれた子の写真";
-      d.appendChild(im);
-    }
-    const b = document.createElement("div"); b.className = "lBody";
+    d.className = "letterItem" + (m.read ? "" : " unreadItem");
+    // 見出し: 送信者名・日付（お手紙は折りたたまず、最初から全文表示する）
+    const head = document.createElement("div"); head.className = "lHead";
     const f = document.createElement("div"); f.className = "lFrom";
     f.textContent = m.from;
     if(!m.read){ const s = document.createElement("span"); s.className = "lNew"; s.textContent = "NEW"; f.appendChild(s); }
-    const t = document.createElement("div"); t.className = "lText"; t.textContent = m.body;
     const dt = document.createElement("div"); dt.className = "lDate"; dt.textContent = m.at ? new Date(m.at).toLocaleString("ja-JP") : "";
-    b.appendChild(f); b.appendChild(t);
+    head.appendChild(f); head.appendChild(dt);
+    d.appendChild(head);
+    // 写真・本文・プレゼント・操作ボタン（常時表示）
+    const detail = document.createElement("div"); detail.className = "lDetail";
+    if(m.photo){
+      const im = document.createElement("img"); im.className = "lPhoto"; im.src = m.photo;
+      im.alt = m.fromPet ? m.fromPet + "の写真" : "送ってくれた子の写真";
+      detail.appendChild(im);
+    }
+    const b = document.createElement("div"); b.className = "lBody";
+    const t = document.createElement("div"); t.className = "lText"; t.textContent = m.body;
+    b.appendChild(t);
     if(m.gift){ const g = document.createElement("div"); g.className = "lGift"; g.textContent = "🎁 プレゼント：" + m.gift; b.appendChild(g); }
-    b.appendChild(dt);
-    if(isSel){
-      // 選択中の手紙だけ、下に「消す」ボタンを出す（1回目は確認に変わる）
+    if(m.item && m.item.type){ const g = document.createElement("div"); g.className = "lGift"; g.textContent = "🎁 プレゼント：" + giftItemName(m.item.type, m.item.id); b.appendChild(g); }
+    {
+      // 各手紙の下に操作ボタンを出す（「消す」は1回目で確認に変わる）
       const row = document.createElement("div"); row.className = "letterDelRow";
       if(confirmDeleteId === m.id){
         const yes = document.createElement("button"); yes.className = "lDel"; yes.textContent = "ほんとうに 消す";
@@ -7017,20 +7556,76 @@ function renderLetters(){
       }
       b.appendChild(row);
       if(!m.fromHash){
-        // 返信の仕組みが入る前に届いた手紙には差出人の水槽情報が無いので返信できない。その旨を選んだ時に伝える
+        // 返信の仕組みが入る前に届いた手紙には差出人の水槽情報が無いので返信できない。その旨を伝える
         const rn = document.createElement("div"); rn.className = "lReplyNote";
         rn.textContent = "この手紙は 返信の仕組みが 入る前に 届いたので、返信ボタンは ありません。相手の合言葉が 分かれば、下のフォームから 送ってね。";
         b.appendChild(rn);
       }
     }
-    d.appendChild(b);
-    d.addEventListener("click", ()=>{
-      if(selectedLetterId === m.id){ selectedLetterId = null; confirmDeleteId = null; }
-      else { selectedLetterId = m.id; confirmDeleteId = null; }
-      renderLetters();
-    });
+    detail.appendChild(b);
+    d.appendChild(detail);
     box.appendChild(d);
   }
+}
+/* 送信トレイ: 自分の部屋から送ったお手紙を新しい順に全文表示する。
+   見出しには日付と既読状態（既読は読んだ相手の子の名前 readByPet、無ければ
+   読んだ人の名前 readBy を併記。まだなら未読）を出す。削除・返信ボタンは
+   付けない（同じドキュメントが相手の受信トレイでもあるため） */
+function renderSentLetters(){
+  const box = document.getElementById("sentLetterList"); if(!box) return;
+  syncTrays(); // 見出しの件数を最新の一覧に合わせる
+  box.innerHTML = "";
+  if(!sentLetters.length){
+    const d = document.createElement("div"); d.className = "setNote"; d.textContent = "まだ お手紙は 送っていません。";
+    box.appendChild(d); return;
+  }
+  for(const m of sentLetters){
+    const d = document.createElement("div");
+    d.className = "letterItem";
+    const head = document.createElement("div"); head.className = "lHead";
+    const dt = document.createElement("div"); dt.className = "lDate"; dt.textContent = m.at ? new Date(m.at).toLocaleString("ja-JP") : "";
+    const st = document.createElement("div"); st.className = "lReadState " + (m.read ? "done" : "wait");
+    if(m.read){
+      const who = m.readByPet || m.readBy || "";
+      st.textContent = who ? "既読（" + who + "）" : "既読";
+    } else {
+      st.textContent = "未読";
+    }
+    head.appendChild(dt); head.appendChild(st);
+    d.appendChild(head);
+    const detail = document.createElement("div"); detail.className = "lDetail";
+    if(m.photo){
+      const im = document.createElement("img"); im.className = "lPhoto"; im.src = m.photo;
+      im.alt = "送った写真";
+      detail.appendChild(im);
+    }
+    const b = document.createElement("div"); b.className = "lBody";
+    const t = document.createElement("div"); t.className = "lText"; t.textContent = m.body;
+    b.appendChild(t);
+    if(m.gift){ const g = document.createElement("div"); g.className = "lGift"; g.textContent = "🎁 プレゼント：" + m.gift; b.appendChild(g); }
+    if(m.item && m.item.type){ const g = document.createElement("div"); g.className = "lGift"; g.textContent = "🎁 プレゼント：" + giftItemName(m.item.type, m.item.id); b.appendChild(g); }
+    detail.appendChild(b);
+    d.appendChild(detail);
+    box.appendChild(d);
+  }
+}
+/* 受信／送信トレイの開閉状態・件数・NEWバッジを見出しとペインに合わせる
+   （作成フォームは対象外で常時表示）。一覧の再描画のたびにも呼ばれて件数が追従する */
+function syncTrays(){
+  const inPane = document.getElementById("letterInPane"), outPane = document.getElementById("letterOutPane");
+  if(inPane) inPane.classList.toggle("hidden", !trayInOpen);
+  if(outPane) outPane.classList.toggle("hidden", !trayOutOpen);
+  const hi = document.getElementById("trayHeadIn"), ho = document.getElementById("trayHeadOut");
+  if(hi) hi.setAttribute("aria-expanded", trayInOpen ? "true" : "false");
+  if(ho) ho.setAttribute("aria-expanded", trayOutOpen ? "true" : "false");
+  const mi = document.getElementById("trayMarkIn"), mo = document.getElementById("trayMarkOut");
+  if(mi) mi.textContent = trayInOpen ? "▲" : "▼";
+  if(mo) mo.textContent = trayOutOpen ? "▲" : "▼";
+  const ci = document.getElementById("trayCountIn"), co = document.getElementById("trayCountOut");
+  if(ci) ci.textContent = letters.length + "件";
+  if(co) co.textContent = sentLetters.length + "件";
+  const nw = document.getElementById("trayNewIn");
+  if(nw) nw.classList.toggle("hidden", unreadCount() <= 0);
 }
 /* 選んだお手紙を1通だけ消す（Firestore のドキュメントごと削除。履歴からも消える） */
 async function deleteLetter(m){
@@ -7040,14 +7635,55 @@ async function deleteLetter(m){
   renderLetters(); updateLetterBtn();
   log("✉️ お手紙を 消した");
 }
+/* ---------- プレゼント受け取り通知（お手紙画面を開いた時にウインドウ表示） ----------
+   友達から受け取ったプレゼント（アイテムプレゼント全種＋お手紙に添えられた餌）は、
+   受け取り（在庫・所持への自動追加）のタイミングで S.giftNotices に
+   「未表示の受け取り通知」として記録される（S 内なので共有セーブにも載り、
+   ページを閉じている間に届いた分も次回起動後に残っている）。
+   通知1件 = { from: 送った人の名前, type: "fn"|"wp"|"med"|"goods", id: アイテムID, at: 受け取り時刻 }
+   または餌の場合は { from, food: 餌の名前, at }。
+   お手紙画面を開いた時に未表示があればウインドウで一覧表示し、表示した時点で
+   通知を消去してセーブする（次に開いた時は出ない。新しいプレゼントが届いたらまた出る）。
+   既に持っていて追加されなかった家具・壁紙は受け取っていないので通知しない */
+function ensureGiftNotices(){ if(!S) return []; if(!Array.isArray(S.giftNotices)) S.giftNotices = []; return S.giftNotices; }
+function pushGiftNotice(n){ try{ const arr = ensureGiftNotices(); arr.push(n); if(arr.length > 50) arr.splice(0, arr.length - 50); }catch(e){} }
+function closeGiftNotice(){ const pop = document.getElementById("giftNoticePop"); if(pop) pop.classList.add("hidden"); }
+function showGiftNoticesIfAny(){
+  if(!S) return;
+  const arr = ensureGiftNotices();
+  if(!arr.length) return;
+  const list = arr.slice();
+  S.giftNotices = []; // 表示したら消去してセーブする（次に開いた時は出ない）
+  saveLocal(); scheduleShareSave();
+  const pop = document.getElementById("giftNoticePop"); if(!pop) return;
+  const box = document.getElementById("giftNoticeList"); if(!box) return;
+  box.innerHTML = "";
+  for(const n of list){
+    const row = document.createElement("div"); row.className = "gnRow";
+    const img = document.createElement("img"); img.alt = ""; img.draggable = false;
+    let name = "", path = "";
+    if(n && n.food){ name = n.food; path = (typeof FOOD_IMG!=="undefined" && FOOD_IMG[n.food]) || ""; }
+    else if(n){ name = giftItemName(n.type, n.id); path = giftItemImg(n.type, n.id); if(n.type==="wp") img.className = "cover"; }
+    if(path) resolveThumb(img, path); // 既存のサムネイル解決（バンドル画像にも対応）
+    const txt = document.createElement("div"); txt.className = "gnText";
+    txt.textContent = ((n && n.from) || "だれか") + "から " + name + "を受け取ったよ！";
+    row.appendChild(img); row.appendChild(txt);
+    box.appendChild(row);
+  }
+  pop.classList.remove("hidden");
+  blip(880,.06,"sine",.09,0);
+  log("🎁 受け取り通知ウインドウを表示（" + list.length + "件）");
+}
 function openLetters(){
   ensureAudio();
   try{ hideDraftPreview(); }catch(e){} // 開き直した時は下書きプレビューが残らないようにする
+  try{ closeGiftNotice(); }catch(e){} // 前回の受け取り通知ウインドウが残っていたら閉じてから判定し直す
   screen = "letters"; showScreen();
+  try{ showGiftNoticesIfAny(); }catch(e){} // まだ見ていないプレゼントの受け取りがあれば、ウインドウでまとめて知らせる
   selectedLetterId = null; confirmDeleteId = null;
+  trayInOpen = false; trayOutOpen = false; syncTrays(); // 開いた時は受信トレイ・送信トレイとも折りたたんだ状態から始める
   clearReplyTo(); // 開き直した時は返信モードを解除して通常の送信フォームにする
-  refreshSentPassSel(); // 送ったことがある合言葉のドロップダウンを最新の履歴に合わせる
-  renderLetters();
+  renderLetters(); renderSentLetters();
   document.getElementById("msgErr").textContent = "";
   // 開いたら未読を既読にする（履歴としては残る。消す時は手紙を選んで「消す」ボタンから）
   // 既読にあわせて「読んだ人」も記録する: readBy＝この端末のユーザー名、
@@ -7069,40 +7705,7 @@ function openLetters(){
     renderLetters(); updateLetterBtn();
   }
 }
-/* ---------- 送ったことがある合言葉（この端末だけの履歴） ----------
-   お手紙を送れた合言葉を この端末に覚えておき、送信画面のドロップダウン
-   （#msgToSel）から選べるようにする。新しい合言葉の直接入力も今まで通り。
-   履歴は端末の中だけ（localStorage）で、共有ドキュメントには書かない */
-const MSG_RECIPIENTS_KEY = "upapet_msg_recipients";
-function loadSentPasses(){
-  try{
-    const arr = JSON.parse(localStorage.getItem(MSG_RECIPIENTS_KEY) || "[]");
-    return Array.isArray(arr) ? arr.filter(x=>typeof x === "string" && x) : [];
-  }catch(e){ return []; }
-}
-function rememberSentPass(plain){
-  const p = String(plain == null ? "" : plain).normalize("NFC").trim();
-  if(!p) return;
-  let arr = loadSentPasses().filter(x=>x !== p); // 重複は新しい順に並べ直す（同じ合言葉は1件だけ）
-  arr.unshift(p);
-  // 件数の上限は無し：前に送った合言葉はすべて残す
-  try{ localStorage.setItem(MSG_RECIPIENTS_KEY, JSON.stringify(arr)); }catch(e){}
-  refreshSentPassSel();
-}
-/* ドロップダウンの中身を履歴に合わせる。履歴が無い時と返信モード中は隠す */
-function refreshSentPassSel(){
-  const sel = document.getElementById("msgToSel"); if(!sel) return;
-  const arr = loadSentPasses();
-  sel.innerHTML = "";
-  const ph = document.createElement("option"); ph.value = ""; ph.textContent = "前に送った合言葉から 選ぶ";
-  sel.appendChild(ph);
-  for(const p of arr){
-    const o = document.createElement("option"); o.value = p; o.textContent = p; sel.appendChild(o);
-  }
-  sel.value = "";
-  sel.classList.toggle("hidden", !arr.length || !!replyTo);
-}
-/* ---------- お手紙を送る（宛先は相手の合言葉。履歴からも選べる） ---------- */
+/* ---------- お手紙を送る（宛先は相手の合言葉を直接入力する） ---------- */
 /* 送信時の写真: キャラ単体ではなく「水槽全体」を小さい画像にする。
    サイズ（120×120・JPEG）は従来のまま変えない。中身は、いまの壁紙を
    全面に敷き、配置中の家具を（位置・回転・反転・大きさ・重なり順を
@@ -7111,6 +7714,62 @@ function refreshSentPassSel(){
    座標は水槽の論理座標（320×156）を写真の正方形へ写す: 横は 120/320、
    縦位置は 120/156 で換算し、絵そのものは縦横比を保って描く（引き伸ばして
    歪ませない）。壁紙はメイン画面と同じ cover 方式で正方形いっぱいに敷く */
+/* 色味フィルタ（charFilter の CSS 文字列）を Canvas のピクセル処理で再現する。
+   iOS Safari は CanvasRenderingContext2D.filter に未対応で、代入しても無言で
+   無視されるため、ctx.filter に頼ると写真だけ色替え前の元のスプライト色
+   （ピンク）で写ってしまう。hue-rotate / saturate / brightness は CSS 仕様で
+   色行列として定義されているので、小さいオフスクリーン Canvas にキャラを
+   描いてから画素ごとに同じ行列を適用すれば、メイン画面の CSS フィルタと
+   一致する色味になる（行列の値は SVG feColorMatrix の定義どおり） */
+function cssFilterMatrix(filterStr){
+  if(!filterStr) return null;
+  let m = [1,0,0, 0,1,0, 0,0,1];
+  const mul = (a,b)=>{ // 行列の積 a×b（b を先に適用する合成）
+    const o = new Array(9);
+    for(let r=0;r<3;r++) for(let c=0;c<3;c++) o[r*3+c] = a[r*3]*b[c] + a[r*3+1]*b[3+c] + a[r*3+2]*b[6+c];
+    return o;
+  };
+  const re = /(hue-rotate|saturate|brightness)\(\s*(-?[\d.]+)(deg)?\s*\)/g;
+  let hit = false, t;
+  while((t = re.exec(filterStr)) !== null){
+    hit = true;
+    const v = parseFloat(t[2]);
+    let f = null;
+    if(t[1] === "brightness"){ f = [v,0,0, 0,v,0, 0,0,v]; }
+    else if(t[1] === "saturate"){
+      f = [0.213+0.787*v, 0.715-0.715*v, 0.072-0.072*v,
+           0.213-0.213*v, 0.715+0.285*v, 0.072-0.072*v,
+           0.213-0.213*v, 0.715-0.715*v, 0.072+0.928*v];
+    } else { // hue-rotate
+      const rad = v * Math.PI/180, co = Math.cos(rad), si = Math.sin(rad);
+      f = [0.213+0.787*co-0.213*si, 0.715-0.715*co-0.715*si, 0.072-0.072*co+0.928*si,
+           0.213-0.213*co+0.143*si, 0.715+0.285*co+0.140*si, 0.072-0.072*co-0.283*si,
+           0.213-0.213*co-0.787*si, 0.715-0.715*co+0.715*si, 0.072+0.928*co+0.072*si];
+    }
+    m = mul(f, m); // フィルタ文字列の左から順に適用する（後の関数ほど外側）
+  }
+  return hit ? m : null;
+}
+function tintedCharCanvas(img, w, h, filterStr){
+  const m = cssFilterMatrix(filterStr);
+  if(!m) return null;
+  const oc = document.createElement("canvas");
+  oc.width = Math.max(1, Math.round(w)); oc.height = Math.max(1, Math.round(h));
+  const ox = oc.getContext("2d"); if(!ox) return null;
+  ox.imageSmoothingEnabled = false; // ドット絵のまま写す
+  ox.drawImage(img, 0, 0, oc.width, oc.height);
+  const id = ox.getImageData(0, 0, oc.width, oc.height);
+  const d = id.data;
+  for(let i=0;i<d.length;i+=4){
+    if(d[i+3] === 0) continue; // 完全透明の画素はそのまま
+    const r = d[i], g = d[i+1], b = d[i+2];
+    d[i]   = Math.max(0, Math.min(255, Math.round(m[0]*r + m[1]*g + m[2]*b)));
+    d[i+1] = Math.max(0, Math.min(255, Math.round(m[3]*r + m[4]*g + m[5]*b)));
+    d[i+2] = Math.max(0, Math.min(255, Math.round(m[6]*r + m[7]*g + m[8]*b)));
+  }
+  ox.putImageData(id, 0, 0);
+  return oc;
+}
 function captureCharPhoto(){
   try{
     if(!S) return null;
@@ -7183,10 +7842,19 @@ function captureCharPhoto(){
       cx.save();
       cx.translate(X(pos.x), Y(pos.y + hopOff));
       if(flipSign < 0) cx.scale(-1, 1);
-      try{ const f = charFilter(); cx.filter = f ? f : "none"; }catch(e){}
-      cx.drawImage(img, -pw/2, -ph/2, pw, ph);
+      // 色味（誕生時の色味＋お店のカラーチェンジ＋病気のくすみ）は、ctx.filter が
+      // iOS Safari で効かないため、色行列でピクセル変換済みの小さい Canvas を
+      // 経由して描く。変換できない時だけ従来の ctx.filter にフォールバックする
+      let tinted = null;
+      try{ tinted = tintedCharCanvas(img, pw, ph, charFilter()); }catch(e){ tinted = null; }
+      if(tinted){
+        cx.drawImage(tinted, -pw/2, -ph/2, pw, ph);
+      } else {
+        try{ const f = charFilter(); cx.filter = f ? f : "none"; }catch(e){}
+        cx.drawImage(img, -pw/2, -ph/2, pw, ph);
+        try{ cx.filter = "none"; }catch(e){}
+      }
       cx.restore();
-      try{ cx.filter = "none"; }catch(e){}
     }
     return cv.toDataURL("image/jpeg", 0.72);
   }catch(e){ return null; }
@@ -7218,7 +7886,6 @@ function updateReplyUI(){
     banner.classList.add("hidden");
     if(inp) inp.style.display = "";
   }
-  refreshSentPassSel(); // 返信モード中は合言葉のドロップダウンも隠す
 }
 /* ---------- 送信アニメーション ----------
    送信が成功した時だけ sendLetter から呼ぶ。既存の手紙アイコン（白い封筒＋
@@ -7260,6 +7927,151 @@ function playSendAnim(photoData, bodyText){
     setTimeout(()=>{ if(packet.parentNode === fx){ fx.classList.add("hidden"); fx.innerHTML = ""; } }, 1950);
   }catch(e){}
 }
+/* ---------- お手紙へのアイテム添付（プレゼントは1通に1つまで） ----------
+   作成画面の「アイテムを選ぶ」でアイテム選択画面（#itemPickPop）を開き、
+   持ち物（家具・壁紙・おくすり・グッズ）から1つ選んで OK で確定すると
+   作成画面のプレゼント欄に画像＋名前で反映される（msgItem）。
+   餌プレゼント（#msgGiftSel）とは排他: アイテムを選ぶと餌は外れ、
+   餌を選ぶとアイテムは外れる。「外す」ボタンでも外せる。
+   実際の消費（持ち物からなくなる）は送信成功時だけ confirmSendDraft で行う */
+let msgItem = null;     // 作成中のお手紙に添えるアイテム { type:"fn"|"wp"|"med"|"goods", id } | null
+let itemPickSel = null; // アイテム選択画面で選択中（OKを押すまで未確定） { type, id } | null
+function updateMsgItemPreview(){
+  const box = document.getElementById("msgItemPreview"); if(!box) return;
+  if(!msgItem){ box.classList.add("hidden"); return; }
+  const img = document.getElementById("msgItemImg");
+  if(img){
+    img.classList.toggle("cover", msgItem.type==="wp");
+    const path = giftItemImg(msgItem.type, msgItem.id);
+    if(path) resolveThumb(img, path); else img.removeAttribute("src");
+  }
+  const nm = document.getElementById("msgItemName");
+  if(nm) nm.textContent = giftItemName(msgItem.type, msgItem.id);
+  const pick = document.getElementById("btnMsgItemPick");
+  if(pick) pick.textContent = "アイテムを変える";
+  box.classList.remove("hidden");
+}
+function clearMsgItem(){
+  msgItem = null;
+  const pick = document.getElementById("btnMsgItemPick");
+  if(pick) pick.textContent = "アイテムを選ぶ";
+  updateMsgItemPreview();
+}
+/* アイテム選択画面の一覧を作る（持ち物画面と同じ itemCard＋サムネイル解決）。
+   配置中の家具・使用中の壁紙・在庫0のおくすり/グッズは選べない（グレー＋理由表示） */
+function buildItemPickList(){
+  const box = document.getElementById("itemPickList"); if(!box || !S) return;
+  ensureShopFields();
+  box.innerHTML = "";
+  const err = document.getElementById("itemPickErr"); if(err) err.textContent = "";
+  function section(title){
+    const h = document.createElement("div"); h.className = "setSec"; h.textContent = title; box.appendChild(h);
+    const g = document.createElement("div"); g.className = "itemGrid"; box.appendChild(g);
+    return g;
+  }
+  function emptyNote(grid, text){
+    const n = document.createElement("div"); n.className = "setNote"; n.style.gridColumn = "1 / -1"; n.textContent = text; grid.appendChild(n);
+  }
+  function card(type, id, imgPath, name, sub, disabled, reason){
+    const c = document.createElement("div");
+    const sel = !!(itemPickSel && itemPickSel.type===type && String(itemPickSel.id)===String(id));
+    c.className = "itemCard" + (sel ? " sel" : "") + (disabled ? " disabled" : "");
+    c.setAttribute("data-pick-type", type);
+    c.setAttribute("data-pick-id", String(id));
+    if(disabled) c.setAttribute("data-disabled", "1");
+    if(imgPath){ const im = document.createElement("img"); im.alt = ""; im.setAttribute("data-thumb", imgPath); if(type==="wp") im.className = "cover"; c.appendChild(im); }
+    const nm = document.createElement("div"); nm.className = "icName"; nm.textContent = name; c.appendChild(nm);
+    if(sub){ const s = document.createElement("div"); s.className = "icNo"; s.textContent = sub; c.appendChild(s); }
+    if(disabled && reason){ const r = document.createElement("div"); r.className = "icNo"; r.textContent = reason; c.appendChild(r); }
+    return c;
+  }
+  const gFn = section("家具");
+  let anyFn = false;
+  for(const id of S.ownedFn){
+    if(!fnValid(id)) continue;
+    anyFn = true;
+    const placed = S.placedFn.some(p=>p.id===id);
+    gFn.appendChild(card("fn", id, fnPath(id), FN_NAMES[id-1], "", placed, "おへやに 置いてある"));
+  }
+  if(!anyFn) emptyNote(gFn, "まだ 家具を 持っていないよ");
+  const gWp = section("壁紙");
+  let anyWp = false;
+  for(const w of WP_LIST){
+    if(!w.id || !wpOwned(w.id)) continue;
+    anyWp = true;
+    const applied = S.wallpaper===w.id;
+    gWp.appendChild(card("wp", w.id, "assets/" + w.id + ".webp", w.name, "", applied, "いまの背景"));
+  }
+  if(!anyWp) emptyNote(gWp, "まだ 壁紙を 持っていないよ");
+  const gMed = section("おくすり");
+  for(const m of MEDS){
+    const st = medStockOf(m.id);
+    gMed.appendChild(card("med", m.id, m.img, m.name, "もっている： " + st + "こ", st<=0, "在庫がないよ"));
+  }
+  const gGoods = section("グッズ");
+  for(const g of GOODS){
+    const st = goodsStockOf(g.id);
+    gGoods.appendChild(card("goods", g.id, g.img, g.name, "もっている： " + st + "こ", st<=0, "在庫がないよ"));
+  }
+  resolveThumbs(box);
+  const ok = document.getElementById("btnItemPickOk"); if(ok) ok.disabled = !itemPickSel;
+}
+function openItemPick(){
+  if(!S) return;
+  ensureAudio();
+  itemPickSel = msgItem ? { type: msgItem.type, id: msgItem.id } : null; // いま添えている物があれば選択済みで開く
+  buildItemPickList();
+  const pop = document.getElementById("itemPickPop"); if(pop) pop.classList.remove("hidden");
+  blip(760,.05,"sine",.08,0);
+}
+function closeItemPick(){
+  const pop = document.getElementById("itemPickPop"); if(pop) pop.classList.add("hidden");
+  itemPickSel = null; // OK以外で閉じたら未確定の選択は捨てる（作成画面は何も変わらない）
+}
+function confirmItemPick(){
+  if(!itemPickSel) return;
+  const reason = giftBlockedReason(itemPickSel.type, itemPickSel.id); // 開いてから状態が変わっていたら選ばせない
+  if(reason){
+    const err = document.getElementById("itemPickErr"); if(err) err.textContent = reason;
+    return;
+  }
+  msgItem = { type: itemPickSel.type, id: itemPickSel.id };
+  const giftSel = document.getElementById("msgGiftSel");
+  if(giftSel) giftSel.value = ""; // アイテムを選んだら餌プレゼントは外れる（1通に1つまで）
+  updateMsgItemPreview();
+  closeItemPick();
+  blip(880,.06,"sine",.1,0);
+  log("✉️ お手紙に「" + giftItemName(msgItem.type, msgItem.id) + "」を添えた");
+}
+document.getElementById("btnMsgItemPick").addEventListener("click", ()=>{ openItemPick(); });
+document.getElementById("btnMsgItemClear").addEventListener("click", ()=>{ ensureAudio(); clearMsgItem(); blip(520,.05,"sine",.08,0); });
+document.getElementById("msgGiftSel").addEventListener("change", (e)=>{
+  if(e.target.value && msgItem) clearMsgItem(); // 餌を選んだらアイテムは外れる（1通に1つまで）
+});
+document.getElementById("itemPickList").addEventListener("click", (e)=>{
+  const card = e.target.closest ? e.target.closest("[data-pick-type]") : null;
+  if(!card) return;
+  ensureAudio();
+  const err = document.getElementById("itemPickErr");
+  if(card.getAttribute("data-disabled")==="1"){
+    if(err) err.textContent = giftBlockedReason(card.getAttribute("data-pick-type"), card.getAttribute("data-pick-id")) || "これは 選べないよ";
+    blip(420,.07,"sine",.08,0);
+    return;
+  }
+  const t = card.getAttribute("data-pick-type");
+  const raw = card.getAttribute("data-pick-id");
+  itemPickSel = { type: t, id: (t==="fn" ? Number(raw) : raw) };
+  if(err) err.textContent = "";
+  document.querySelectorAll("#itemPickList .itemCard").forEach(c=>{
+    c.classList.toggle("sel", c.getAttribute("data-pick-type")===itemPickSel.type && c.getAttribute("data-pick-id")===String(itemPickSel.id));
+  });
+  const ok = document.getElementById("btnItemPickOk"); if(ok) ok.disabled = false;
+  blip(660,.05,"sine",.09,0);
+});
+document.getElementById("btnItemPickOk").addEventListener("click", ()=>{ ensureAudio(); confirmItemPick(); });
+document.getElementById("btnItemPickCancel").addEventListener("click", ()=>{ ensureAudio(); closeItemPick(); });
+document.getElementById("btnItemPickClose").addEventListener("click", ()=>{ ensureAudio(); closeItemPick(); });
+document.getElementById("itemPickPop").addEventListener("click", (e)=>{ if(e.target===e.currentTarget) closeItemPick(); }); // 外側タップでも何も変えずに戻る
 let msgSending = false;
 /* ---------- 下書きプレビュー（送信前の確認ステップ） ----------
    「この内容で送る」を押したら、いきなり送らず、まず下書きプレビューを出す。
@@ -7270,7 +8082,7 @@ let msgSending = false;
    宛先・プレゼントの選択は一切消さない（入力欄には触れない）。
    写真はプレビュー準備時に captureCharPhoto() で撮ったものを保持し、
    プレビュー表示・実際の送信・送信アニメーションで同じ1枚を使う */
-let pendingDraft = null; // { toHash, passText, body, giftVal, photoData, destLabel, wasReply } | null
+let pendingDraft = null; // { toHash, passText, body, giftVal, itemVal, photoData, destLabel, wasReply } | null
 let draftPreparing = false;
 function hideDraftPreview(){
   pendingDraft = null;
@@ -7286,7 +8098,25 @@ function showDraftPreview(d){
   const giftEl = document.getElementById("draftGift");
   if(giftEl){
     if(d.giftVal){ giftEl.textContent = "🎁 プレゼント： " + d.giftVal + "を 添えるよ"; giftEl.classList.remove("none"); }
+    else if(d.itemVal){ giftEl.textContent = "🎁 プレゼント（アイテム）を 添えるよ"; giftEl.classList.remove("none"); }
     else { giftEl.textContent = "プレゼント： なし"; giftEl.classList.add("none"); }
+  }
+  /* アイテムを添える時は、餌と同じプレゼント欄の並びに画像＋名前でも出す */
+  const itemRow = document.getElementById("draftItemRow");
+  if(itemRow){
+    if(d.itemVal){
+      const im = document.getElementById("draftItemImg");
+      if(im){
+        im.classList.toggle("cover", d.itemVal.type==="wp");
+        const p = giftItemImg(d.itemVal.type, d.itemVal.id);
+        if(p) resolveThumb(im, p); else im.removeAttribute("src");
+      }
+      const nm = document.getElementById("draftItemName");
+      if(nm) nm.textContent = giftItemName(d.itemVal.type, d.itemVal.id);
+      itemRow.classList.remove("hidden");
+    } else {
+      itemRow.classList.add("hidden");
+    }
   }
   const im = document.getElementById("draftPhoto"), none = document.getElementById("draftPhotoNone");
   if(d.photoData){
@@ -7338,12 +8168,18 @@ async function sendLetter(){
     toHash = await hashPass(passText);
   }
   if(sharePassHash && toHash === sharePassHash){ err.textContent = "自分の水槽には 送れないよ（別の部屋の 合言葉を 入れてね）"; return; }
+  /* 添えるアイテムが いまも送れる状態か（配置された・使われた等で変わっていたら送らない） */
+  if(msgItem){
+    const br = giftBlockedReason(msgItem.type, msgItem.id);
+    if(br){ err.textContent = br; return; }
+  }
   draftPreparing = true;
   const sendBtn = document.getElementById("btnMsgSend");
   if(sendBtn){ sendBtn.disabled = true; sendBtn.textContent = "まってね…"; }
   try{
     const giftSel = document.getElementById("msgGiftSel");
-    const giftVal = giftSel ? giftSel.value : "";
+    const itemVal = msgItem ? { type: msgItem.type, id: msgItem.id } : null;
+    const giftVal = itemVal ? "" : (giftSel ? giftSel.value : ""); // プレゼントは1通に1つまで（アイテム優先で餌は付けない）
     let destLabel;
     if(replyTo){
       destLabel = replyTo.label; // 返信は差出人の子の名前入りのラベルがそのまま宛先表示になる
@@ -7353,9 +8189,15 @@ async function sendLetter(){
       const petName = await lookupDestPetName(toHash); // 相手の子の名前が分かればそちらも出す
       if(petName) destLabel = petName + "の おうち（合言葉「" + passShown + "」）";
     }
+    /* 家具・壁紙は、宛先の部屋が読める時に「もう持っている」チェックをする
+       （直接送信の「友達に送る」と同じ。読めない場合は送信可で、受信側の破棄で処理する） */
+    if(itemVal && (itemVal.type==="fn" || itemVal.type==="wp")){
+      const owns = await lookupDestOwnsItem(toHash, itemVal.type, itemVal.id);
+      if(owns){ err.textContent = giftItemName(itemVal.type, itemVal.id) + "は もう持ってるみたい"; return; }
+    }
     if(screen !== "letters") return; // 宛先確認の途中でお手紙画面を閉じていたら、プレビューは出さない
     const photoData = captureCharPhoto(); // プレビュー・送信・アニメーションで同じ写真を使う
-    pendingDraft = { toHash: toHash, passText: passText, body: body, giftVal: giftVal, photoData: photoData, destLabel: destLabel, wasReply: !!replyTo };
+    pendingDraft = { toHash: toHash, passText: passText, body: body, giftVal: giftVal, itemVal: itemVal, photoData: photoData, destLabel: destLabel, wasReply: !!replyTo };
     showDraftPreview(pendingDraft);
     log("✉️ お手紙の下書きプレビューを出した");
   }finally{
@@ -7381,18 +8223,46 @@ async function confirmSendDraft(){
   if(bc) bc.disabled = true;
   if(dErr) dErr.textContent = "";
   try{
+    /* 送信直前にもアイテムの状態と宛先の所持を再確認する（プレビュー表示中に
+       変わっていたら送らない。消費もしない） */
+    if(d.itemVal){
+      const abortDraft = (text)=>{
+        if(dErr) dErr.textContent = text;
+        if(bs){ bs.disabled = false; bs.textContent = "送る"; }
+        if(bc) bc.disabled = false;
+        msgSending = false;
+      };
+      const br2 = giftBlockedReason(d.itemVal.type, d.itemVal.id);
+      if(br2){ abortDraft(br2); return; }
+      if(d.itemVal.type==="fn" || d.itemVal.type==="wp"){
+        const owns2 = await lookupDestOwnsItem(d.toHash, d.itemVal.type, d.itemVal.id);
+        if(owns2){ abortDraft(giftItemName(d.itemVal.type, d.itemVal.id) + "は もう持ってるみたい"); return; }
+      }
+    }
     await fbDb.collection(MSG_COLLECTION).add({
       to: d.toHash, from: userName || "だれか", fromPet: S ? S.name : "",
       fromHash: sharePassHash || null, // 差出人の水槽ハッシュ。受け取った側が合言葉なしで返信できるように
       body: d.body, photo: d.photoData, at: Date.now(), read: false,
-      gift: d.giftVal ? d.giftVal : null, giftTaken: false
+      gift: d.giftVal ? d.giftVal : null, giftTaken: false,
+      item: d.itemVal ? { type: d.itemVal.type, id: d.itemVal.id } : null, itemTaken: false // 餌プレゼントとは別枠のアイテム添付（受信側は itemTaken で二重受け取り防止）
     });
+    /* 送信が成功した時だけ、添えたアイテムを自分の持ち物からなくす（失敗時は消費しない） */
+    if(d.itemVal && S){
+      ensureShopFields();
+      const it = d.itemVal;
+      if(it.type==="fn") S.ownedFn = S.ownedFn.filter(x=>x!==Number(it.id));
+      else if(it.type==="wp") S.ownedWp = S.ownedWp.filter(x=>x!==it.id);
+      else if(it.type==="med") S.medStock[it.id] = Math.max(0, medStockOf(it.id) - 1);
+      else if(it.type==="goods") S.goodsStock[it.id] = Math.max(0, goodsStockOf(it.id) - 1);
+      save(); // ローカル＋共有セーブに反映
+      clearMsgItem();
+      log("✉️🎁 「" + giftItemName(it.type, it.id) + "」をお手紙に添えて送った（持ち物から減らした）");
+    }
     hideDraftPreview(); // 送信できたらプレビューを閉じる（入力欄の後片付けは従来どおり下で行う）
     const giftSel = document.getElementById("msgGiftSel");
     document.getElementById("msgBody").value = "";
     if(giftSel) giftSel.value = "";
     if(!d.wasReply){
-      rememberSentPass(d.passText); // 送れた合言葉は履歴に覚えて、次回ドロップダウンから選べるようにする
       document.getElementById("msgToInput").value = "";
     }
     if(d.wasReply) clearReplyTo(); // 返信を送り終えたら通常の送信フォームに戻す
@@ -7410,15 +8280,12 @@ async function confirmSendDraft(){
 }
 document.getElementById("btnLetter").addEventListener("pointerdown", (e)=>{ e.stopPropagation(); }); // 水槽の右下に置くので、水槽側のタップ処理（なでる等）を発動させない
 document.getElementById("btnLetter").addEventListener("click", ()=>{ if(screen==="main") openLetters(); });
+document.getElementById("trayHeadIn").addEventListener("click", ()=>{ ensureAudio(); trayInOpen = !trayInOpen; syncTrays(); blip(760,.05,"sine",.08,0); });
+document.getElementById("trayHeadOut").addEventListener("click", ()=>{ ensureAudio(); trayOutOpen = !trayOutOpen; syncTrays(); blip(760,.05,"sine",.08,0); });
 document.getElementById("btnLetterBack").addEventListener("click", ()=>{ ensureAudio(); closeToMain(); });
 document.getElementById("btnMsgSend").addEventListener("click", ()=>{ sendLetter(); });
 document.getElementById("btnDraftSend").addEventListener("click", ()=>{ ensureAudio(); confirmSendDraft(); });
 document.getElementById("btnDraftCancel").addEventListener("click", ()=>{ cancelDraft(); });
-/* ドロップダウンで合言葉を選んだら、そのまま合言葉入力欄へ入れる（直接入力もそのまま使える） */
-document.getElementById("msgToSel").addEventListener("change", (e)=>{
-  const v = e.target.value;
-  if(v) document.getElementById("msgToInput").value = v;
-});
 document.getElementById("btnReplyCancel").addEventListener("click", ()=>{ ensureAudio(); clearReplyTo(); });
 function shareDocRefFor(hash){ return fbDb.collection(SHARE_COLLECTION).doc(hash); }
 function resetToFreshPet(){
