@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
 <title>UPAPET</title>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -65,7 +67,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
    部屋に入った直後にだけ出す。文字は JS の updateRoomConn が
    「○○のお部屋に接続中。」に合わせる。pointer-events:none で操作は妨げない） */
 #roomConn{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:35;max-width:88%;background:rgba(30,24,20,.62);color:#fff;font-size:5.4cqw;font-weight:800;letter-spacing:.03em;line-height:1.5;text-align:center;padding:2.2cqw 5cqw;border-radius:3.5cqw;pointer-events:none}
-.device.blkFull #roomConn,.device.flFull #roomConn{display:none!important}
+.device.blkFull #roomConn,.device.flFull #roomConn,.device.slFull #roomConn{display:none!important}
 /* セリフ帯（1行スクロール、水槽に重ねる半透明オーバーレイ） */
 .speech{position:absolute;left:0;right:0;top:var(--sat);z-index:8;min-height:max(40px,10.5cqw);display:flex;align-items:center;gap:1.6cqw;padding:.6cqw 2cqw;background:rgba(43,33,24,.82);color:#ffe9c9;pointer-events:none}
 .speech .nm{flex:0 0 auto;font-size:4.2cqw;color:#ffb7cd;font-weight:700;white-space:nowrap;max-width:26%;overflow:hidden;text-overflow:ellipsis;padding-right:1.4cqw;border-right:1px solid rgba(255,233,201,.28)}
@@ -240,6 +242,114 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
 .flQuit{align-self:center;font-family:inherit;font-size:4cqw;font-weight:800;border:1.5px solid rgba(255,255,255,.5);background:rgba(10,22,34,.45);color:#ffe9c9;border-radius:99px;padding:1.2cqw 3.6cqw;cursor:pointer}
 .flQuit:active{transform:scale(.95)}
 .flMsg{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);z-index:3;background:rgba(10,22,34,.85);color:#ffe9c9;font-size:5.6cqw;font-weight:800;line-height:1.5;text-align:center;padding:3cqw 5cqw;border-radius:14px;border:1.5px solid rgba(255,255,255,.45);white-space:nowrap;pointer-events:none}
+/* スロット（あそぶの新ゲーム）: フラッピー／カラーブロックと同じ全画面専用ビュー。
+   「ボタンまで描き込んだ土台」方式（最終仕様）: ボタン画像を土台の上に重ねる
+   方式は廃止し、STOP／BET／SPIN ボタンまで描き込んだ土台イラスト
+   （assets/slot-plate-b{N}.webp、1344×2000。N＝現在のベット数で、選んでいる
+   BETボタンが黄色で描かれている。STOP／SPIN の押下中は -s0／-s1／-s2／-sp の
+   押下版土台に差し替える）をスロット画面全体（#slotLayer＝本体の画面窓）
+   いっぱいに 100%×100% で敷く。ボタンは透明なタッチ領域（.slHit）としてだけ
+   残し、見た目は全て土台側で出す。黒い帯や隙間は出さない（土台側で端色を
+   伸ばしてあるので引き伸ばしフィットでよい）。
+   レイヤー順は「リール層（.slWindow）が下 → 土台画像が上」: 土台15枚は
+   リール窓が列ごとに縦長の1つの窓として透明にくり抜かれた版（行と行の間の
+   横棒＝仕切りは無い）で、リールは土台の下で回転し、透明な窓からのぞく形で
+   見える。当たりラインの色帯（.slLines）と当選マスの光（.slWinGrid）も
+   リール層側（土台の下）に置き、窓からのぞかせる。
+   POINT／メッセージ／やめる／タッチ領域は土台より上に置く。
+   配当表は土台に正しい配当が描き込み済みなので、重ね表示は置かない。
+   座標（土台に対する％、左端・上端基準）:
+   リール窓 左13.0・上22.2・幅74.0・高さ34.3（窓は列ごとに上22.2〜56.5の
+   縦長1窓。列 [13.0–33.3][40.0–59.7][66.2–87.0]）。
+   STOPタッチ領域 左 12.7／38.6／64.4・上60.8・幅23。BETタッチ領域 左 23.9／
+   38.4／53.0・上70.9・幅13.5。SPINタッチ領域 左67.7・上69.3・幅26.8。
+   やめるボタンは土台右上の金コイン位置 左87・上3.5・幅9.5・高さ6.2。ピンクの
+   帯は 上12.1–18.1 で、左〜中央にメッセージ行、右側に POINT 表示を置く。
+   リールの絵柄は当初決定の透過版 slot-*-bare.png のまま（濃チャコールの
+   マスに直接乗せる）。
+   文字サイズは .slPlateWrap をインラインサイズコンテナにして、土台幅基準の
+   cqw で指定する */
+#slotLayer{position:absolute;inset:0;z-index:15;overflow:hidden;background:#8962d1;color:#5b3a4a;font-family:"DotGothic16","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;box-sizing:border-box;container-type:size}
+#slotLayer button{font-family:inherit;font-weight:700}
+.device.slFull .speech,.device.slFull .status,.device.slFull .btnband,.device.slFull .tank,.device.slFull #btnLight,.device.slFull #idleClock,.device.slFull #placeBar,.device.slFull .foodChips,.device.slFull .heldFood,.device.slFull #feedCooldown,.device.slFull #chaseTimer{display:none!important}
+/* 土台イラストのラッパー: 重ねパーツの基準（％座標と cqw の両方）になる。
+   画面窓いっぱいに広げ、土台を 100%×100% で敷く（引き伸ばしフィット） */
+.slPlateWrap{position:absolute;inset:0;width:100%;height:100%;container-type:inline-size}
+.slPlate{position:absolute;inset:0;width:100%;height:100%;display:block;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
+/* POINT表示: 背景のパッチは置かず、文字だけを土台のピンクの帯
+   （上12.1–18.1%）の右側に、帯の上下中央に合わせて右寄せ表示する。
+   実際のポイントを水色太字ドット文字で出す（無限モードは ∞） */
+.slPtsCover{position:absolute;left:58%;top:12.1%;width:39%;height:6%;display:flex;align-items:center;justify-content:flex-end;padding-right:1.5%;box-sizing:border-box;pointer-events:none}
+#slPoints{font-size:4.4cqw;font-weight:700;line-height:1;color:#a9e6ff;letter-spacing:.03em;white-space:nowrap;text-shadow:.34cqw 0 0 #1668a8,-.34cqw 0 0 #1668a8,0 .34cqw 0 #1668a8,0 -.34cqw 0 #1668a8,.34cqw .34cqw 0 #1668a8,-.34cqw .34cqw 0 #1668a8,.34cqw -.34cqw 0 #1668a8,-.34cqw -.34cqw 0 #1668a8}
+/* やめるボタン: 土台右上の金コイン（黄色い丸）に重なる位置
+   （左87・上3.5・幅9.5・高さ6.2）に合わせた赤ピルを重ねる */
+.slQuit{position:absolute;left:87%;top:3.5%;width:9.5%;height:6.2%;display:flex;align-items:center;justify-content:center;font-size:2.7cqw;font-weight:700;border:.4cqw solid #4a2a10;background:linear-gradient(180deg,#ff8a75,#f2503c);color:#fff3c4;text-shadow:.3cqw 0 0 #4a2a10,-.3cqw 0 0 #4a2a10,0 .3cqw 0 #4a2a10;border-radius:99px;padding:0;cursor:pointer;line-height:1;box-shadow:0 .6cqw 0 #4a2a10;box-sizing:border-box}
+.slQuit:active{transform:translateY(.4cqw);box-shadow:0 .2cqw 0 #4a2a10}
+/* メッセージ行: POINT と同じピンクの帯の中、POINT と重ならない左〜中央に
+   置く（あたり！／ハズレ等）。高さ固定でレイアウトはズレない */
+.slMsg{position:absolute;left:3.5%;top:12.1%;width:53%;height:6%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:2.9cqw;font-weight:700;line-height:1.1;color:#7a3f0e;white-space:nowrap;overflow:hidden;pointer-events:none}
+.slMsg.win{color:#c2570a}
+.slMsg.err{color:#b01e28}
+/* リール窓: 土台のリール枠（左13.0・上22.2・幅74.0・高さ34.3）と同じ位置・
+   大きさで、土台画像の下に置くリール層。土台側の窓は列ごとの縦長1窓
+   （横棒の仕切り無し）になったので、リール層も列単位で縦に連続させる:
+   列の地（.slReel）自体を濃チャコールにし、セル（.slCellIn）は上下の
+   余白・角丸・枠線を持たない透明な絵柄の置き場にする。これでセルと
+   セルの間にすき間が空かず、濃い背景が列の中で切れ目なく続いて、
+   リールが1本の帯として見える。列は土台の列幅に合わせ、列同士の間隔は
+   均等にする。帯（strip）が上から下へ流れながら回る。
+   絵柄はマスいっぱいに大きく出す */
+.slWindow{position:absolute;left:13%;top:22.2%;width:74%;height:34.3%}
+#slReels{position:absolute;inset:0}
+.slReel{position:absolute;top:0;height:100%;overflow:hidden;background:#3f3f46;box-shadow:inset 0 3px 10px rgba(0,0,0,.6),inset 0 -3px 10px rgba(0,0,0,.6)}
+.slReel.rc0{left:0;width:27.43%}
+.slReel.rc1{left:36.49%;width:26.62%}
+.slReel.rc2{left:71.89%;width:28.11%}
+.slStrip{position:absolute;left:0;right:0;top:0;height:133.334%;will-change:transform}
+.slCell{position:relative;height:25%}
+.slCellIn{position:absolute;left:0;right:0;top:0;bottom:0;background:transparent}
+.slCellIn img{width:100%;height:100%;display:block;object-fit:contain;padding:4.5%;box-sizing:border-box;image-rendering:pixelated;pointer-events:none;-webkit-user-drag:none}
+.slReel.stopped{animation:slStopBounce .18s ease-out}
+@keyframes slStopBounce{0%{transform:translateY(0)}40%{transform:translateY(.9cqw)}100%{transform:translateY(0)}}
+/* 有効ラインの色帯（BET切替時の一瞬の点滅と、当選ラインの点滅だけに使う。通常時は出さない） */
+.slLines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0}
+.slLines.show{opacity:1}
+.slLines line{stroke-linecap:round;opacity:0}
+.slLines.show line.on{animation:slLineBlink .38s steps(2,start) 3}
+.slLines.win line.on{animation:slLineBlink .3s steps(2,start) 6}
+.slLines.win{opacity:1}
+@keyframes slLineBlink{0%{opacity:.5}50%{opacity:.06}}
+/* 当選マスの光（リール窓の上に重ねる3×3グリッド。列幅・間隔はリール列に
+   合わせ、行は帯の3等分＝絵柄の並びに合わせる） */
+.slWinGrid{position:absolute;inset:0;display:grid;grid-template-columns:27.43fr 26.62fr 28.11fr;grid-template-rows:1fr 1fr 1fr;column-gap:8.92%;pointer-events:none}
+.slWinCell{position:relative}
+.slWinCell.win::before{content:"";position:absolute;left:0;right:0;top:0;bottom:0;background:rgba(255,217,77,.4);box-shadow:inset 0 0 0 3px #e8930c;animation:slCellBlink .3s steps(2,start) 6}
+@keyframes slCellBlink{0%{opacity:1}50%{opacity:.25}}
+@media (prefers-reduced-motion: reduce){.slLines.show line.on,.slLines.win line.on,.slWinCell.win::before{animation-duration:.6s}}
+/* ボタンのタッチ領域（STOP／BET／SPIN）: ボタンの見た目は土台イラストに
+   描き込み済みなので、ここは透明な当たり判定だけを置く。押している間の
+   沈んだ見た目は、JS が土台を押下版（-s0／-s1／-s2／-sp）に差し替えて出す。
+   押せない時は土台のボタンの上に薄い影を落として見せる */
+.slHit{position:absolute;background:transparent;border:none;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.slHit:disabled{cursor:default;background:rgba(74,58,84,.30);border-radius:99px}
+/* STOPタッチ領域×3: 土台のSTOPボタンに合わせる（左 12.7／38.6／64.4・
+   上60.8・幅23・高さ7） */
+.slStopHit{width:23%;top:60.8%;height:7%}
+#slStop0{left:12.7%}
+#slStop1{left:38.6%}
+#slStop2{left:64.4%}
+/* BETタッチ領域 1・2・3: 土台のBETボタンに合わせる（左 23.9／38.4／53.0・
+   上70.9・幅13.5・高さ6）。選択中の黄色表示は土台側に描き込み済みで、
+   ベットが変わったら JS が土台を b{N} 版に差し替える */
+.slBetHit{width:13.5%;top:70.9%;height:6%}
+.slBetHit[data-bet="1"]{left:23.9%}
+.slBetHit[data-bet="2"]{left:38.4%}
+.slBetHit[data-bet="3"]{left:53.0%}
+/* SPINタッチ領域: 土台のSPINボタンに合わせる（左67.7・上69.3・幅26.8・高さ8） */
+.slSpinHit{left:67.7%;top:69.3%;width:26.8%;height:8%}
+/* 配当表は土台イラストに正しい配当（顔1500／7 800／ベル450／星300／
+   ケーキ220／ハート150／さくらんぼ120／えび80）が描き込み済みのため、
+   重ね表示は置かない */
 /* あそび選択画面（あそぶボタンで入り、遊びをタップで選ぶ）
    カードが画面に収まらない時は縦スクロールで選ぶ。スクロール成立の条件:
    ・touch-action:pan-y（.device の touch-action:none を打ち消す。設定画面と同じ方式）
@@ -278,7 +388,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
 #playResult button{font-family:inherit;font-size:5.4cqw;font-weight:800;border:2px solid rgba(217,160,90,.85);background:#e85d8a;color:#fff;border-radius:99px;padding:2cqw 11cqw;cursor:pointer;margin-top:1.6cqw}
 #playResult button:active{transform:scale(.95)}
 .hidden{display:none!important}
-.device.covered .speech,.device.covered .tank,.device.covered .status,.device.covered .btnband,.device.covered .foodChips,.device.covered .heldFood,.device.covered #cupLayer,.device.covered #mimicLayer,.device.covered #blockLayer,.device.covered #flappyLayer,.device.covered #playSelect,.device.covered #playResult{display:none!important}
+.device.covered .speech,.device.covered .tank,.device.covered .status,.device.covered .btnband,.device.covered .foodChips,.device.covered .heldFood,.device.covered #cupLayer,.device.covered #mimicLayer,.device.covered #blockLayer,.device.covered #flappyLayer,.device.covered #slotLayer,.device.covered #playSelect,.device.covered #playResult{display:none!important}
 /* 320x240内オーバーレイ画面 */
 .screen{position:absolute;inset:0;background:var(--panel);color:var(--ink);display:flex;flex-direction:column;padding:calc(3cqw + var(--sat)) 3cqw calc(3cqw + var(--sab));z-index:5}
 .screen h2{font-size:6.2cqw;margin:0 0 1.5cqw}
@@ -321,6 +431,24 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
 /* 壁紙の変更は設定画面には置かず、模様替え画面の壁紙タブに一本化した */
 /* 水槽に置いた家具（動かせるのは配置モード中だけ。通常のメイン画面では移動・回転できない。位置はセーブに保存） */
 .fnImg{position:absolute;z-index:1;transform:translate(-50%,-50%);image-rendering:pixelated;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
+/* グッズ効果中の水槽内表示（お掃除ロボット／自動餌やり機）: お掃除ロボットは
+   壁紙・床（水槽キャンバス）のすぐ上、家具（z-index 1）・キャラクター（同 2）
+   より下の層に描く（z-index 0）。他のゲーム画像より背面になる。
+   配置モードで餌やり機をドラッグしている間だけは、位置決めしやすいよう
+   一時的に手前（z-index 9）へ出す。
+   配置変更できるグッズ（餌やり機）は つねに家具と同じ層（z-index 1）に置き、
+   家具との重なりは DOM の並び順（後ろ＝手前）で決める。その順序は配置モード
+   中は JS の placeStack（最後に触ったものが一番手前）が管理し、餌やり機の
+   位置は feederPos.z としてセーブに保存されるので、配置モードを終えて
+   通常画面に戻っても、決めた重なり順のまま表示される（キャラクターよりは
+   つねに下の層） */
+.goodsImg{position:absolute;z-index:0;transform:translate(-50%,-50%);image-rendering:pixelated;pointer-events:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
+.goodsImg.draggable{pointer-events:auto;touch-action:none}
+.goodsImg.feederImg{z-index:1}
+.goodsImg.dragging{z-index:9;cursor:grabbing;filter:drop-shadow(0 4px 8px rgba(20,40,60,.45))}
+.device.placing .goodsImg.draggable{z-index:1;cursor:grab;filter:drop-shadow(0 0 5px rgba(255,255,255,.85))}
+.device.placing .goodsImg.draggable.dragging{z-index:9}
+.goodsPellet{position:absolute;z-index:0;width:3.4%;transform:translate(-50%,-50%);image-rendering:pixelated;pointer-events:none}
 .device.placing .fnImg{cursor:grab;filter:drop-shadow(0 0 5px rgba(255,255,255,.85))}
 .fnImg.dragging{z-index:7;cursor:grabbing;filter:drop-shadow(0 4px 8px rgba(20,40,60,.45))}
 /* 配置モードの「決定」ボタン（メイン画面で家具を置く／動かす間だけ、
@@ -372,9 +500,16 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
 #settingsScreen h2,#shopScreen h2,#catalogScreen h2,#letterScreen h2,#roomScreen h2,#arrangeScreen h2{padding-left:12cqw}
 .itemGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2cqw;margin-top:2cqw}
 #shopScreen .itemGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+/* お店のカテゴリボタンは2×2グリッド（上段: 家具／壁紙、下段: おくすり／グッズ） */
+#shopScreen .shopTabs{display:grid;grid-template-columns:1fr 1fr;gap:2cqw}
+/* 持ち物画面のカテゴリボタンも お店と同じ2×2グリッド（上段: 家具／壁紙、下段: おくすり／グッズ） */
+#arrangeScreen .arrTabs{display:grid;grid-template-columns:1fr 1fr;gap:2cqw}
 /* お店の「家具／壁紙」切替タブ: 選ばれている方をアクセント色で示す */
 #shopScreen .row button.tabOn,#arrangeScreen .row button.tabOn{background:var(--accent);border-color:var(--accent);color:#fff}
-.itemCard{border:1.5px solid var(--line);background:var(--btn);border-radius:10px;padding:1.6cqw;display:flex;flex-direction:column;align-items:center;gap:1cqw;color:var(--ink);min-width:0;box-sizing:border-box}
+.itemCard{border:1.5px solid var(--line);background:var(--btn);border-radius:10px;padding:1.6cqw;display:flex;flex-direction:column;align-items:center;gap:1cqw;color:var(--ink);min-width:0;box-sizing:border-box;overflow:hidden}
+.itemCard .icName,.itemCard .icNo{max-width:100%;overflow-wrap:anywhere;word-break:break-word;text-align:center}
+.itemCard .buyRow{min-width:0}
+.itemCard .buyRow button{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .itemCard img{width:100%;aspect-ratio:1/1;object-fit:contain;image-rendering:pixelated;display:block;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
 .itemCard .buyRow{display:flex;gap:1cqw;width:100%;margin-top:auto}
 .itemCard .buyRow button{margin-top:0;flex:1;padding-left:.6cqw;padding-right:.6cqw}
@@ -582,6 +717,32 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
     </div>
     <div class="flMsg hidden" id="flMsg"></div>
   </div>
+  <div id="slotLayer" class="hidden">
+    <div class="slPlateWrap">
+      <div class="slWindow">
+        <div id="slReels"></div>
+        <svg class="slLines" id="slLines" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
+          <line id="slLineTop" x1="15" y1="167" x2="985" y2="167" stroke="#f5c542" stroke-width="150"/>
+          <line id="slLineMid" x1="15" y1="500" x2="985" y2="500" stroke="#ff8fb5" stroke-width="150"/>
+          <line id="slLineBot" x1="15" y1="833" x2="985" y2="833" stroke="#6ec1de" stroke-width="150"/>
+          <line id="slLineDiagD" x1="25" y1="35" x2="975" y2="965" stroke="#b39ddb" stroke-width="130"/>
+          <line id="slLineDiagU" x1="25" y1="965" x2="975" y2="35" stroke="#63d6b5" stroke-width="130"/>
+        </svg>
+        <div class="slWinGrid" id="slWinGrid"></div>
+      </div>
+      <img class="slPlate" id="slPlate" data-asset="assets/slot-plate-b1.webp" alt="" draggable="false">
+      <div class="slPtsCover"><span id="slPoints">POINT: 0</span></div>
+      <button class="slQuit" id="slQuit">やめる</button>
+      <div class="slMsg" id="slMsg"></div>
+      <button class="slHit slStopHit" id="slStop0" disabled aria-label="STOP"></button>
+      <button class="slHit slStopHit" id="slStop1" disabled aria-label="STOP"></button>
+      <button class="slHit slStopHit" id="slStop2" disabled aria-label="STOP"></button>
+      <button class="slHit slBetHit slBet" data-bet="1" aria-label="ベット1"></button>
+      <button class="slHit slBetHit slBet" data-bet="2" aria-label="ベット2"></button>
+      <button class="slHit slBetHit slBet" data-bet="3" aria-label="ベット3"></button>
+      <button class="slHit slSpinHit" id="slSpin" aria-label="SPIN"></button>
+    </div>
+  </div>
   <div id="playSelect" class="hidden">
     <div class="psTitle">なにで あそぶ？</div>
     <button data-game="chase">追いかけっこ</button>
@@ -589,6 +750,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
     <button data-game="mimic">まねっこ</button>
     <button data-game="blocks">カラーブロック</button>
     <button data-game="flappy">フラッピールーパー</button>
+    <button data-game="slot">ウパペットスロット</button>
     <button class="psCancel" id="btnPlayCancel">やめる</button>
     <div id="psDetail" class="hidden">
       <div class="psDesc" id="psDesc"></div>
@@ -744,8 +906,30 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
   <section class="screen hidden" id="shopScreen">
     <h2>🛒 お店</h2>
     <div class="setRow"><span class="lab">ポイント</span><b class="ptsVal" id="shopPoints">0P</b></div>
-    <div class="setNote">あそぶモードの ゲームで ポイントを 貯めて、家具と 壁紙を 買おう。</div>
+    <div class="setNote">あそぶモードの ゲームで ポイントを 貯めて、家具と 壁紙と おくすりと グッズを 買おう。</div>
     <div class="row" style="margin-top:2cqw"><button id="btnShopToCatalog">インテリア図鑑を 見る</button></div>
+    <div class="row shopTabs" style="margin-top:2cqw"><button id="btnShopTabFn" class="tabOn">家具</button><button id="btnShopTabWp">壁紙</button><button id="btnShopTabMed">おくすり</button><button id="btnShopTabGoods">グッズ</button></div>
+    <div id="shopFnPane">
+      <div class="setSec">家具（100種）</div>
+      <div class="setNote">買った家具は「水槽に置く」で 置けます。置いた家具の 移動・回転は、おへやの「模様替え → 配置変更」から できます。</div>
+      <div class="itemGrid" id="shopFnGrid"></div>
+      <div class="setNote" id="shopFnNote"></div>
+    </div>
+    <div id="shopWpPane" class="hidden">
+      <div class="setSec">壁紙（水槽の背景・柄もの13種）</div>
+      <div class="itemGrid" id="shopWpGrid"></div>
+      <div class="setNote" id="shopWpNote"></div>
+    </div>
+    <div id="shopMedPane" class="hidden">
+      <div class="setSec">おくすり</div>
+      <div class="itemGrid" id="shopMedGrid"></div>
+      <div class="setMsg" id="medMsg"></div>
+    </div>
+    <div id="shopGoodsPane" class="hidden">
+      <div class="setSec">グッズ</div>
+      <div class="itemGrid" id="shopGoodsGrid"></div>
+      <div class="setMsg" id="goodsMsg"></div>
+    </div>
     <div class="setSec">カラーチェンジ</div>
     <div class="row" style="margin-top:1.5cqw"><button id="btnColorChange">🎨 カラーチェンジ（300P）</button></div>
     <div id="colorChangePane" class="hidden">
@@ -763,18 +947,6 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
       <div class="row" style="margin-top:1.5cqw"><button id="btnRebornYes">転生する</button><button id="btnRebornNo">やめる</button></div>
     </div>
     <div class="setMsg" id="rebornMsg"></div>
-    <div class="row" style="margin-top:2cqw"><button id="btnShopTabFn" class="tabOn">家具</button><button id="btnShopTabWp">壁紙</button></div>
-    <div id="shopFnPane">
-      <div class="setSec">家具（100種）</div>
-      <div class="setNote">買った家具は「水槽に置く」で 置けます。置いた家具の 移動・回転は、おへやの「模様替え → 配置変更」から できます。</div>
-      <div class="itemGrid" id="shopFnGrid"></div>
-      <div class="setNote" id="shopFnNote"></div>
-    </div>
-    <div id="shopWpPane" class="hidden">
-      <div class="setSec">壁紙（水槽の背景・柄もの13種）</div>
-      <div class="itemGrid" id="shopWpGrid"></div>
-      <div class="setNote" id="shopWpNote"></div>
-    </div>
     <div class="row" style="margin-top:2.4cqw"><button id="btnShopBack" class="primary">もどる</button></div>
   </section>
   <section class="screen hidden" id="catalogScreen">
@@ -794,16 +966,17 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
   </section>
   <section class="screen hidden" id="roomScreen">
     <h2>🏠 おへや<span class="roomPts" id="roomPoints">ポイント 0P</span></h2>
-    <div class="setNote">家具の 模様替えを したり、お店で 家具を 買ったり できるよ。</div>
-    <div class="row"><button id="btnRoomArrange" class="primary">持っている家具</button></div>
+    <div class="setNote">持ち物を 見たり、家具の 模様替えを したり、お店で 買い物を したり できるよ。</div>
+    <div class="row"><button id="btnRoomArrange" class="primary">持ち物</button></div>
     <div class="row"><button id="btnRoomShop">お店に行く</button></div>
     <div class="row"><button id="btnRoomBack">もどる</button></div>
   </section>
   <section class="screen hidden" id="arrangeScreen">
-    <h2>🛋 模様替え</h2>
-    <div class="row" style="margin-top:2cqw"><button id="btnArrTabFn" class="tabOn">家具</button><button id="btnArrTabWp">壁紙</button><button id="btnArrangeMove" class="primary">配置変更</button></div>
+    <h2>🎒 持ち物</h2>
+    <div class="row arrTabs" style="margin-top:2cqw"><button id="btnArrTabFn" class="tabOn">家具</button><button id="btnArrTabWp">壁紙</button><button id="btnArrTabMed">おくすり</button><button id="btnArrTabGoods">グッズ</button></div>
+    <div class="row" style="margin-top:2cqw"><button id="btnArrangeMove" class="primary">配置変更</button></div>
     <div id="arrFnPane">
-      <div class="setSec">持っている家具</div>
+      <div class="setSec">家具</div>
       <div class="itemGrid" id="arrFnGrid"></div>
     </div>
     <div id="arrWpPane" class="hidden">
@@ -813,6 +986,16 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
       </div>
       <div class="setSec">持っている壁紙</div>
       <div class="itemGrid" id="arrWpGrid"></div>
+    </div>
+    <div id="arrMedPane" class="hidden">
+      <div class="setSec">おくすり</div>
+      <div class="itemGrid" id="arrMedGrid"></div>
+      <div class="setMsg" id="arrMedMsg"></div>
+    </div>
+    <div id="arrGoodsPane" class="hidden">
+      <div class="setSec">グッズ</div>
+      <div class="itemGrid" id="arrGoodsGrid"></div>
+      <div class="setMsg" id="arrGoodsMsg"></div>
     </div>
     <div class="row" style="margin-top:2.4cqw"><button id="btnArrBack" class="primary">もどる</button></div>
   </section>
@@ -863,7 +1046,10 @@ const ASSET_GROUP_FILES = {
   "sp-yankee": "assets/bundle-sp-yankee.json",
   fn: "assets/bundle-fn.json",
   wp: "assets/bundle-wp.json",
-  game: "assets/bundle-game.json"
+  game: "assets/bundle-game.json",
+  slotp1: "assets/bundle-slotp1.json",
+  slotp2: "assets/bundle-slotp2.json",
+  slotp3: "assets/bundle-slotp3.json"
 };
 const ASSET_URLS = {};
 const ASSET_PENDING = [];
@@ -879,7 +1065,12 @@ function assetGroupOf(path){
   }
   if(path.indexOf("assets/fn/") === 0) return "fn";
   if(path.indexOf("assets/wp-") === 0) return "wp";
+  if(path.indexOf("assets/slot-plate-b1") === 0) return "slotp1";
+  if(path.indexOf("assets/slot-plate-b2") === 0) return "slotp2";
+  if(path.indexOf("assets/slot-plate-b3") === 0) return "slotp3";
   if(path.indexOf("assets/block-") === 0 || path.indexOf("assets/flappy-") === 0
+    || path.indexOf("assets/slot-") === 0
+    || path.indexOf("assets/goods-") === 0
     || path === "assets/cup.webp") return "game";
   return "core";
 }
@@ -942,14 +1133,14 @@ function loadAssetGroup(name){
   }).catch(()=>{ ASSET_GROUP_STATE[name] = "done"; flushAssets(); });
 }
 loadAssetGroup("core");
-loadAssetGroup("fn"); loadAssetGroup("wp"); loadAssetGroup("game"); // 起動時は必須UI素材（卵・餌・うんち・死神・手紙アイコン）だけを先に読む
+loadAssetGroup("fn"); loadAssetGroup("wp"); loadAssetGroup("game"); loadAssetGroup("slotp1"); loadAssetGroup("slotp2"); loadAssetGroup("slotp3"); // 起動時は必須UI素材（卵・餌・うんち・死神・手紙アイコン）だけを先に読む
 
 /* ============================================================
 CONFIG — 調整値はここに集約。表示は iPhone フルスクリーン（100dvh）前提で、
 水槽ロジカル座標は 320×156 を画面いっぱいに引き伸ばして使う。
 ============================================================ */
 /* アプリのバージョン（画面右下に小さく表示する。上げる時はここだけ変える） */
-const APP_VERSION = "v2.7";
+const APP_VERSION = "v2.8";
 try{ document.getElementById("versionTag").textContent = APP_VERSION; }catch(e){}
 /* ---------- 起動時の自動アップデート確認 ----------
    ページを開いた時に、キャッシュを使わず自分のHTMLを取り直して
@@ -997,7 +1188,7 @@ REALTIME_MS_PER_DAY: 86400000,
 DEFAULT_SPEED: "normal",
 DECAY: { belly: 25, water: 100/48, energyAwake: 7, energySleep: 25, moodCenter: 45, moodNeglectPerHour: 1.5, neglectAfterHours: 3 }, // belly は -25/実時間1時間（満腹100から現実の4時間で0）。water は -(100/48)/実時間1時間（清潔100から、掃除しないで現実の48時間経つと0＝最大まで汚れる）。どちらも実時間ルールで速度設定の影響を受けない
 STARVE: { moodPerHour: 3, riskAfterHours: 48, baseChancePerHour: 0.02, chanceGrowthPerHour: 0.008, maxChancePerHour: 0.30 }, // おなか0の継続ルール: 0の間は きげんが -moodPerHour/ゲーム内1時間ずつ悪化する。0になってから実時間 riskAfterHours（48時間）を過ぎたら、ゲーム内1時間ごとに星になる抽選を行い、当選確率は baseChancePerHour から超過1時間ごとに chanceGrowthPerHour ずつ上がっていく（上限 maxChancePerHour）。即死ではない
-HEALTH: { badOne: -10, badMany: -16, good: 8, goodBelly: 40, goodWater: 50, sickUnder: 45, dangerUnder: 15, dieHoursAtZero: 2 },
+HEALTH: { badOne: -10, badMany: -16, good: 16, goodBelly: 40, goodWater: 50, sickUnder: 45, dangerUnder: 15, dieHoursAtZero: 2 }, // good: 回復は おなか40超かつみず50超の時に +16/時間（従来の+8から倍増。悪化側 badOne/badMany は変更なし）
 CARE: {
 feed: { belly: 20, favBelly: 20, energy: 15, favMood: 15, pt: 2, waterCost: 2, sickHalf: true }, // belly/favBelly: 満腹の回復は餌1回で一律+20まで。好物でも満腹量は増やさず、満タンまで一気に回復させない（好物の差は きげん favMood のみ）。energy: 餌を実際に食べた時だけ げんきも+15回復する（上限100。おなか98以上で食べなかった時は回復しない） // waterCost: 餌やり1回で清潔度が少し下がる（食べ残し・フンのイメージ）。汚れ（清潔度の低下）の発生源は「餌やり」と「時間経過（実時間減衰）」の2つだけ。それ以外の操作・要因では汚れない
 play: { mood: 12, energyCost: 0, pt: 3, needEnergy: 20 }, // energyCost: あそぶでは げんきは減らない（0固定。finishPlay でも げんきは引かない）
@@ -1392,6 +1583,13 @@ function applyRealDecay(){
     else { S.mossAcc = 0; break; } // 上限に達していたら蓄積は捨てる（掃除した直後にドッと増えないように）
   }
   if(mossGrew) save();
+  /* グッズの効果（実時間24時間）: お掃除ロボット使用中は みずを100に、
+     自動餌やり機使用中は おなかを100に保つ（減衰・餌やりの水コスト等で
+     下がっても、ここで毎回100へ戻す。goodsActive はグッズ定義側） */
+  if(typeof goodsActive==="function"){
+    if(goodsActive("robot")) S.stats.water = 100;
+    if(goodsActive("feeder")){ S.stats.belly = 100; if(S.bellyZeroSince) S.bellyZeroSince = 0; }
+  }
   const bw = Math.round(S.stats.belly) + "/" + Math.round(S.stats.water);
   if(bw !== lastShownBW){ lastShownBW = bw; renderStats(); syncMoss(); }
 }
@@ -1774,9 +1972,51 @@ const FN_PRICES = [
 950,350,450,300,500,400,1700,750,1000,150,
 320,1500,280,600,850,900,2000,700,380,300];
 function fnPrice(id){ return FN_PRICES[id-1] || 300; }
+/* ---------- グッズ（お掃除ロボット／自動餌やり機） ----------
+   家具ではなく「グッズ」という別カテゴリ。おくすりと同じ消耗品方式で、
+   買うと在庫（S.goodsStock）になり、「つかう」で1つ消費して効果が発動する。
+   効果は実時間24時間（終了時刻を S.goodsUntil にタイムスタンプで保存する
+   ので、ページを閉じている間も進む）。効果中に再度使うと、残り時間は
+   「今から24時間」にリセットされる。在庫・終了時刻とも S に持つので
+   セーブ（共有含む）にそのまま保存される。
+   ・お掃除ロボット（2800P）: 効果中は みず（水質）がずっと100に保たれ、
+     水槽の中にロボットが現れて床をぐるぐる巡回する（renderGoods）。
+   ・自動餌やり機（2500P）: 効果中は おなかがずっと100に保たれ、水槽の中に
+     餌やり機が現れて時々 餌の粒が出るアニメーションをする。位置は家具の
+     配置モードで変えられる（位置は S.feederPos に保存する） */
+const GOODS = [
+  { id:"robot",  name:"お掃除ロボット", price:2800, img:"assets/goods-robot-0.webp",  effect:"24時間 みずが 100に たもたれる" },
+  { id:"feeder", name:"自動餌やり機",   price:2500, img:"assets/goods-feeder-0.webp", effect:"24時間 おなかが 100に たもたれる" }
+];
+const GOODS_MS = 24 * 3600 * 1000; // グッズの効果時間（実時間24時間）
+function goodsById(id){ return GOODS.find(g=>g.id===id) || null; }
+function goodsStockOf(id){ return (S && S.goodsStock && typeof S.goodsStock[id]==="number" && S.goodsStock[id]>0) ? Math.floor(S.goodsStock[id]) : 0; }
+function goodsUntilOf(id){ return (S && S.goodsUntil && typeof S.goodsUntil[id]==="number") ? S.goodsUntil[id] : 0; }
+function goodsActive(id){ return goodsUntilOf(id) > Date.now(); }
+function goodsRemainText(id){
+  const ms = goodsUntilOf(id) - Date.now();
+  if(ms <= 0) return "";
+  const m = Math.ceil(ms / 60000);
+  return "あと " + Math.floor(m / 60) + "時間" + (m % 60) + "分";
+}
+/* おくすり（お店で買える回復アイテム3種）: 買うと在庫（S.medStock）になり、
+   在庫があるものは お店のおくすり欄の「のむ」で すぐ飲める。飲むと効果が
+   即時適用され在庫が1減る。ステータスは clamp で100を超えない。
+   画像は食べ物画像と同じく core バンドル（bundle-core.json）経由で読み込む */
+const MEDS = [
+  { id:"genki", name:"ゲンキ・ニナール", price:500,  stat:"energy", amount:30, img:"assets/med-genki.webp", effect:"げんき +30" },
+  { id:"yoku",  name:"ヨクナール",       price:500,  stat:"health", amount:20, img:"assets/med-yoku.webp",  effect:"たいちょう +20" },
+  { id:"yokus", name:"ヨクナールS",      price:1000, stat:"health", amount:50, img:"assets/med-yokus.webp", effect:"たいちょう +50" }
+];
+function medById(id){ return MEDS.find(m=>m.id===id) || null; }
+function medStockOf(id){ return (S && S.medStock && typeof S.medStock[id]==="number" && S.medStock[id]>0) ? Math.floor(S.medStock[id]) : 0; }
 function ensureShopFields(){
   if(!S) return;
   if(typeof S.points!=="number" || !(S.points>=0)) S.points = 0;
+  /* おくすりの在庫（旧セーブ互換: 無ければ全種0で用意する）。
+     S に持つので save() 経由でローカル＋共有セーブの両方に保存される */
+  if(!S.medStock || typeof S.medStock!=="object" || Array.isArray(S.medStock)) S.medStock = {};
+  for(const m of MEDS){ if(typeof S.medStock[m.id]!=="number" || !(S.medStock[m.id]>=0)) S.medStock[m.id] = 0; }
   if(typeof S.wallpaper!=="string") S.wallpaper = "";
   if(!Array.isArray(S.ownedWp)) S.ownedWp = [];
   /* 廃止した壁紙（自然風景系12種＋柄でない5種）のフォールバック: 所持リストから外し、
@@ -1791,6 +2031,16 @@ function ensureShopFields(){
      水槽に配置中だったものは取り除く */
   S.ownedFn = S.ownedFn.filter(id=>fnValid(id));
   S.placedFn = S.placedFn.filter(p=>p && fnValid(p.id));
+  /* グッズの在庫・効果終了時刻・餌やり機の位置（旧セーブ互換: 無ければ初期値を用意する）。
+     すべて S に持つので save() 経由でローカル＋共有セーブの両方に保存される */
+  if(!S.goodsStock || typeof S.goodsStock!=="object" || Array.isArray(S.goodsStock)) S.goodsStock = {};
+  if(!S.goodsUntil || typeof S.goodsUntil!=="object" || Array.isArray(S.goodsUntil)) S.goodsUntil = {};
+  for(const g of GOODS){
+    if(typeof S.goodsStock[g.id]!=="number" || !(S.goodsStock[g.id]>=0)) S.goodsStock[g.id] = 0;
+    if(typeof S.goodsUntil[g.id]!=="number" || !(S.goodsUntil[g.id]>=0)) S.goodsUntil[g.id] = 0;
+  }
+  if(!S.feederPos || typeof S.feederPos!=="object") S.feederPos = { x: 258, y: 110, r: 0, f: 0, s: 1, z: 0 }; // 自動餌やり機の表示位置（配置モードで変更でき、セーブに保存される）
+  if(typeof S.feederPos.z!=="number" || !(S.feederPos.z>=0)) S.feederPos.z = 0; // 家具との重なり位置（奥から数えた順番。0＝一番奥。配置モードで決めた順序を通常画面でも保つため feederPos と一緒に保存する）
 }
 function wpOwned(id){ return id==="" || !!(S && Array.isArray(S.ownedWp) && S.ownedWp.indexOf(id)>=0); }
 /* 壁紙の変更は模様替え画面の壁紙タブに一本化した（設定画面の背景カルーセルは廃止） */
@@ -1830,6 +2080,11 @@ function renderFurniture(){
   for(const pair of Array.from(fnEls)){
     if(!seen.has(pair[0])){ pair[1].remove(); fnEls.delete(pair[0]); }
   }
+  // 配置モード中は家具・グッズを通した重なり順（placeStack）を DOM に反映する
+  // （この再追加で家具だけが餌やり機より手前に戻ってしまわないように）。
+  // 通常画面では保存済みの重なり順（feederPos.z）を反映する
+  if(typeof placeMode!=="undefined" && placeMode){ syncPlaceStack(); applyPlaceOrder(); }
+  else applySavedOrder();
 }
 /* 家具の向き・大きさ: r=回転（0〜3＝0/90/180/270度）、f=左右反転（0/1）、
    s=拡大率（ピンチで変更、既定1。ピンチは配置モード中、画面のどこで始めても
@@ -1837,6 +2092,294 @@ function renderFurniture(){
 function fnTransform(p){
   return "translate(-50%,-50%) rotate(" + ((p.r||0)*90) + "deg)" + ((p.f||0) ? " scaleX(-1)" : "") + " scale(" + (p.s||1) + ")";
 }
+/* ---------- 重なり順（家具＋グッズ共通） ----------
+   家具と配置変更できるグッズ（自動餌やり機）は同じ層に置き（CSS の
+   .goodsImg.feederImg 参照）、「最後に触ったものが一番手前」のルールを
+   両方に適用する。順序はこの配列（奥→手前の順、キーは "fn:<家具id>" と
+   "goods:feeder"）で持ち、DOM の並び順へ反映する。
+   家具同士の順序は従来どおり placedFn の並びで保存され、餌やり機の位置は
+   feederPos.z（奥から数えた位置）としてセーブに保存される。そのため
+   配置モードを終えて通常画面に戻っても、決めた重なり順のまま表示される
+   （以前は配置モード専用の一時状態で、終了すると餌やり機が一番奥に
+   戻ってしまっていた） */
+let placeStack = [];
+/* いまの placeStack の中での餌やり機の位置を feederPos.z に書き戻す
+   （家具を触って手前に出した時も、餌やり機との前後関係は変わるため、
+   並び替えのたびに呼ぶ） */
+function persistFeederZ(){
+  if(!S || !S.feederPos) return;
+  const i = placeStack.indexOf("goods:feeder");
+  if(i>=0) S.feederPos.z = i;
+}
+function syncPlaceStack(){
+  if(!S) return;
+  const ids = new Set();
+  for(const p of (S.placedFn || [])){ if(p && typeof p.id==="number") ids.add(p.id); }
+  const feederOn = (typeof goodsActive==="function") && goodsActive("feeder");
+  placeStack = placeStack.filter((k)=>{
+    if(k==="goods:feeder") return feederOn;
+    if(k.indexOf("fn:")===0) return ids.has(parseInt(k.slice(3), 10));
+    return false;
+  });
+  // まだ積まれていない家具は placedFn の並び順で手前側へ積む
+  for(const p of (S.placedFn || [])){
+    if(!p || typeof p.id!=="number") continue;
+    const k = "fn:" + p.id;
+    if(placeStack.indexOf(k)<0) placeStack.push(k);
+  }
+  // 餌やり機がまだ積まれていなければ、保存済みの重なり位置（feederPos.z）
+  // へ差し込む（初回は一番奥）
+  if(feederOn && placeStack.indexOf("goods:feeder")<0){
+    let z = (S.feederPos && typeof S.feederPos.z==="number") ? Math.floor(S.feederPos.z) : 0;
+    z = Math.max(0, Math.min(placeStack.length, z));
+    placeStack.splice(z, 0, "goods:feeder");
+  }
+  persistFeederZ();
+}
+function applyOrderKeys(keys){
+  if(typeof tankEl==="undefined" || !tankEl) return;
+  for(const k of keys){
+    let el = null;
+    if(k==="goods:feeder") el = (typeof goodsFeederEl!=="undefined") ? goodsFeederEl : null;
+    else if(k.indexOf("fn:")===0) el = fnEls.get(parseInt(k.slice(3), 10)) || null;
+    if(el && el.parentNode===tankEl) tankEl.appendChild(el); // 奥→手前の順に付け直す（最後に付けたものが一番手前）
+  }
+}
+function applyPlaceOrder(){
+  applyOrderKeys(placeStack);
+}
+function placeBringToFront(key){
+  const i = placeStack.indexOf(key);
+  if(i>=0) placeStack.splice(i, 1);
+  placeStack.push(key);
+  applyPlaceOrder();
+  persistFeederZ(); // 決めた重なり順をセーブ用の値にも反映する（終了後も有効にする）
+}
+/* 通常画面での重なり順: 保存済みの順序（家具は placedFn の並び、餌やり機は
+   feederPos.z の位置）を DOM に反映する。配置モード中は何もしない
+   （そちらは placeStack が正）。
+   renderFurniture は家具を placedFn の並びで付け直すため、その付け直しの
+   あとでは餌やり機が必ず一番手前側に来てしまう。そこで署名（順序の材料）
+   だけでなく、実際の DOM の並びが保存済みの順序と一致しているかも毎回
+   確認し、ずれていたら付け直す（並びが合っている時の appendChild は
+   並びを変えないので、毎フレーム呼ばれても見た目はちらつかない） */
+function applySavedOrder(){
+  if(!S || typeof tankEl==="undefined" || !tankEl) return;
+  if(typeof placeMode!=="undefined" && placeMode) return;
+  const feederOn = (typeof goodsActive==="function") && goodsActive("feeder");
+  const keys = [];
+  for(const p of (S.placedFn || [])){ if(p && typeof p.id==="number") keys.push("fn:" + p.id); }
+  if(feederOn){
+    let z = (S.feederPos && typeof S.feederPos.z==="number") ? Math.floor(S.feederPos.z) : 0;
+    z = Math.max(0, Math.min(keys.length, z));
+    keys.splice(z, 0, "goods:feeder");
+  }
+  // いまの DOM の並び（家具と餌やり機だけを抜き出した列）を作って比べる
+  const cur = [];
+  const kids = tankEl.children;
+  for(let i = 0; i < kids.length; i++){
+    const el = kids[i];
+    if(el === ((typeof goodsFeederEl!=="undefined") ? goodsFeederEl : null)) cur.push("goods:feeder");
+    else if(el.classList && el.classList.contains("fnImg") && typeof el._fnId==="number") cur.push("fn:" + el._fnId);
+  }
+  if(cur.join(",") === keys.join(",")) return; // すでに保存済みの順序どおり
+  applyOrderKeys(keys);
+}
+/* ---------- グッズの水槽内表示（効果中だけ現れる） ----------
+   キャラのスプライトと同じ方式で、4コマの画像（assets/goods-<種類>-0〜3.webp、
+   実ファイル読み込み）を約4.5fpsでコマ送りする。
+   ・お掃除ロボット: 床付近を楕円状にぐるぐる巡回する（位置は実行時のみで
+     保存しない）。進む向きに合わせて左右反転する。巡回範囲は画面下部の
+     ステータス帯（パラメーターメーター）より上だけ（robotPatrolY）。
+   ・自動餌やり機: S.feederPos の位置に立ち、小さく上下に揺れる。コマ送りで
+     餌の粒が出る様子まで絵側で表現されている。配置モード中は家具と同じ
+     操作（ドラッグ移動／タップ回転）で位置を変えられ、feederPos に保存される */
+const GOODS_FRAME_IMGS = {
+  robot:  [0,1,2,3].map(i=>assetImg("assets/goods-robot-" + i + ".webp")),
+  feeder: [0,1,2,3].map(i=>assetImg("assets/goods-feeder-" + i + ".webp"))
+};
+let goodsRobotEl = null, goodsFeederEl = null, goodsFrameIx = -1;
+function goodsFrameEl(kind){
+  let el = kind==="robot" ? goodsRobotEl : goodsFeederEl;
+  if(!el){
+    el = assetImg(kind==="robot" ? "assets/goods-robot-0.webp" : "assets/goods-feeder-0.webp");
+    el.className = "goodsImg"; el.alt = ""; el.draggable = false;
+    if(kind==="feeder"){ el.classList.add("draggable"); el.classList.add("feederImg"); attachFeederDrag(el); }
+    tankEl.appendChild(el);
+    if(kind==="robot") goodsRobotEl = el; else goodsFeederEl = el;
+    // 餌やり機が初めて現れた時は、付けたてで一番手前に ならないよう、
+    // 保存済みの重なり順の位置へ戻す（配置モード中は placeStack が正）
+    if(kind==="feeder" && typeof placeMode!=="undefined" && placeMode){ syncPlaceStack(); applyPlaceOrder(); }
+    else if(kind==="feeder"){ applySavedOrder(); }
+  }
+  return el;
+}
+/* お掃除ロボットの巡回中心y（論理座標）: 画面下部のステータス帯
+   （おなか／きげん／げんき／みず／たいちょうのパラメーターメーター）より
+   上の水槽エリアだけを動く。帯の上端とロボット自身の高さを実測し、
+   ロボットの下端が帯に重なって隠れないよう中心yを制限する。実測できない
+   時でも、帯の CSS上の最小の高さぶんは必ず空ける（poopSafeBand と同じ考え方） */
+function robotPatrolY(el, a){
+  let cy = 130 + 6 * Math.sin(a); // 従来の床付近の巡回（帯が低い画面ではこのまま）
+  try{
+    const tr = tankEl.getBoundingClientRect();
+    if(tr.height > 0){
+      let floorY = 156; // ロボットの下端が来てよい上限（論理y）
+      const stEl = document.getElementById("status");
+      if(stEl){ const sr = stEl.getBoundingClientRect(); if(sr.height > 0) floorY = Math.min(floorY, (sr.top - tr.top) / tr.height * 156); }
+      const devW = tankEl.clientWidth || tr.width;
+      const botMin = (Math.max(60, devW * 0.15) + Math.max(44, devW * 0.115)) / tr.height * 156; // ボタン帯＋ステータス帯の最小の高さ
+      floorY = Math.min(floorY, 156 - botMin);
+      const er = el.getBoundingClientRect();
+      const halfH = er.height > 0 ? (er.height / 2) / tr.height * 156 : 8; // ロボットの半分の高さ（論理座標）
+      const maxCy = floorY - halfH - 1; // 下端が帯の上端に届かない中心yの上限
+      const base = Math.min(130, maxCy - 6); // 楕円の上下動（±6）込みで上限を超えない
+      cy = base + 6 * Math.sin(a);
+    }
+  }catch(e){}
+  return cy;
+}
+/* お掃除ロボットの巡回状態（角度と向き）。従来は時刻から角度を直接
+   決めていたが、家具を避けて跳ね返るために状態として持つ */
+let robotPatrol = { a: null, dir: 1, last: 0 };
+/* 巡回候補（論理座標 gx, gy）にロボットを置くと、配置済み家具の表示矩形と
+   重なるかどうか。矩形は実表示（getBoundingClientRect＝回転・拡大込み）を
+   水槽左上原点のピクセル座標にそろえて比べる。ロボット側も家具側も少し
+   内寄せに見て、画像の透明な余白ではじかないようにする */
+function robotHitsFurniture(el, gx, gy){
+  try{
+    const tr = tankEl.getBoundingClientRect();
+    if(tr.width <= 0 || tr.height <= 0) return false;
+    const er = el.getBoundingClientRect();
+    const rw = er.width > 0 ? er.width : tr.width * 0.21;
+    const rh = er.height > 0 ? er.height : rw;
+    if(rw <= 0 || rh <= 0) return false;
+    const cx = gx / 320 * tr.width, cy = gy / 156 * tr.height;
+    const rl = cx - rw / 2 + rw * 0.16, rr = cx + rw / 2 - rw * 0.16;
+    const rt = cy - rh / 2 + rh * 0.16, rb = cy + rh / 2 - rh * 0.16;
+    const fns = tankEl.querySelectorAll(".fnImg");
+    for(let i = 0; i < fns.length; i++){
+      const fr = fns[i].getBoundingClientRect();
+      if(fr.width <= 0 || fr.height <= 0) continue;
+      const fl = fr.left - tr.left + fr.width * 0.06, frt = fr.top - tr.top + fr.height * 0.06;
+      const frr = fr.right - tr.left - fr.width * 0.06, frb = fr.bottom - tr.top - fr.height * 0.06;
+      if(rl < frr && rr > fl && rt < frb && rb > frt) return true;
+    }
+  }catch(e){}
+  return false;
+}
+function renderGoods(){
+  if(typeof tankEl==="undefined" || !tankEl || !S) return;
+  const now = Date.now();
+  const fi = Math.floor(now / 220) % 4; // 4コマを約4.5fpsでコマ送り（キャラのスプライトと同じ考え方）
+  // お掃除ロボット: 効果中だけ現れて床をぐるぐる巡回する
+  if(goodsActive("robot")){
+    const el = goodsFrameEl("robot");
+    el.style.display = "block";
+    if(fi !== goodsFrameIx){ const s = GOODS_FRAME_IMGS.robot[fi].src; if(s) el.src = s; }
+    el.style.width = "21%";
+    /* 巡回: 角度を少しずつ進め、次の位置が家具の表示矩形と重なりそうなら
+       向きを反転して跳ね返る（ロボットの絵が家具と重なって表示されない
+       ようにする）。家具が無い時は従来通りの楕円巡回になる。
+       縦位置はステータス帯より上に制限する（robotPatrolY） */
+    if(robotPatrol.a === null){ robotPatrol.a = now / 1000 * 0.32; robotPatrol.last = now; }
+    let dt = (now - robotPatrol.last) / 1000; robotPatrol.last = now;
+    if(dt < 0) dt = 0; if(dt > 0.06) dt = 0.06;
+    let na = robotPatrol.a + robotPatrol.dir * 0.32 * dt;
+    let gx = 160 + 112 * Math.cos(na), gy = robotPatrolY(el, na);
+    if(robotHitsFurniture(el, gx, gy)){
+      robotPatrol.dir *= -1; // 進路を反転（家具の手前で跳ね返る）
+      na = robotPatrol.a + robotPatrol.dir * 0.32 * dt;
+      gx = 160 + 112 * Math.cos(na); gy = robotPatrolY(el, na);
+      if(robotHitsFurniture(el, gx, gy)){ na = robotPatrol.a; gx = 160 + 112 * Math.cos(na); gy = robotPatrolY(el, na); } // どちら向きも塞がれていたら その場に留まる
+    }
+    robotPatrol.a = na;
+    const a = na;
+    el.style.left = (gx / 320 * 100) + "%";
+    el.style.top = (gy / 156 * 100) + "%";
+    el.style.transform = "translate(-50%,-50%)" + ((Math.sin(a) * robotPatrol.dir) > 0 ? " scaleX(-1)" : ""); // 進む向き（xの増減）に合わせて反転
+  } else { if(goodsRobotEl) goodsRobotEl.style.display = "none"; robotPatrol.a = null; }
+  // 自動餌やり機: 効果中だけ feederPos の位置に現れる
+  if(goodsActive("feeder")){
+    ensureShopFields();
+    const el = goodsFrameEl("feeder");
+    const p = S.feederPos;
+    el.style.display = "block";
+    if(fi !== goodsFrameIx){ const s = GOODS_FRAME_IMGS.feeder[fi].src; if(s) el.src = s; }
+    const bob = Math.sin(now / 600) * 0.7; // 小さな上下の揺れ（論理座標）
+    el.style.width = "20%";
+    el.style.left = (p.x / 320 * 100) + "%";
+    el.style.top = ((p.y + bob) / 156 * 100) + "%";
+    el.style.transform = fnTransform(p);
+    applySavedOrder(); // 通常画面では保存済みの重なり順を保つ（配置モード中は placeStack 側が反映するので何もしない）
+  } else if(goodsFeederEl) goodsFeederEl.style.display = "none";
+  goodsFrameIx = fi;
+}
+/* 餌やり機のドラッグ（配置モード中だけ。家具の attachFnDrag と同じ操作感:
+   ドラッグで移動、タップで90°回転＋一周で反転。「しまう」対象ではないので
+   片付けはしない。位置・向きは S.feederPos に保存される） */
+function attachFeederDrag(el){
+  let drag = null;
+  el.addEventListener("contextmenu", (e)=>{ e.preventDefault(); });
+  el.addEventListener("pointerdown", (e)=>{
+    if(screen!=="main" || typeof placeMode==="undefined" || !placeMode || !S || !goodsActive("feeder")) return;
+    e.stopPropagation(); e.preventDefault();
+    ensureAudio();
+    // 触ったグッズを一番手前にする（家具と共通の重なり順。家具を触れば
+    // そちらが手前に戻る）
+    placeBringToFront("goods:feeder");
+    try{ el.setPointerCapture(e.pointerId); }catch(err){}
+    const pt = tankPoint(e), p = S.feederPos;
+    drag = { id: e.pointerId, dx: pt.lx - p.x, dy: pt.ly - p.y, sx: e.clientX, sy: e.clientY, moved: false };
+    el.classList.add("dragging");
+  });
+  el.addEventListener("pointermove", (e)=>{
+    if(!drag || e.pointerId!==drag.id) return;
+    if(!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 7) return;
+    drag.moved = true;
+    const pt = tankPoint(e), p = S.feederPos;
+    p.x = Math.round(Math.max(24, Math.min(296, pt.lx - drag.dx)));
+    p.y = Math.round(Math.max(30, Math.min(146, pt.ly - drag.dy)));
+  });
+  const end = (e)=>{
+    if(!drag || e.pointerId!==drag.id) return;
+    const wasDrag = drag.moved, p = S.feederPos;
+    drag = null;
+    el.classList.remove("dragging");
+    if(!wasDrag){
+      p.r = ((p.r||0) + 1) % 4;
+      if(p.r === 0) p.f = (p.f||0) ? 0 : 1;
+      blip(660,.05,"sine",.09,0);
+    }
+    save(); // 餌やり機の位置・向きを保存する（共有セーブにも反映される）
+  };
+  el.addEventListener("pointerup", end);
+  el.addEventListener("pointercancel", end);
+}
+/* グッズ効果の維持と終了処理（1秒ごと）: 効果中は対象ステータスを100に保ち
+   （餌やりの水コスト等で下がった分も戻す）、効果が切れたら保存して、
+   お店を開いていれば残り時間表示を更新する */
+let goodsWasActive = { robot:false, feeder:false };
+setInterval(()=>{
+  if(!S || typeof goodsActive!=="function") return;
+  let changed = false;
+  if(goodsActive("robot") && S.stats.water !== 100){ S.stats.water = 100; changed = true; }
+  if(goodsActive("feeder") && S.stats.belly !== 100){ S.stats.belly = 100; if(S.bellyZeroSince) S.bellyZeroSince = 0; changed = true; }
+  if(changed) renderStats();
+  for(const g of GOODS){
+    const act = goodsActive(g.id);
+    if(goodsWasActive[g.id] && !act){ log("✨ グッズ「" + g.name + "」の効果が終わった"); save(); if(screen==="shop") buildShop(); if(screen==="arrange") buildArrange(); }
+    goodsWasActive[g.id] = act;
+    if(act && screen==="shop"){
+      const rl = document.getElementById("goodsRemain-" + g.id);
+      if(rl) rl.textContent = "効果中： " + goodsRemainText(g.id);
+    }
+    if(act && screen==="arrange"){
+      const rl2 = document.getElementById("arrGoodsRemain-" + g.id);
+      if(rl2) rl2.textContent = "効果中： " + goodsRemainText(g.id);
+    }
+  }
+}, 1000);
 /* ---------- 「しまう」エリア（配置モードで家具を持った時だけ出す） ----------
    家具をドラッグし始めたら画面下のボタン列の位置に重ねて表示し、ドラッグ中の
    指がエリアに重なったら強調する。エリアの上で指を離すと、その家具を
@@ -1868,6 +2411,9 @@ function attachFnDrag(el){
     // 末尾ほど手前になり、その並びのままセーブにも保存される
     const arr = S.placedFn, aIx = arr.indexOf(p);
     if(aIx>=0 && aIx!==arr.length-1){ arr.splice(aIx,1); arr.push(p); renderFurniture(); }
+    // グッズとも共通の重なり順でも一番手前にする（直前に餌やり機を触って
+    // いたら、この家具が餌やり機より手前に出る）
+    placeBringToFront("fn:" + p.id);
     try{ el.setPointerCapture(e.pointerId); }catch(err){}
     if(fnPinch){
       // ピンチ中に別の家具に触ったら、拡大・縮小の対象をその家具（＝最後に
@@ -2003,10 +2549,10 @@ function togglePlace(id){
 /* ---------- お店 ---------- */
 let shopReturn = "settings", catReturn = "settings", catSel = null;
 /* お店の表示タブ: 「家具」と「壁紙」のボタンで切り替え、選んだ方の一覧だけ出す */
-let shopTab = "fn"; // "fn" | "wp"
+let shopTab = "fn"; // "fn" | "wp" | "med" | "goods"
 /* 購入確認: 商品をタップすると即購入ではなく確認状態になり、「かう」を
    押して初めて購入が成立する。「やめる」で何もせず確認を閉じる */
-let shopConfirm = null; // null | { kind:"fn", id:数値 } | { kind:"wp", id:文字列 }
+let shopConfirm = null; // null | { kind:"fn", id:数値 } | { kind:"wp", id:文字列 } | { kind:"med", id:文字列 } | { kind:"goods", id:文字列 }
 /* カラーチェンジ: 300Pで その子の色を 色相を大きく回す大胆な色替え
    （SHOP_COLORS）へ 1回だけ変更できる。色を選んだ時点で支払いと適用が
    同時に行われ、S.shopColor を書き換えて保存する（共有セーブにもそのまま
@@ -2026,11 +2572,15 @@ function rollSpeciesExcept(curId){
   return s;
 }
 function syncShopTabs(){
-  const fn = shopTab === "fn";
-  document.getElementById("shopFnPane").classList.toggle("hidden", !fn);
-  document.getElementById("shopWpPane").classList.toggle("hidden", fn);
-  document.getElementById("btnShopTabFn").classList.toggle("tabOn", fn);
-  document.getElementById("btnShopTabWp").classList.toggle("tabOn", !fn);
+  /* お店のカテゴリは 家具／壁紙／おくすり／グッズ の4つ。選んだ方の欄だけ出す */
+  document.getElementById("shopFnPane").classList.toggle("hidden", shopTab !== "fn");
+  document.getElementById("shopWpPane").classList.toggle("hidden", shopTab !== "wp");
+  document.getElementById("shopMedPane").classList.toggle("hidden", shopTab !== "med");
+  document.getElementById("shopGoodsPane").classList.toggle("hidden", shopTab !== "goods");
+  document.getElementById("btnShopTabFn").classList.toggle("tabOn", shopTab === "fn");
+  document.getElementById("btnShopTabWp").classList.toggle("tabOn", shopTab === "wp");
+  document.getElementById("btnShopTabMed").classList.toggle("tabOn", shopTab === "med");
+  document.getElementById("btnShopTabGoods").classList.toggle("tabOn", shopTab === "goods");
 }
 function openShop(from){
   if(!S) return;
@@ -2040,6 +2590,8 @@ function openShop(from){
   rebornConfirmOpen = false;
   const ccMsg0 = document.getElementById("colorChangeMsg"); if(ccMsg0) ccMsg0.textContent = "";
   const rbMsg0 = document.getElementById("rebornMsg"); if(rbMsg0) rbMsg0.textContent = "";
+  const medMsg0 = document.getElementById("medMsg"); if(medMsg0) medMsg0.textContent = "";
+  const goodsMsg0 = document.getElementById("goodsMsg"); if(goodsMsg0) goodsMsg0.textContent = "";
   screen = "shop"; buildShop(); showScreen();
 }
 function buildShop(){
@@ -2067,7 +2619,7 @@ function buildShop(){
         ? '<button data-act="place" data-id="' + f.id + '">' + (f.placed ? "はずす" : "水槽に置く") + '</button>'
         : conf
           ? '<div class="buyRow"><button class="buy" data-act="buyfn2" data-id="' + f.id + '">かう</button><button data-act="buycancel">やめる</button></div>'
-          : '<button class="buy" data-act="buyfn" data-id="' + f.id + '">' + f.price + 'Pで買う</button>')
+          : '<button class="buy" data-act="buyfn" data-id="' + f.id + '">' + f.price + 'P</button>')
       + '</div>';
   }
   document.getElementById("shopFnGrid").innerHTML = html || '<div class="setNote">いま 買える 家具は ないよ。あそぶで ポイントを 貯めよう。</div>';
@@ -2091,13 +2643,57 @@ function buildShop(){
         ? (e.applied ? '<button disabled>使用中</button>' : '<button data-act="applywp" data-id="' + w.id + '">背景にする</button>')
         : wconf
           ? '<div class="buyRow"><button class="buy" data-act="buywp2" data-id="' + w.id + '">かう</button><button data-act="buycancel">やめる</button></div>'
-          : '<button class="buy" data-act="buywp" data-id="' + w.id + '">' + w.price + 'Pで買う</button>')
+          : '<button class="buy" data-act="buywp" data-id="' + w.id + '">' + w.price + 'P</button>')
       + '</div>';
   }
   document.getElementById("shopWpGrid").innerHTML = wh || '<div class="setNote">いま 買える 壁紙は ないよ。あそぶで ポイントを 貯めよう。</div>';
   resolveThumbs(document.getElementById("shopWpGrid"));
   const wpNote = document.getElementById("shopWpNote");
   if(wpNote){ const hidWp = WP_LIST.length - wps.length; wpNote.textContent = hidWp > 0 ? "ポイントが たりない 壁紙（" + hidWp + "こ）は かくれているよ。" : ""; }
+  /* おくすり欄: 3種つねに表示する（ポイント不足でも在庫と「のむ」は使える
+     ようにするため、家具・壁紙と違って買えないものを隠さない）。
+     在庫数が分かり、「のむ」ボタンは在庫がある時だけ出す。購入は家具・
+     壁紙と同じ「かう／やめる」確認式 */
+  {
+    let mh = "";
+    for(const m of MEDS){
+      const stock = medStockOf(m.id);
+      const mconf = shopConfirm && shopConfirm.kind==="med" && shopConfirm.id===m.id;
+      const afford = inf || S.points >= m.price;
+      mh += '<div class="itemCard" data-buy="med" data-id="' + m.id + '"><img data-thumb="' + m.img + '" alt="" loading="lazy"><div class="icName">' + m.name + '</div>'
+        + '<div class="icNo">' + m.effect + '</div>'
+        + '<div class="icNo">もっている： ' + stock + 'こ</div>'
+        + (stock > 0 ? '<button data-act="drink" data-id="' + m.id + '">のむ</button>' : '')
+        + (mconf
+          ? '<div class="buyRow"><button class="buy" data-act="buymed2" data-id="' + m.id + '">かう</button><button data-act="buycancel">やめる</button></div>'
+          : '<button class="buy" data-act="buymed" data-id="' + m.id + '"' + (afford ? '' : ' disabled') + '>' + m.price + 'P</button>')
+        + '</div>';
+    }
+    const medGrid = document.getElementById("shopMedGrid");
+    if(medGrid){ medGrid.innerHTML = mh; resolveThumbs(medGrid); }
+  }
+  /* グッズ欄: おくすりと同じく つねに表示する。在庫数、「つかう」ボタン、
+     効果中は残り時間（goodsRemainText）を出す。購入は「かう／やめる」確認式 */
+  {
+    let gh = "";
+    for(const g of GOODS){
+      const stock = goodsStockOf(g.id);
+      const gconf = shopConfirm && shopConfirm.kind==="goods" && shopConfirm.id===g.id;
+      const afford = inf || S.points >= g.price;
+      const active = goodsActive(g.id);
+      gh += '<div class="itemCard" data-buy="goods" data-id="' + g.id + '"><img data-thumb="' + g.img + '" alt="" loading="lazy"><div class="icName">' + g.name + '</div>'
+        + '<div class="icNo">' + g.effect + '</div>'
+        + '<div class="icNo">もっている： ' + stock + 'こ</div>'
+        + (active ? '<div class="icNo" id="goodsRemain-' + g.id + '">効果中： ' + goodsRemainText(g.id) + '</div>' : '')
+        + (stock > 0 ? '<button data-act="usegoods" data-id="' + g.id + '">つかう</button>' : '')
+        + (gconf
+          ? '<div class="buyRow"><button class="buy" data-act="buygoods2" data-id="' + g.id + '">かう</button><button data-act="buycancel">やめる</button></div>'
+          : '<button class="buy" data-act="buygoods" data-id="' + g.id + '"' + (afford ? '' : ' disabled') + '>' + g.price + 'P</button>')
+        + '</div>';
+    }
+    const goodsGrid = document.getElementById("shopGoodsGrid");
+    if(goodsGrid){ goodsGrid.innerHTML = gh; resolveThumbs(goodsGrid); }
+  }
   /* カラーチェンジ欄: 今のお店カラーと残高に合わせて表示を更新する。
      300P未満（無限モード以外）ではボタンを押せなくして変更できないようにする */
   const curSc = shopColorOf(S);
@@ -2150,6 +2746,46 @@ function buildShop(){
     }
   }
 }
+/* おくすりを飲む処理（お店と持ち物画面で共用）: 在庫を1つ減らして効果を
+   即時適用し、結果メッセージを返す。在庫が無い・薬が不明なら null を返す */
+function drinkMed(id){
+  const m = medById(id);
+  if(!m || medStockOf(m.id) <= 0) return null;
+  S.medStock[m.id] = medStockOf(m.id) - 1;
+  const before = S.stats[m.stat];
+  S.stats[m.stat] = clamp(S.stats[m.stat] + m.amount); // 上限100で止める
+  const gained = S.stats[m.stat] - before;
+  let recovered = false;
+  if(m.stat==="health"){
+    /* たいちょうが45以上に戻ったら、その場で病気状態を解く（通常は
+       1時間判定の gameHour でしか S.sick が更新されないため）。
+       たいちょう0の継続時間カウンタもリセットして星になるのを止める */
+    if(S.stats.health > 0) zeroHealthHours = 0;
+    const nowSick = S.stats.health < CONFIG.HEALTH.sickUnder;
+    if(!nowSick && S.sick) recovered = true;
+    S.sick = nowSick; wasSick = nowSick;
+  }
+  save(); renderStats();
+  blip(1040,.09,"sine",.13,0);
+  log("💊 おくすり「" + m.name + "」を飲んだ（" + (m.stat==="energy" ? "げんき" : "たいちょう") + " +" + gained + "）");
+  return "「" + m.name + "」を 飲んだよ！" + (m.stat==="energy" ? "げんき" : "たいちょう") + "が " + gained + " かいふくしたよ。" + (recovered ? " 病気が なおったよ！" : "");
+}
+/* グッズを使う処理（お店と持ち物画面で共用）: 在庫を1つ減らして効果を
+   発動（終了時刻＝今から24時間）し、結果メッセージを返す。
+   在庫が無い・グッズが不明なら null を返す */
+function useGoods(id){
+  const g = goodsById(id);
+  if(!g || goodsStockOf(g.id) <= 0) return null;
+  S.goodsStock[g.id] = goodsStockOf(g.id) - 1;
+  if(!S.goodsUntil || typeof S.goodsUntil!=="object") S.goodsUntil = {};
+  S.goodsUntil[g.id] = Date.now() + GOODS_MS; // 効果中にもう一度使うと「今から24時間」にリセットされる
+  if(g.id==="robot") S.stats.water = 100;
+  else { S.stats.belly = 100; if(S.bellyZeroSince) S.bellyZeroSince = 0; }
+  save(); renderStats();
+  blip(1040,.09,"sine",.13,0);
+  log("✨ グッズ「" + g.name + "」を使った（24時間 効果がつづく）");
+  return "「" + g.name + "」を 使ったよ！ 24時間 効果が つづくよ。";
+}
 function shopGridClick(e){
   const b = e.target.closest ? e.target.closest("button[data-act]") : null;
   if(!b){
@@ -2157,8 +2793,18 @@ function shopGridClick(e){
     const card = e.target.closest ? e.target.closest("[data-buy]") : null;
     if(card && S){
       ensureAudio();
-      const cid = card.getAttribute("data-id");
-      shopConfirm = card.getAttribute("data-buy")==="fn" ? { kind:"fn", id: parseInt(cid,10) } : { kind:"wp", id: cid };
+      const cid = card.getAttribute("data-id"), bk = card.getAttribute("data-buy");
+      if(bk==="med"){
+        const mm = medById(cid);
+        if(!mm || (!pointsInfinite() && S.points < mm.price)) return; // 買えない おくすりは確認を出さない
+        shopConfirm = { kind:"med", id: cid };
+      }
+      else if(bk==="goods"){
+        const gg = goodsById(cid);
+        if(!gg || (!pointsInfinite() && S.points < gg.price)) return; // 買えない グッズは確認を出さない
+        shopConfirm = { kind:"goods", id: cid };
+      }
+      else shopConfirm = bk==="fn" ? { kind:"fn", id: parseInt(cid,10) } : { kind:"wp", id: cid };
       blip(760,.05,"sine",.08,0);
       buildShop();
     }
@@ -2178,7 +2824,7 @@ function shopGridClick(e){
     save();
     blip(1040,.09,"sine",.13,0);
     log("🛒 家具「" + FN_NAMES[n-1] + "」を買った（" + price + "P）");
-    openArrange(); // 買ったら「持っている家具」の画面（模様替え・家具タブ）へ移動する
+    openArrange(); // 買ったら「持ち物」の画面（家具タブ）へ移動する
   }
   else if(act==="place") togglePlace(parseInt(id,10));
   else if(act==="buywp2"){
@@ -2191,9 +2837,51 @@ function shopGridClick(e){
     log("🛒 壁紙「" + w.name + "」を買った（" + w.price + "P）");
   }
   else if(act==="applywp"){ S.wallpaper = id; save(); blip(880,.07,"sine",.12,0); closeToMain(); } // 背景を適用したら水槽（メイン画面）に戻る
+  else if(act==="buymed"){ shopConfirm = { kind:"med", id: id }; blip(760,.05,"sine",.08,0); buildShop(); } // 確認を出すだけ（まだ買わない）
+  else if(act==="buymed2"){
+    shopConfirm = null;
+    const m = medById(id);
+    if(!m || (!pointsInfinite() && S.points < m.price)){ buildShop(); return; }
+    if(!pointsInfinite()) S.points -= m.price;
+    if(!S.medStock || typeof S.medStock!=="object") S.medStock = {};
+    S.medStock[m.id] = medStockOf(m.id) + 1;
+    save();
+    blip(1040,.09,"sine",.13,0);
+    log("🛒 おくすり「" + m.name + "」を買った（" + m.price + "P）");
+    buildShop();
+    const mm2 = document.getElementById("medMsg");
+    if(mm2) mm2.textContent = "「" + m.name + "」を 買ったよ（もっている： " + medStockOf(m.id) + "こ）。";
+  }
+  else if(act==="drink"){
+    const msg = drinkMed(id); // 飲む処理は持ち物画面と共用（drinkMed）
+    buildShop();
+    if(msg){ const mm3 = document.getElementById("medMsg"); if(mm3) mm3.textContent = msg; }
+  }
+  else if(act==="buygoods"){ shopConfirm = { kind:"goods", id: id }; blip(760,.05,"sine",.08,0); buildShop(); } // 確認を出すだけ（まだ買わない）
+  else if(act==="buygoods2"){
+    shopConfirm = null;
+    const g = goodsById(id);
+    if(!g || (!pointsInfinite() && S.points < g.price)){ buildShop(); return; }
+    if(!pointsInfinite()) S.points -= g.price;
+    if(!S.goodsStock || typeof S.goodsStock!=="object") S.goodsStock = {};
+    S.goodsStock[g.id] = goodsStockOf(g.id) + 1;
+    save();
+    blip(1040,.09,"sine",.13,0);
+    log("🛒 グッズ「" + g.name + "」を買った（" + g.price + "P）");
+    buildShop();
+    const gm2 = document.getElementById("goodsMsg");
+    if(gm2) gm2.textContent = "「" + g.name + "」を 買ったよ（もっている： " + goodsStockOf(g.id) + "こ）。";
+  }
+  else if(act==="usegoods"){
+    const msg = useGoods(id); // 使う処理は持ち物画面と共用（useGoods）
+    buildShop();
+    if(msg){ const gm3 = document.getElementById("goodsMsg"); if(gm3) gm3.textContent = msg; }
+  }
 }
 document.getElementById("shopFnGrid").addEventListener("click", shopGridClick);
 document.getElementById("shopWpGrid").addEventListener("click", shopGridClick);
+document.getElementById("shopMedGrid").addEventListener("click", shopGridClick);
+document.getElementById("shopGoodsGrid").addEventListener("click", shopGridClick);
 document.getElementById("btnShopBack").addEventListener("click", ()=>{
   ensureAudio();
   screen = shopReturn; showScreen();
@@ -2203,6 +2891,8 @@ document.getElementById("btnShopBack").addEventListener("click", ()=>{
 document.getElementById("btnShopToCatalog").addEventListener("click", ()=>{ ensureAudio(); openCatalog("shop"); });
 document.getElementById("btnShopTabFn").addEventListener("click", ()=>{ ensureAudio(); shopTab = "fn"; shopConfirm = null; buildShop(); blip(760,.05,"sine",.08,0); });
 document.getElementById("btnShopTabWp").addEventListener("click", ()=>{ ensureAudio(); shopTab = "wp"; shopConfirm = null; buildShop(); blip(760,.05,"sine",.08,0); });
+document.getElementById("btnShopTabMed").addEventListener("click", ()=>{ ensureAudio(); shopTab = "med"; shopConfirm = null; buildShop(); blip(760,.05,"sine",.08,0); });
+document.getElementById("btnShopTabGoods").addEventListener("click", ()=>{ ensureAudio(); shopTab = "goods"; shopConfirm = null; buildShop(); blip(760,.05,"sine",.08,0); });
 /* カラーチェンジ: ボタンで色の選択パネルを開閉する。色を選ぶと その場で
    300Pを引いて（無限モード時は引かない）S.shopColor を書き換え、保存する。
    誕生時の色味（S.colorVar）には触らない。支払い1回につき変更は1回だけ
@@ -2365,7 +3055,7 @@ document.getElementById("btnCatToShop").addEventListener("click", ()=>{ ensureAu
      画面では家具は動かせない（attachFnDrag のガード参照）。
    ・配置データ（S.placedFn: id/x/y/r/f）の保存形式は従来のまま */
 let arrSel = null;        // 模様替え画面で選択中の家具id
-let arrTab = "fn";        // 模様替え画面の表示タブ: "fn"（家具） | "wp"（壁紙）。お店と同じ切替ボタン
+let arrTab = "fn";        // 持ち物画面の表示タブ: "fn"（家具） | "wp"（壁紙） | "med"（おくすり） | "goods"（グッズ）。お店と同じ切替ボタン
 let arrWpSel = null;      // 模様替え画面（壁紙タブ）で選択中の壁紙id
 let placeMode = false;    // 配置モード中かどうか
 let placeReturn = "arrange"; // 配置モードの「決定」で戻る画面
@@ -2379,13 +3069,16 @@ function openArrange(){
   try{ closeArrFnPop(); }catch(e){} // 前回のポップアップが残っていたら閉じてから開く
   screen = "arrange"; buildArrange(); showScreen();
 }
-/* 模様替え画面の「家具／壁紙」切替タブ: 選んだ方の一覧だけ出す（お店と同じ） */
+/* 持ち物画面の「家具／壁紙／おくすり／グッズ」切替タブ: 選んだ方の一覧だけ出す（お店と同じ） */
 function syncArrTabs(){
-  const fn = arrTab === "fn";
-  document.getElementById("arrFnPane").classList.toggle("hidden", !fn);
-  document.getElementById("arrWpPane").classList.toggle("hidden", fn);
-  document.getElementById("btnArrTabFn").classList.toggle("tabOn", fn);
-  document.getElementById("btnArrTabWp").classList.toggle("tabOn", !fn);
+  document.getElementById("arrFnPane").classList.toggle("hidden", arrTab !== "fn");
+  document.getElementById("arrWpPane").classList.toggle("hidden", arrTab !== "wp");
+  document.getElementById("arrMedPane").classList.toggle("hidden", arrTab !== "med");
+  document.getElementById("arrGoodsPane").classList.toggle("hidden", arrTab !== "goods");
+  document.getElementById("btnArrTabFn").classList.toggle("tabOn", arrTab === "fn");
+  document.getElementById("btnArrTabWp").classList.toggle("tabOn", arrTab === "wp");
+  document.getElementById("btnArrTabMed").classList.toggle("tabOn", arrTab === "med");
+  document.getElementById("btnArrTabGoods").classList.toggle("tabOn", arrTab === "goods");
 }
 function buildArrange(){
   if(!S) return;
@@ -2403,7 +3096,7 @@ function buildArrange(){
   document.getElementById("arrFnGrid").innerHTML = html || '<div class="setNote">まだ 家具を 持っていないよ。「お店に行く」から 買ってね。</div>';
   resolveThumbs(document.getElementById("arrFnGrid"));
   const mv = document.getElementById("btnArrangeMove");
-  if(mv) mv.disabled = S.placedFn.length===0; // 置いてある家具が無いと配置変更はできない
+  if(mv) mv.disabled = S.placedFn.length===0 && !goodsActive("feeder"); // 置いてある家具が無いと配置変更はできない（ただし餌やり機の効果中は その位置変更のため入れる）
   /* 壁紙タブ: 所持している壁紙の一覧。選んで「背景にする」で適用し、メイン画面へ戻る */
   let wh = "";
   for(const w of WP_LIST){
@@ -2417,6 +3110,39 @@ function buildArrange(){
   document.getElementById("arrWpGrid").innerHTML = wh || '<div class="setNote">まだ 壁紙を 持っていないよ。「お店に行く」から 買ってね。</div>';
   resolveThumbs(document.getElementById("arrWpGrid"));
   syncArrWpAction();
+  /* おくすりタブ: お店で買った おくすりの在庫一覧。在庫数と「のむ」ボタン
+     （在庫がある時だけ）を出し、飲む処理はお店と共用の drinkMed を使う */
+  {
+    let mh = "";
+    for(const m of MEDS){
+      const stock = medStockOf(m.id);
+      mh += '<div class="itemCard"><img data-thumb="' + m.img + '" alt="" loading="lazy"><div class="icName">' + m.name + '</div>'
+        + '<div class="icNo">' + m.effect + '</div>'
+        + '<div class="icNo">もっている： ' + stock + 'こ</div>'
+        + (stock > 0 ? '<button data-act="drink" data-id="' + m.id + '">のむ</button>' : '')
+        + '</div>';
+    }
+    const amg = document.getElementById("arrMedGrid");
+    if(amg){ amg.innerHTML = mh; resolveThumbs(amg); }
+  }
+  /* グッズタブ: お店で買った グッズの在庫一覧。在庫数と「つかう」ボタン
+     （在庫がある時だけ）を出し、効果中は残り時間も出す。使う処理は
+     お店と共用の useGoods を使う */
+  {
+    let gh = "";
+    for(const g of GOODS){
+      const stock = goodsStockOf(g.id);
+      const active = goodsActive(g.id);
+      gh += '<div class="itemCard"><img data-thumb="' + g.img + '" alt="" loading="lazy"><div class="icName">' + g.name + '</div>'
+        + '<div class="icNo">' + g.effect + '</div>'
+        + '<div class="icNo">もっている： ' + stock + 'こ</div>'
+        + (active ? '<div class="icNo" id="arrGoodsRemain-' + g.id + '">効果中： ' + goodsRemainText(g.id) + '</div>' : '')
+        + (stock > 0 ? '<button data-act="usegoods" data-id="' + g.id + '">つかう</button>' : '')
+        + '</div>';
+    }
+    const agg = document.getElementById("arrGoodsGrid");
+    if(agg){ agg.innerHTML = gh; resolveThumbs(agg); }
+  }
 }
 function syncArrWpAction(){
   const box = document.getElementById("arrWpAction"); if(!box) return;
@@ -2493,8 +3219,34 @@ document.getElementById("btnArrWpClose").addEventListener("click", ()=>{
 });
 document.getElementById("btnArrTabFn").addEventListener("click", ()=>{ ensureAudio(); arrTab = "fn"; syncArrTabs(); blip(760,.05,"sine",.08,0); });
 document.getElementById("btnArrTabWp").addEventListener("click", ()=>{ ensureAudio(); arrTab = "wp"; syncArrTabs(); blip(760,.05,"sine",.08,0); });
+document.getElementById("btnArrTabMed").addEventListener("click", ()=>{ ensureAudio(); arrTab = "med"; syncArrTabs(); blip(760,.05,"sine",.08,0); });
+document.getElementById("btnArrTabGoods").addEventListener("click", ()=>{ ensureAudio(); arrTab = "goods"; syncArrTabs(); blip(760,.05,"sine",.08,0); });
+/* 持ち物画面のおくすり「のむ」: お店と共用の drinkMed で飲み、一覧を更新して結果を表示する */
+document.getElementById("arrMedGrid").addEventListener("click", (e)=>{
+  const b = e.target.closest ? e.target.closest("button[data-act]") : null;
+  if(!b || b.disabled || !S) return;
+  ensureAudio();
+  if(b.getAttribute("data-act")==="drink"){
+    const msg = drinkMed(b.getAttribute("data-id"));
+    buildArrange();
+    const el = document.getElementById("arrMedMsg");
+    if(el) el.textContent = msg || "";
+  }
+});
+/* 持ち物画面のグッズ「つかう」: お店と共用の useGoods で使い、一覧を更新して結果を表示する */
+document.getElementById("arrGoodsGrid").addEventListener("click", (e)=>{
+  const b = e.target.closest ? e.target.closest("button[data-act]") : null;
+  if(!b || b.disabled || !S) return;
+  ensureAudio();
+  if(b.getAttribute("data-act")==="usegoods"){
+    const msg = useGoods(b.getAttribute("data-id"));
+    buildArrange();
+    const el = document.getElementById("arrGoodsMsg");
+    if(el) el.textContent = msg || "";
+  }
+});
 document.getElementById("btnArrangeMove").addEventListener("click", ()=>{
-  ensureAudio(); if(!S || S.placedFn.length===0) return;
+  ensureAudio(); if(!S || (S.placedFn.length===0 && !goodsActive("feeder"))) return; // 家具が無くても、餌やり機の効果中は その位置を変えるために入れる
   placeReturn = "arrange";
   enterPlaceMode();
 });
@@ -2520,6 +3272,10 @@ function enterPlaceMode(){
   placeMode = true;
   screen = "main"; showScreen();
   document.getElementById("device").classList.add("placing");
+  // 重なり順の初期状態は通常画面と同じ関係（保存済みの順序: 家具は
+  // placedFn の並び順、餌やり機は feederPos.z の位置）から始める。
+  // ここから触ったものが手前に来て、その順序がまた保存される
+  placeStack = []; syncPlaceStack(); applyPlaceOrder();
   syncPlaceBar();
   blip(880,.07,"sine",.12,0);
   log("🛋 配置モードに入った");
@@ -2783,7 +3539,10 @@ function sfx(kind){
    モードを抜けると止まる（モード切替は applyModeUI 経由で syncModeBgm が
    そろえる）。おへや画面にも専用曲があり、おへやの流れの中（おへや／
    模様替え／おへやから入ったお店・図鑑・配置モード）では流れ続け、
-   メイン画面に戻ると止まる（お店自体の専用曲は付けない）。曲ごとに雰囲気を変えている:
+   メイン画面に戻るとメイン画面用の曲に切り替わる（お店自体の専用曲は
+   付けない）。曲ごとに雰囲気を変えている:
+   ・メイン画面: いちばん ゆったり（遅いテンポ、サイン波中心、休符の多い
+     穏やかなフレーズを 32ステップで大きく回す。音量は他の曲より控えめ）
    ・あそぶ: 明るい短いメロディ（Cメジャー、16ステップ、速め）
    ・ごはん: 温かく ゆったり（遅めのテンポ、柔らかい三角波＋丸い低音、
      コードは C→Am→F→G、ベースに薄く和音を重ねる）
@@ -2801,14 +3560,59 @@ const CLEAN_MELODY = [659.25,0,783.99,880, 0,1046.5,880,783.99, 659.25,0,783.99,
 const CLEAN_BASS = [196,174.61,220,196]; // G / F / A / G
 /* おへや画面の専用BGM: お部屋でくつろぐ穏やかな曲（ゆっくり、温かい和音つき）。
    おへやを開いている間流れ、おへやから お店に移動しても止めずに流し続け、
-   メイン画面に戻ると止まる（syncModeBgm が画面に合わせる） */
+   メイン画面に戻るとメイン画面用の曲に切り替わる（syncModeBgm が画面に合わせる） */
 const ROOM_MELODY = [523.25,587.33,659.25,587.33, 523.25,440,392,440, 523.25,587.33,659.25,783.99, 659.25,587.33,523.25,0];
 const ROOM_BASS = [130.81,110,87.31,98]; // C / Am / F / G
+/* メイン画面（通常モードの水槽）の専用BGM: 水槽を眺めている間の、
+   いちばん ゆったりした曲。遅いテンポ（1ステップ0.48秒）で、サイン波の
+   柔らかい音を休符をはさみながら穏やかに置いていく 32ステップの長い
+   ループ。コードは C→Am→F→G を 8ステップずつ大きく回し、ベースも
+   丸く低めに。キラキラ（オクターブ上の薄い音）は 16ステップに1回だけ、
+   ごく小さく添える。音量は他のBGMより控えめにして耳障りにならないように
+   する。通常モードで水槽を見ている間だけ流れ、他のモード／画面へ移ると
+   そちらのBGMに切り替わる（syncModeBgm が画面とモードに合わせる） */
+const MAIN_MELODY = [523.25,0,659.25,0, 587.33,0,523.25,0, 440,0,523.25,0, 440,0,392,0, 349.23,0,440,0, 523.25,0,587.33,0, 392,0,440,0, 523.25,0,0,0];
+const MAIN_BASS = [130.81,110,87.31,98]; // C / Am / F / G（8ステップごとに1コード）
+/* スロット専用BGM: 他のモードの曲とははっきり違う、キーの低い渋めの
+   カジノ／バー・ジャズ風ループ。Dマイナー寄りのコード感（Dm7→Gm7→Dm7→A7）で、
+   メロディは中低音域（220〜523Hz）に抑えた三角波のゆったりしたフレーズ
+   （ところどころ休符を入れてスウィング感を出す）、ベースは2ステップごとに
+   音階を歩くウォーキング気味のラインを低音で効かせる。高音のスパークルは
+   16ステップに1回のごく薄いものだけに抑える。スロット画面を開いている間だけ
+   流れ、閉じたら止まる（syncModeBgm が playKind==="slot" の間だけこのトラックを選ぶ） */
+const SLOT_MELODY = [293.66,349.23,440,523.25, 440,349.23,329.63,0, 392,440,466.16,440, 392,349.23,293.66,349.23, 440,523.25,440,349.23, 293.66,349.23,220,261.63, 277.18,329.63,392,329.63, 220,277.18,329.63,0];
+const SLOT_BASS = [73.42,87.31,110,130.81, 98,116.54,146.83,123.47, 146.83,110,87.31,110, 110,138.59,164.81,98]; // Dm7 / Gm7 / Dm7 / A7 のウォーキングベース（2ステップごと）
+/* ---------- 各遊び専用のBGM（あそぶ共通曲とは別に、その遊びのプレイ中だけ
+   流す。選択画面では従来通り あそぶ共通曲（play）が流れる） ---------- */
+/* 追いかけっこ: 速い・元気な追いかけっこ風。速めのテンポで跳ねるメロディ */
+const CHASE_MELODY = [659.25,783.99,1046.5,783.99, 880,1046.5,1318.5,1046.5, 659.25,783.99,1046.5,783.99, 1174.66,1046.5,880,783.99];
+const CHASE_BASS = [164.81,196,220,196]; // E / G / A / G
+/* カップ当て: こそこそ・ドキドキする探偵風。低めの音域で短い音を繰り返す
+   ピッチカート（スタッカート）気味のフレーズ */
+const CUPS_MELODY = [220,0,220,261.63, 0,220,0,207.65, 220,0,220,261.63, 329.63,0,311.13,0];
+const CUPS_BASS = [110,110,130.81,98]; // A / A / C / G
+/* まねっこ: オルゴール風の澄んだ音。覚えやすい短いフレーズのループ */
+const MIMIC_MELODY = [1046.5,783.99,880,1046.5, 1318.5,1046.5,880,783.99, 1046.5,783.99,880,659.25, 783.99,0,0,0];
+const MIMIC_BASS = [130.81,87.31,98,130.81]; // C / F / G / C
+/* カラーブロック: パズル風の一定テンポな電子音ループ（落ち着いた繰り返し） */
+const BLOCKS_MELODY = [523.25,0,659.25,0, 587.33,0,659.25,0, 523.25,0,659.25,0, 783.99,0,659.25,0];
+const BLOCKS_BASS = [130.81,130.81,110,98]; // C / C / A / G
+/* フラッピールーパー: 水の中を泳ぐような、軽くてゆったりした曲。
+   泡音（bubble）で ぽこぽこ と浮かぶように鳴らす */
+const FLAPPY_MELODY = [523.25,587.33,659.25,783.99, 659.25,587.33,523.25,587.33, 440,523.25,587.33,659.25, 587.33,523.25,0,0];
+const FLAPPY_BASS = [130.81,87.31,98,110]; // C / F / G / A
 const BGM_TRACKS = {
   play:  { step:0.21, melody:BGM_MELODY,   bass:BGM_BASS,   melType:"triangle", melDur:0.19, melVol:0.045, bassEvery:4, bassDur:0.72, bassVol:0.055, sparkleEvery:2, sparkleVol:0.012 },
+  chase: { step:0.155, melody:CHASE_MELODY, bass:CHASE_BASS, melType:"square",   melDur:0.11, melVol:0.026, bassEvery:4, bassDur:0.3,  bassVol:0.05,  sparkleEvery:4, sparkleVol:0.008 },
+  cups:  { step:0.21, melody:CUPS_MELODY,  bass:CUPS_BASS,  melType:"triangle", melDur:0.09, melVol:0.05,  bassEvery:4, bassDur:0.34, bassVol:0.055 },
+  mimic: { step:0.3,  melody:MIMIC_MELODY, bass:MIMIC_BASS, melType:"sine",     melDur:0.42, melVol:0.045, bassEvery:4, bassDur:0.9,  bassVol:0.04,  sparkleEvery:2, sparkleVol:0.01 },
+  blocks:{ step:0.24, melody:BLOCKS_MELODY, bass:BLOCKS_BASS, melType:"square", melDur:0.13, melVol:0.024, bassEvery:4, bassDur:0.5,  bassVol:0.045 },
+  flappy:{ step:0.34, melody:FLAPPY_MELODY, bass:FLAPPY_BASS, melType:"sine",   melDur:0.3,  melVol:0.04,  bassEvery:4, bassDur:1.0,  bassVol:0.042, bubble:true, sparkleEvery:8, sparkleVol:0.008 },
   feed:  { step:0.36, melody:FEED_MELODY,  bass:FEED_BASS,  melType:"triangle", melDur:0.52, melVol:0.04,  bassEvery:4, bassDur:1.35, bassVol:0.05,  pad:true },
   clean: { step:0.17, melody:CLEAN_MELODY, bass:CLEAN_BASS, melType:"sine",     melDur:0.13, melVol:0.042, bassEvery:4, bassDur:0.3,  bassVol:0.028, bubble:true, sparkleEvery:4, sparkleVol:0.014 },
-  room:  { step:0.4,  melody:ROOM_MELODY,  bass:ROOM_BASS,  melType:"triangle", melDur:0.55, melVol:0.038, bassEvery:4, bassDur:1.5,  bassVol:0.045, pad:true, sparkleEvery:8, sparkleVol:0.008 }
+  room:  { step:0.4,  melody:ROOM_MELODY,  bass:ROOM_BASS,  melType:"triangle", melDur:0.55, melVol:0.038, bassEvery:4, bassDur:1.5,  bassVol:0.045, pad:true, sparkleEvery:8, sparkleVol:0.008 },
+  main:  { step:0.48, melody:MAIN_MELODY,  bass:MAIN_BASS,  melType:"sine",     melDur:0.95, melVol:0.028, bassEvery:8, bassDur:2.1,  bassVol:0.03,  pad:true, sparkleEvery:16, sparkleVol:0.004 },
+  slot:  { step:0.19, melody:SLOT_MELODY, bass:SLOT_BASS,  melType:"triangle", melDur:0.34, melVol:0.042, bassEvery:2, bassDur:0.36, bassVol:0.075, sparkleEvery:16, sparkleVol:0.006 }
 };
 function bgmTone(freq, t, dur, type, vol){
   try{
@@ -2882,7 +3686,8 @@ function stopPlayBgm(){ stopModeBgm(); }
 let roomBgmFlow = false;
 /* 現在のモード／画面に合わせてBGMをそろえる（applyModeUI から呼ぶ）。
    play/feed/clean の間はそのモードの専用曲、おへやの流れの中では
-   おへや専用曲（お店に入っても止めずに流し続ける）、それ以外では停止する */
+   おへや専用曲（お店に入っても止めずに流し続ける）、メイン画面の
+   通常モードではメイン画面用の曲、それ以外（卵・設定・お手紙など）では停止する */
 function syncModeBgm(){
   try{
     const sc = (typeof screen !== "undefined") ? screen : "";
@@ -2892,7 +3697,14 @@ function syncModeBgm(){
     // お店・図鑑・配置モードでは roomBgmFlow を維持する（おへやから来た時だけ鳴る）
     if(roomBgmFlow && (sc === "room" || sc === "arrange" || sc === "shop" || sc === "catalog" || (sc === "main" && placing))){ startModeBgm("room"); return; }
     const m = (typeof mode !== "undefined") ? mode : "normal";
-    if(m === "play" || m === "feed" || m === "clean") startModeBgm(m);
+    if(m === "play"){
+      const pk = (typeof playKind !== "undefined") ? playKind : "select";
+      if(pk === "slot"){ if((typeof slotGame !== "undefined") && slotGame) startModeBgm("slot"); else startModeBgm("play"); } // スロット画面を開いている間だけスロット専用BGM
+      else if(pk === "chase" || pk === "cups" || pk === "mimic" || pk === "blocks" || pk === "flappy") startModeBgm(pk); // 各遊びのプレイ中は、その遊び専用のBGM
+      else startModeBgm("play"); // 選択画面は あそぶ共通BGM
+    }
+    else if(m === "feed" || m === "clean") startModeBgm(m);
+    else if(m === "normal" && sc === "main") startModeBgm("main"); // メイン画面（通常モードの水槽）の間は ゆったりしたメイン用BGM
     else stopModeBgm();
   }catch(e){}
 }
@@ -2988,13 +3800,45 @@ function say(text, opts){
 /* ---------- セリフ選択（固定プールから抽選、時間帯で傾向付け） ---------- */
 /* 特定の相手向け／相手を褒めるセリフ群（旧 LINES.praise）は完全廃止済み:
    プール自体を削除し、選出対象から外した。今後一切出ない */
+/* ---------- グッズ残り時間のお知らせセリフ ----------
+   グッズ（お掃除ロボット／自動餌やり機）の効果中、通常セリフのタイミングに
+   混ぜて たまに残り時間を教えてくれる。残り時間は実際の終了時刻
+   （S.goodsUntil）から計算し、「あと○時間○分」の形にする（1時間未満は
+   分だけ、ちょうどの時は時間だけ）。両方 有効なら どちらも対象になる。
+   頻度は通常セリフの約4回に1回＋お知らせ同士は最低90秒あけ、直近の
+   セリフ重複回避（recentLines）にも載せて 既存ルールと矛盾しないようにする */
+let lastGoodsSayAt = 0;
+function goodsRemainSpeech(id){
+  const ms = goodsUntilOf(id) - Date.now();
+  if(ms <= 0) return "";
+  const m = Math.ceil(ms / 60000);
+  const h = Math.floor(m / 60), mm = m % 60;
+  if(h > 0 && mm > 0) return "あと " + h + "時間" + mm + "分";
+  if(h > 0) return "あと " + h + "時間";
+  return "あと " + mm + "分";
+}
+function tryGoodsRemainSay(){
+  if(typeof goodsActive !== "function") return false;
+  const act = GOODS.filter(g=>goodsActive(g.id));
+  if(!act.length) return false;
+  const now = Date.now();
+  if(now - lastGoodsSayAt < 90000) return false; // お知らせ同士は最低90秒あける
+  if(Math.random() >= 0.25) return false; // 通常セリフ約4回に1回の頻度
+  const g = act[Math.floor(Math.random() * act.length)];
+  const text = g.name + "、" + goodsRemainSpeech(g.id) + "くらいだよ";
+  if(recentLines.includes(text)) return false; // 直近に出た同じ文は避ける
+  recentLines.push(text); while(recentLines.length > 12) recentLines.shift();
+  lastGoodsSayAt = now;
+  say(text);
+  return true;
+}
 function talkNormal(){
   const r = Math.random(), per = period();
   if(S.sick) return say(pick(LINES.sick));
   if(S.stats.health < CONFIG.HEALTH.dangerUnder) return say(pick(LINES.danger));
   if(S.stats.water < 35) return say(pick(LINES.dirty));
   if(S.stats.belly < 25) return say(pick(LINES.personality[S.personality.name].concat(["はらぺこ…"])));
-  if(userName && r < 0.16) return say(pick(LINES.callName)); // ときどき名前で呼びかける
+  if(tryGoodsRemainSay()) return; // グッズ効果中は たまに残り時間をお知らせする  if(userName && r < 0.16) return say(pick(LINES.callName)); // ときどき名前で呼びかける
   if(per==="morning" && r < 0.30) return say(pick(LINES.morning));
   if(per==="day" && r < 0.22) return say(pick(LINES.day));
   if(per==="evening" && r < 0.30) return say(pick(LINES.evening));
@@ -3199,6 +4043,7 @@ function drawTank(){
     }
   }
   drawPoops(); // うんちは帯に重ならない場所に残る（キャラより奥の層に描く）
+  renderGoods(); // グッズ効果中は ロボット／餌やり機を水槽内に描く（4コマアニメ＋ロボットの巡回）
   // 移動（時間帯で速さが変わる。あそぶモード中はダッシュで動き回る）
   const speedF = per==="morning"?1.35 : per==="day"?1 : per==="evening"?0.6 : 0.4;
   const playing = (typeof mode!=="undefined" && mode==="play" && !S.sleeping);
@@ -3352,6 +4197,7 @@ function hatch(){
     stats: { belly:75, mood:75, energy:85, water:100, health:95 }, // 誕生時は水槽を綺麗に: 清潔度は満タン（100）から始める
     pt:0, days:1, hour:new Date(bornNow).getHours(), bornAt:bornNow, lastHourAt:hourStartOf(bornNow), careCount:0, feedCount:0, growthAppliedFeedCount:0, sleeping:false, sick:false, sulking:false,
     giftStock: {}, // プレゼントでもらった餌（ケーキ・せんべい・ラーメン）の在庫数 {餌名: 個数}。セーブ（S）に保持され、餌として食べると1つ減り、0になると餌チップから消える
+    medStock: { genki:0, yoku:0, yokus:0 }, // お店で買った おくすりの在庫数 {薬id: 個数}。セーブ（S）に保持され、お店で「のむ」と1つ減って効果が即時適用される
     poops: [], poopDue: [], // うんち: poops=残っている うんち（{x, y} の配列。位置は帯に重ならない範囲でランダム）、poopDue=出る予定の時刻（ms）の配列。どちらも S 内なのでローカル／共有セーブにそのまま保存される
     mossSpots: [], mossAcc: 0, // 苔: mossSpots=生えている苔（1個ずつの斑点データ {x,y,r,sh,sd}）、mossAcc=次の1個までの「時間の貯まり」（実時間・時間単位）。誕生時は水槽が綺麗なので苔はゼロから
     bornNote: new Date().toLocaleDateString("ja-JP"), bellyZeroSince: 0, // bellyZeroSince: おなかが0になった実時刻（ms）。0でない間は0。48時間ルール（STARVE）の起点で、セーブに保存される
@@ -3653,7 +4499,7 @@ function applyModeUI(){
   if(mode!=="normal" && screen==="main" && !(mode==="feed" && feedPhase!=="choose")){ h.textContent = (mode==="play") ? playHintText() : MODE_HINTS[mode]; h.classList.remove("hidden"); }
   else h.classList.add("hidden"); // 餌を持っている間（held/flying）は餌の画像だけを出す（ヒント帯も出さない）
   refreshFoodChips();
-  syncModeBgm(); // モードに合わせて専用BGMを開始/停止する（通常モードでは止まる）
+  syncModeBgm(); // モードに合わせて専用BGMを切り替える（通常モードの水槽ではメイン用BGM）
 }
 /* 餌やりUIの出し分け: 選ぶ前はチップ群、選んだ後はチップが下へスライドして消え、
    代わりに「手持ちの餌」が画面下に出る。投げ終わるとチップ群がスライドで戻る */
@@ -3722,6 +4568,7 @@ function playHintText(){
   if(playKind==="mimic") return mimicGame ? mimicHintText() : "まねっこ！ 泳ぐ順番を 覚えて、同じ順に タップ！";
   if(playKind==="blocks") return blockGame ? "カラーブロック！ スコア " + blockGame.score + "P（同じ色4つで 消える・連鎖で ボーナス）" : "カラーブロック！ ◀▶で 移動、↻で 回転、▼で 早落とし。同じ色4つで 消えるよ";
   if(playKind==="flappy") return flappyGame ? "フラッピールーパー！ こえた土管 " + flappyGame.passed + "本・" + flappyGame.total + "P（つぎの土管 " + flPerPipe(flappyGame.passed) + "P）" : "フラッピールーパー！ タップで 羽ばたいて、土管の すき間を くぐって！";
+  if(playKind==="slot") return "ウパペットスロット！ ベットして SPIN、目押しで STOP！";
   return "追いかけっこ上級！ 10秒で 7回 つかまえて！ フェイントに 気をつけて（" + playCatches + "/7）";
 }
 /* かくれんぼの隠れ場所と「体の出し具合」。
@@ -3848,6 +4695,9 @@ function startPlay(kind){
   } else if(playKind==="flappy"){
     startFlappyGame();
     log("🎮 フラッピールーパーが はじまった");
+  } else if(playKind==="slot"){
+    startSlotGame();
+    log("🎰 スロットが はじまった");
   } else {
     playKind = "chase";
     chaseFeintAt = Date.now() + 900; // 上級: フェイント（急な方向転換）あり
@@ -3858,7 +4708,7 @@ function startPlay(kind){
   const durSec = { chase: 10, cups: 60, mimic: 75 }[playKind] || 30; // 追いかけっこは制限時間10秒
   if(playTimer) clearTimeout(playTimer);
   playTimer = null;
-  if(playKind!=="blocks" && playKind!=="flappy"){ // カラーブロックとフラッピールーパーは時間制限なし（ブロックは積み上がったら、フラッピーは当たったら終了）
+  if(playKind!=="blocks" && playKind!=="flappy" && playKind!=="slot"){ // カラーブロック・フラッピールーパー・スロットは時間制限なし
     playTimer = setTimeout(()=>{ if(mode==="play"){ playTimedOut = true; finishPlay(false, true); } }, durSec * 1000); // 時間切れは失敗
   }
   if(playKind==="chase") startChaseCountdown(durSec); else stopChaseCountdown(); // 追いかけっこだけ残り時間を出す
@@ -3927,8 +4777,8 @@ function finishPlay(completed, failed, opts){
   const c = playCatches; playCatches = 0;
   playKind = "select"; // 遊び終了: 種類を未選択に戻す。playKind が "flappy" のままだと描画側の2/3縮小（フラッピー中だけ小さくする係数）が解除されず、水槽に戻っても小さいままになるため、ここで必ず通常表示に戻す（当たって終了・やめる・モード切替の全経路が finishPlay を通る）
   mode = "normal"; applyModeUI();
-  if(!opts.quit){ // ゲームが終わった時だけ結果発表を出す（自分でやめた時は出さない）
-    const kindNameR = { hide:"かくれんぼ", cups:"カップ当て", mimic:"まねっこ", chase:"追いかけっこ", blocks:"カラーブロック", flappy:"フラッピールーパー" }[awardKind] || "あそび";
+  if(!opts.quit && awardKind!=="slot"){ // ゲームが終わった時だけ結果発表を出す（自分でやめた時は出さない。スロットはポイントがリアルタイムで増減済みなので結果発表は出さない）
+    const kindNameR = { hide:"かくれんぼ", cups:"カップ当て", mimic:"まねっこ", chase:"追いかけっこ", blocks:"カラーブロック", flappy:"フラッピールーパー", slot:"ウパペットスロット" }[awardKind] || "あそび";
     let outcome, detail = "";
     if(opts.flappyEnd){ outcome = "おわり！"; detail = "こえた土管 " + awardFlappyPassed + "本"; } // ぶつかって終わっても失敗扱いではない（カラーブロックの積み上がり終了と同じ）
     else if(opts.blocksEnd){ outcome = "つみあがった！"; detail = "消したブロック " + awardCleared + "こ\nスコア " + awardScore + "P"; }
@@ -4187,7 +5037,8 @@ const PS_DESCS = {
   cups: "餌入りカップを 当てれば 成功・70P もらえる。",
   mimic: "方向の順番を 覚えて タップ。3回で 成功・100P もらえる。",
   blocks: "落ちてくる 2個セットの ブロックを 積む 落ちゲー。同じ色が 4つ そろうと 消える。積み上がったら 終わり、スコアが そのまま ポイントに なる。",
-  flappy: "タップで 羽ばたいて、右から 流れてくる 土管の すき間を くぐる。土管を 1本 こえるごとに 5P、速くなるほど 1本の ポイントが 上がって 最大10P。土管や 上下の 端に 当たったら 終わり。"
+  flappy: "タップで 羽ばたいて、右から 流れてくる 土管の すき間を くぐる。土管を 1本 こえるごとに 5P、速くなるほど 1本の ポイントが 上がって 最大10P。土管や 上下の 端に 当たったら 終わり。",
+  slot: "ベットして リールを 目押しで 止めよう。当たれば ポイントゲット！"
 };
 let psSelGame = null; // 説明を開いているゲーム（null＝名前だけの一覧）
 function hidePsDetail(){
@@ -4214,7 +5065,7 @@ document.getElementById("btnPsBack").addEventListener("click", ()=>{ ensureAudio
 document.getElementById("btnPlayCancel").addEventListener("click", ()=>{ ensureAudio(); if(mode==="play") setMode("play"); });
 /* あそぶ系の表示物をまとめて片付ける（BGMは含まない。呼び出し側で stopPlayBgm と組み合わせる） */
 function cleanupPlayGames(){
-  cleanupCupGame(); cleanupMimicGame(); cleanupBlockGame(); cleanupFlappyGame();
+  cleanupCupGame(); cleanupMimicGame(); cleanupBlockGame(); cleanupFlappyGame(); cleanupSlotGame();
   const ps = document.getElementById("playSelect");
   if(ps) ps.classList.add("hidden");
 }
@@ -4656,6 +5507,378 @@ document.getElementById("flQuit").addEventListener("click", ()=>{ ensureAudio();
 document.addEventListener("keydown", (e)=>{
   if(!flappyGame || flappyGame.state === "over" || mode !== "play" || playKind !== "flappy" || screen !== "main") return;
   if(e.key === " " || e.key === "ArrowUp"){ e.preventDefault(); ensureAudio(); flFlap(); }
+});
+/* ---------- あそぶ: スロット（目押し式・3×3） ----------
+   本物のスロット方式: 各リールに固定の絵柄の並び（リール帯・循環）があり、
+   回転中はその並びのまま絵柄が上から下へ流れ落ちる。STOPを押すと、その瞬間の
+   帯の位置でピタッと止まる（目押しが効く）。帯は3リールとも22コマで並びは別々、
+   配当の低い絵柄ほど多い（えび・さくらんぼ・ハート各4、ケーキ・星各3、ベル2、
+   7と顔は各1）ので小当たりが出やすい。画面はボタンまで描き込んだ土台
+   イラスト（slot-plate-b{N}.webp）の下にリールを置き、土台の透明な窓
+   （9マス分くり抜き済み）から覗かせる方式で、ボタンは透明なタッチ領域
+   だけを土台の上に置く（絵柄は透過版 -bare.png のまま）。
+   ベットはポケモン方式: 1ベット10P＝中央の横1ライン／2ベット20P＝横3ライン／
+   3ベット30P＝横3ライン＋斜め2ライン。ベット切替の瞬間だけ有効ラインの色帯と
+   「いまは ○○が当たり！」の文を一瞬点滅表示し、通常時はどちらも出さない
+   （文はリールとは別の専用メッセージ行に出すので、線と文字は重ならない）。
+   配当は有効ライン上で同じ絵柄が3つ揃った時だけ（ラインごと）。2つ揃いは
+   ノーカウント（ポイント加算なし・「あたり」表示なし・専用音も鳴らさない）。
+   当たったら即時に所持ポイントへ加算して保存する。結果発表画面は
+   出さず、「やめる」で あそぶ選択へ戻る。1回以上SPINしたセッションは、終了時に
+   既存のあそぶ扱いで育成pt+3を1回だけ加算する（cleanupSlotGame で実施）。
+   音はスロット専用: BGMは BGM_TRACKS.slot（スロット画面を開いている間だけ
+   syncModeBgm が選ぶ）、効果音は SPIN開始音・回転中のカチカチ音（絵柄が
+   1コマ進むたび）・STOPの止まる音・当選ファンファーレ＋コイン音・ハズレ音を
+   すべて blip（voiceOn・ambient セッションに従う）で鳴らす */
+const SLOT_SYMBOLS = [
+  { name:"顔",         en:"AXOLOTL", cls:"c0", pay:1500, path:"assets/slot-0-face.webp",     bare:"assets/slot-0-face-bare.png" },
+  { name:"7",          en:"7",       cls:"c1", pay:800,  path:"assets/slot-1-seven.webp",    bare:"assets/slot-1-seven-bare.png" },
+  { name:"ベル",       en:"BELL",    cls:"c2", pay:450,  path:"assets/slot-2-bell.webp",     bare:"assets/slot-2-bell-bare.png" },
+  { name:"星",         en:"STAR",    cls:"c3", pay:300,  path:"assets/slot-3-star.webp",     bare:"assets/slot-3-star-bare.png" },
+  { name:"ケーキ",     en:"CAKE",    cls:"c4", pay:220,  path:"assets/slot-4-cake.webp",     bare:"assets/slot-4-cake-bare.png" },
+  { name:"ハート",     en:"HEART",   cls:"c5", pay:150,  path:"assets/slot-5-heart.webp",    bare:"assets/slot-5-heart-bare.png" },
+  { name:"さくらんぼ", en:"CHERRY",  cls:"c6", pay:120,  path:"assets/slot-6-cherries.webp", bare:"assets/slot-6-cherries-bare.png" },
+  { name:"えび",       en:"SHRIMP",  cls:"c7", pay:80,   path:"assets/slot-7-shrimp.webp",   bare:"assets/slot-7-shrimp-bare.png" }
+];
+/* リール表示は透過版（-bare.png）: 絵柄だけが濃チャコールのマスの上に直接乗る。
+   配当表は土台イラストに描き込み済みなので、タイル版（path）は表示には使わない */
+const SLOT_IMGS = SLOT_SYMBOLS.map(s=>assetImg(s.bare)); // slot- は assetGroupOf で直接読み対象（-bare.png も同じ接頭辞で対象）
+/* リール帯（22コマ・循環）。数字は SLOT_SYMBOLS の番号。3リールで並びは別々。
+   配当率アップのため、低〜中配当の絵柄を多めにした構成（各リール共通:
+   えび4・さくらんぼ4・ハート4・ケーキ3・星3・ベル2・7が1・顔1＝22コマ）で、
+   小当たりが出やすくしてある */
+const SLOT_STRIPS = [
+  [7,5,6,3,7,4,2,5,6,7,3,4,5,1,6,7,4,3,5,2,6,0],
+  [4,7,5,6,2,7,3,5,6,4,7,1,5,3,6,7,2,4,6,5,3,0],
+  [6,3,7,5,4,6,7,2,5,3,6,4,1,7,5,6,3,4,7,5,2,0]
+];
+const SLOT_SPEED = 6.5; // 回転速度（コマ/秒。3リールとも完全に同じ速度。目押しが十分できるよう 10→6.5 に落とした。STOPでピタッと止まるキレは従来通り）
+/* 当選ライン定義（cells は [行, 列]）。有効になる条件はベット数による */
+const SLOT_LINES = [
+  { el:"slLineMid",   bet:1, label:"中央の横1ライン",           cells:[[1,0],[1,1],[1,2]] },
+  { el:"slLineTop",   bet:2, label:"横3ライン",                 cells:[[0,0],[0,1],[0,2]] },
+  { el:"slLineBot",   bet:2, label:"横3ライン",                 cells:[[2,0],[2,1],[2,2]] },
+  { el:"slLineDiagD", bet:3, label:"横3ライン＋斜め2ライン",    cells:[[0,0],[1,1],[2,2]] },
+  { el:"slLineDiagU", bet:3, label:"横3ライン＋斜め2ライン",    cells:[[2,0],[1,1],[0,2]] }
+];
+const SLOT_BET_LABEL = { 1:"中央の横1ライン", 2:"横3ライン", 3:"横3ライン＋斜め2ライン" };
+let slotGame = null; // { bet, spins, ptGiven, spinning, reels:[{el,strip,imgs,s,spinning,lastK}], raf, lastTs, msgTimer, evalTimer, quitTimer }
+function slCanAfford(bet){ return pointsInfinite() || (S && S.points >= bet * 10); }
+function slActiveLines(){ const g = slotGame; if(!g) return []; return SLOT_LINES.filter(l=>l.bet <= g.bet); }
+function slSetMsg(text, cls){
+  const m = document.getElementById("slMsg"); if(!m) return;
+  m.textContent = text || "";
+  m.className = "slMsg" + (cls ? " " + cls : "");
+}
+function slRenderPoints(){ const el = document.getElementById("slPoints"); if(el) el.textContent = pointsInfinite() ? "POINT: ∞" : "POINT: " + (S ? S.points : 0); }
+function slSfxSpin(){ [523.25,659.25,783.99,1046.5].forEach((f,i)=>blip(f,.09,"square",.07,i*.05)); }
+function slSfxStop(){ blip(196,.07,"square",.13,0); blip(130,.11,"triangle",.15,.02); }
+function slSfxBet(){ blip(880,.06,"square",.06,0); blip(1174.66,.07,"sine",.07,.05); }
+/* コインがジャラジャラ鳴る音（2つの高音を交互に n 回） */
+function slSfxCoin(n, interval, vol){
+  for(let i=0;i<n;i++) blip(i % 2 ? 1318.5 : 987.77, .09, "sine", vol || .11, i * (interval || .07));
+}
+/* 当選ファンファーレ。tier 1=通常の3つ揃い（上昇アルペジオ＋コイン）、
+   tier 2=大当たり（顔・7などの高配当: 長く派手なアルペジオ＋締めの和音＋
+   コインシャワー）。音の長さは当選ラインの点滅（0.3秒×6回≒1.8秒）と
+   ポイント加算のタイミングに合わせてある */
+function slSfxWin(tier){
+  if(tier >= 2){
+    [523.25,659.25,783.99,1046.5,783.99,1046.5,1318.5,1567.98].forEach((f,i)=>blip(f,.22,"triangle",.16,i*.085));
+    [1046.5,1318.5,1567.98,2093.0].forEach(f=>blip(f,.5,"sine",.07,.78)); // 締めの和音
+    slSfxCoin(22, .07, .12); // コインシャワー（約1.5秒ジャラジャラ鳴る）
+  } else {
+    [523.25,659.25,783.99,1046.5].forEach((f,i)=>blip(f,.2,"triangle",.15,i*.09)); // 上昇アルペジオ
+    slSfxCoin(13, .07, .11); // コイン（約0.9秒）
+  }
+}
+function slSfxLose(){ blip(392,.12,"triangle",.09,0); blip(311.13,.18,"triangle",.09,.1); }
+/* リール1つの表示を pos（帯のスクロール量・コマ単位）に合わせて描く。
+   絵柄は上から下へ流れ落ちる: strip の4コマ（先行1コマ＋見える3コマ）を
+   小数分だけ下へずらし、整数をまたいだら並びを1コマ進める */
+function slRenderReel(i){
+  const g = slotGame; if(!g) return;
+  const r = g.reels[i], strip = SLOT_STRIPS[i], L = strip.length;
+  const pos = r.s, fl = Math.floor(pos), frac = pos - fl;
+  const cellH = r.el.clientHeight / 3;
+  if(cellH > 0) r.strip.style.transform = "translateY(" + ((-1 + frac) * cellH) + "px)";
+  if(r.lastK !== fl){
+    if(r.spinning && r.lastK !== null) blip(1500 + i * 140, .015, "square", .022, 0); // 回転中のカチカチ音（1コマ進むたび）
+    r.lastK = fl;
+    const k = ((-fl) % L + L) % L; // いま上段に見えている絵柄の帯インデックス
+    for(let j = 0; j < 4; j++){
+      const sym = strip[((k - 1 + j) % L + L) % L];
+      const src = SLOT_IMGS[sym].src;
+      if(src && r.imgs[j].src !== src) r.imgs[j].src = src;
+    }
+  }
+}
+function slTick(ts){
+  const g = slotGame; if(!g) return;
+  g.raf = requestAnimationFrame(slTick);
+  if(!g.lastTs) g.lastTs = ts;
+  let dt = (ts - g.lastTs) / 1000; g.lastTs = ts;
+  if(dt > 0.05) dt = 0.05;
+  for(let i = 0; i < 3; i++){
+    if(g.reels[i].spinning) g.reels[i].s += SLOT_SPEED * dt;
+    slRenderReel(i);
+  }
+}
+/* 止まったリールの上段インデックスと、(行,列) の絵柄を返す */
+function slTopIndex(i){
+  const g = slotGame, strip = SLOT_STRIPS[i], L = strip.length;
+  const fl = Math.floor(g.reels[i].s);
+  return ((-fl) % L + L) % L;
+}
+function slGrid(){
+  const grid = [[0,0,0],[0,0,0],[0,0,0]];
+  for(let c = 0; c < 3; c++){
+    const strip = SLOT_STRIPS[c], L = strip.length, k = slTopIndex(c);
+    for(let r = 0; r < 3; r++) grid[r][c] = strip[(k + r) % L];
+  }
+  return grid;
+}
+function slClearWinFx(){
+  const svg = document.getElementById("slLines");
+  if(svg){ svg.classList.remove("show"); svg.classList.remove("win"); svg.querySelectorAll("line").forEach(l=>l.classList.remove("on")); }
+  document.querySelectorAll("#slWinGrid .slWinCell").forEach(c=>c.classList.remove("win"));
+}
+/* ベット切替時の一瞬表示: 有効ラインの色帯を数回点滅させ、文は専用メッセージ行に出す */
+function slFlashLines(){
+  const g = slotGame; if(!g) return;
+  slClearWinFx();
+  const svg = document.getElementById("slLines"); if(!svg) return;
+  for(const l of slActiveLines()){ const el = document.getElementById(l.el); if(el) el.classList.add("on"); }
+  svg.classList.add("show");
+  slSetMsg("いまは " + SLOT_BET_LABEL[g.bet] + "が当たり！");
+  if(g.msgTimer) clearTimeout(g.msgTimer);
+  g.msgTimer = setTimeout(()=>{
+    if(!slotGame) return;
+    svg.classList.remove("show"); svg.querySelectorAll("line").forEach(l=>l.classList.remove("on"));
+    if(!slotGame.spinning) slSetMsg("");
+  }, 1300);
+}
+/* ベットの選択表示（黄色）は土台側に描き込み済み: 土台は現在のベット数の
+   版（slot-plate-b{N}.webp）に差し替える（差し替え自体は slRefreshPlate） */
+function slSyncControls(){
+  const g = slotGame; if(!g) return;
+  slRefreshPlate();
+  document.querySelectorAll("#slotLayer .slBet").forEach(b=>{
+    const bet = +b.dataset.bet;
+    b.disabled = g.spinning || !slCanAfford(bet);
+  });
+  const spin = document.getElementById("slSpin");
+  if(spin) spin.disabled = g.spinning || !slCanAfford(g.bet);
+  for(let i = 0; i < 3; i++){
+    const btn = document.getElementById("slStop" + i);
+    if(btn) btn.disabled = !(g.spinning && g.reels[i].spinning);
+  }
+  slRenderPoints();
+}
+function slSetBet(bet){
+  const g = slotGame; if(!g || g.spinning || bet === g.bet) return;
+  if(!slCanAfford(bet)){ slSetMsg("ポイントが たりないよ（" + bet * 10 + "P ひつよう）", "err"); blip(300,.12,"triangle",.09,0); return; }
+  g.bet = bet;
+  slSfxBet();
+  slSyncControls();
+  slFlashLines(); // 切り替えた瞬間だけラインと文を一瞬出す
+  log("🎰 ベットを " + bet + "（" + bet * 10 + "P）にした");
+}
+function slSpin(){
+  const g = slotGame; if(!g || g.spinning) return;
+  ensureAudio();
+  if(!slCanAfford(g.bet)){ slSetMsg("ポイントが たりないよ（" + g.bet * 10 + "P ひつよう）", "err"); blip(300,.12,"triangle",.09,0); return; }
+  if(g.msgTimer){ clearTimeout(g.msgTimer); g.msgTimer = null; }
+  slClearWinFx();
+  slSetMsg("");
+  if(!pointsInfinite()){ S.points -= g.bet * 10; save(); } // 無限モードでは差し引かない
+  g.spins++;
+  g.spinning = true;
+  g.reels.forEach(r=>{ r.spinning = true; });
+  slSfxSpin();
+  slSyncControls();
+  log("🎰 SPIN（ベット " + g.bet + "＝" + g.bet * 10 + "P）");
+}
+function slStopReel(i){
+  const g = slotGame; if(!g || !g.spinning) return;
+  const r = g.reels[i]; if(!r || !r.spinning) return;
+  r.s = Math.round(r.s); // 押した瞬間の帯の位置でピタッと止める（目押し）
+  r.spinning = false;
+  slRenderReel(i);
+  r.el.classList.remove("stopped"); void r.el.offsetWidth; r.el.classList.add("stopped"); // 止まった弾み
+  slSfxStop();
+  slSyncControls();
+  if(g.reels.every(x=>!x.spinning)){
+    g.spinning = false;
+    if(g.evalTimer) clearTimeout(g.evalTimer);
+    g.evalTimer = setTimeout(()=>{ if(slotGame) slEvaluate(); }, 300);
+  }
+}
+function slEvaluate(){
+  const g = slotGame; if(!g) return;
+  g.evalTimer = null;
+  const grid = slGrid();
+  let total = 0, hasThree = false, bigWin = false;
+  const winLineEls = [], winCellKeys = {};
+  for(const line of slActiveLines()){
+    const syms = line.cells.map(cell=>grid[cell[0]][cell[1]]);
+    let pay = 0, hitCells = null;
+    if(syms[0] === syms[1] && syms[1] === syms[2]){ pay = SLOT_SYMBOLS[syms[0]].pay; hitCells = line.cells; hasThree = true; if(pay >= 500) bigWin = true; }
+    // 2つ揃いはノーカウント: ポイントは3つ揃った時だけ入る
+    if(pay > 0){
+      total += pay;
+      winLineEls.push(line.el);
+      for(const cell of hitCells) winCellKeys[cell[0] * 3 + cell[1]] = true;
+    }
+  }
+  if(total > 0){
+    S.points += total; save(); // 当選は即時に所持ポイントへ加算して保存する
+    slRenderPoints();
+    slClearWinFx();
+    const svg = document.getElementById("slLines");
+    if(svg){ for(const id of winLineEls){ const el = document.getElementById(id); if(el) el.classList.add("on"); } svg.classList.add("show"); svg.classList.add("win"); }
+    document.querySelectorAll("#slWinGrid .slWinCell").forEach((c, idx)=>{ if(winCellKeys[idx]) c.classList.add("win"); });
+    slSetMsg("あたり！ " + total + "P ゲット！", "win");
+    /* 当選音はライン点滅と同じ瞬間に鳴らす: 大当たり（高配当の3つ揃い）と
+       通常の3つ揃いの2段階（3つ揃いの時だけ total>0 になる） */
+    if(bigWin) slSfxWin(2); else slSfxWin(1);
+    if(g.msgTimer) clearTimeout(g.msgTimer);
+    g.msgTimer = setTimeout(()=>{ if(slotGame){ slClearWinFx(); } }, 2100);
+    log("🎰 あたり！ +" + total + "P");
+  } else {
+    slSetMsg("はずれ… また SPINしてね");
+    slSfxLose();
+    log("🎰 はずれ");
+  }
+  slSyncControls();
+  if(!slCanAfford(g.bet)) slSetMsg("ポイントが たりないよ（ベットを へらしてね）", "err");
+}
+/* 「やめる」: 回転中は全部のリールを止めて判定してから、あそぶ選択へ戻る */
+function slQuitGame(){
+  const g = slotGame; if(!g) return;
+  ensureAudio();
+  if(g.spinning){
+    for(let i = 0; i < 3; i++){ if(g.reels[i].spinning){ g.reels[i].s = Math.round(g.reels[i].s); g.reels[i].spinning = false; slRenderReel(i); } }
+    g.spinning = false;
+    slSfxStop();
+    slEvaluate();
+    g.quitTimer = setTimeout(()=>{ if(slotGame) slExitToSelect(); }, 650);
+  } else if(g.evalTimer){ // 全リール停止直後（判定待ち）なら、先に判定してから戻る
+    clearTimeout(g.evalTimer); g.evalTimer = null;
+    slEvaluate();
+    g.quitTimer = setTimeout(()=>{ if(slotGame) slExitToSelect(); }, 650);
+  } else slExitToSelect();
+}
+function slExitToSelect(){
+  if(playKind !== "slot") return;
+  showPlaySelect(); // cleanupPlayGames→cleanupSlotGame で片付け＋育成pt加算、選択画面と あそぶBGM に戻る
+}
+function startSlotGame(){
+  cleanupSlotGame();
+  const dev = document.getElementById("device");
+  dev.classList.add("slFull"); // 全画面専用ビュー（通常の水槽UIを隠す）
+  const layer = document.getElementById("slotLayer");
+  layer.classList.remove("hidden");
+  /* リール窓（3列×各3コマ）と当たりマスのグリッドを組み立てる
+     （配当表は土台イラストに描き込み済みなので組み立てない） */
+  const reelsEl = document.getElementById("slReels");
+  reelsEl.innerHTML = "";
+  const reels = [];
+  for(let i = 0; i < 3; i++){
+    const reel = document.createElement("div"); reel.className = "slReel rc" + i;
+    const stripEl = document.createElement("div"); stripEl.className = "slStrip";
+    const imgs = [];
+    for(let j = 0; j < 4; j++){
+      const cell = document.createElement("div"); cell.className = "slCell";
+      const cellIn = document.createElement("div"); cellIn.className = "slCellIn";
+      const im = document.createElement("img"); im.alt = ""; im.draggable = false;
+      cellIn.appendChild(im); cell.appendChild(cellIn); stripEl.appendChild(cell); imgs.push(im);
+    }
+    reel.appendChild(stripEl);
+    reelsEl.appendChild(reel);
+    reels.push({ el: reel, strip: stripEl, imgs: imgs, s: Math.floor(Math.random() * 22), spinning: false, lastK: null });
+  }
+  const wg = document.getElementById("slWinGrid");
+  wg.innerHTML = "";
+  for(let i = 0; i < 9; i++){ const d = document.createElement("div"); d.className = "slWinCell"; wg.appendChild(d); }
+  slotGame = { bet: 1, spins: 0, ptGiven: false, spinning: false, reels: reels, raf: null, lastTs: 0, msgTimer: null, evalTimer: null, quitTimer: null };
+  // 残高に合わせて初期ベットを選ぶ（買えないベットは選べない）
+  if(!slCanAfford(1)) slSetMsg("ポイントが たりないよ（10P ひつよう）", "err"); else slSetMsg("");
+  /* 土台15枚（ベット3種 × 通常＋押下4種）を先読みして、ベット切替や
+     ボタン押下で土台を差し替える時にちらつかないようにする */
+  slPlatePress = null;
+  [1, 2, 3].forEach(n=>{ ["", "-s0", "-s1", "-s2", "-sp"].forEach(suf=>{ assetImg("assets/slot-plate-b" + n + suf + ".webp"); }); });
+  slSyncControls();
+  startModeBgm("slot"); // スロット専用BGM（スロット画面を開いている間だけ）
+  slotGame.raf = requestAnimationFrame(slTick);
+  target = { x: 160, y: 40 }; // キャラは裏で待機（水槽UIは隠れている）
+  log("🎰 スロット画面を開いた");
+}
+function cleanupSlotGame(){
+  if(slotGame){
+    if(slotGame.raf) cancelAnimationFrame(slotGame.raf);
+    if(slotGame.msgTimer) clearTimeout(slotGame.msgTimer);
+    if(slotGame.evalTimer) clearTimeout(slotGame.evalTimer);
+    if(slotGame.quitTimer) clearTimeout(slotGame.quitTimer);
+    /* 1回以上SPINしたセッションは、終了時に既存のあそぶ扱いで育成pt+3を1回だけ加算 */
+    if(slotGame.spins > 0 && !slotGame.ptGiven && S){
+      slotGame.ptGiven = true;
+      S.pt += CONFIG.CARE.play.pt; S.careCount++;
+      checkGrowth(); save();
+      log("🎰 スロット終了: あそぶ扱いで育成pt +" + CONFIG.CARE.play.pt);
+    }
+    slotGame = null;
+  }
+  slPlatePress = null;
+  document.getElementById("device").classList.remove("slFull");
+  const layer = document.getElementById("slotLayer");
+  if(layer) layer.classList.add("hidden");
+  slClearWinFx();
+}
+/* 土台イラストの差し替え: 通常は現在のベット数の土台（slot-plate-b{N}.webp、
+   選んでいるBETボタンが黄色で描き込み済み）。STOP／SPIN を押している間
+   （pointerdown中）だけ、対応する押下版（-s0／-s1／-s2／-sp）の土台に
+   差し替え、離したら通常版に戻す。ボタンが無効化されて pointerup が
+   ボタンに届かない場合に備え、window の pointerup／pointercancel でも
+   押下状態を解除する */
+const SLOT_PLATE_VER = "";
+let slPlatePress = null; // null（通常） | "s0" | "s1" | "s2"（STOP押下） | "sp"（SPIN押下）
+function slPlateSrc(bet, press){ return "assets/slot-plate-b" + bet + (press ? "-" + press : "") + ".webp" + SLOT_PLATE_VER; }
+function slRefreshPlate(){
+  const el = document.getElementById("slPlate"); if(!el) return;
+  const src = slPlateSrc(slotGame ? slotGame.bet : 1, slPlatePress);
+  if(el._apath !== src) resolveThumb(el, src);
+}
+function slSetPlatePress(p){ if(slPlatePress === p) return; slPlatePress = p; slRefreshPlate(); }
+function slClearPlatePress(){ slSetPlatePress(null); }
+[0, 1, 2].forEach(i=>{
+  const b = document.getElementById("slStop" + i); if(!b) return;
+  b.addEventListener("pointerdown", ()=>{ slSetPlatePress("s" + i); });
+  b.addEventListener("pointerup", slClearPlatePress);
+  b.addEventListener("pointercancel", slClearPlatePress);
+  b.addEventListener("lostpointercapture", slClearPlatePress);
+});
+(function(){
+  const b = document.getElementById("slSpin"); if(!b) return;
+  b.addEventListener("pointerdown", ()=>{ slSetPlatePress("sp"); });
+  b.addEventListener("pointerup", slClearPlatePress);
+  b.addEventListener("pointercancel", slClearPlatePress);
+  b.addEventListener("lostpointercapture", slClearPlatePress);
+})();
+window.addEventListener("pointerup", slClearPlatePress);
+window.addEventListener("pointercancel", slClearPlatePress);
+document.querySelectorAll("#slotLayer .slBet").forEach(b=>{ b.addEventListener("click", ()=>{ ensureAudio(); slSetBet(+b.dataset.bet); }); });
+document.getElementById("slSpin").addEventListener("click", ()=>{ slSpin(); });
+for(let i = 0; i < 3; i++){
+  (function(idx){
+    document.getElementById("slStop" + idx).addEventListener("pointerdown", (e)=>{ e.preventDefault(); ensureAudio(); slStopReel(idx); });
+  })(i);
+}
+document.getElementById("slQuit").addEventListener("click", ()=>{ slQuitGame(); });
+document.addEventListener("keydown", (e)=>{
+  if(!slotGame || mode !== "play" || playKind !== "slot" || screen !== "main") return;
+  if(e.key === "1" || e.key === "2" || e.key === "3"){ ensureAudio(); slStopReel(+e.key - 1); }
+  else if(e.key === " " || e.key === "Enter"){ e.preventDefault(); slSpin(); }
 });
 function refreshFoodChips(){
   document.querySelectorAll("#foodBand [data-food]").forEach(b=>{
