@@ -1057,12 +1057,12 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
     <div class="row shopTabs" style="margin-top:2cqw"><button id="btnShopTabFn" class="tabOn">家具</button><button id="btnShopTabWp">壁紙</button><button id="btnShopTabMed">おくすり</button><button id="btnShopTabGoods">グッズ</button></div>
     <div id="shopFnPane">
       <div class="setSec">家具（100種）</div>
-      <div class="setNote">買った家具は「水槽に置く」で 置けます。置いた家具の 移動・回転は、おへやの「模様替え → 配置変更」から できます。</div>
+      <div class="setNote">買った家具は「水槽に置く」で 置けます。置いた家具の 移動・回転は、おへやの「配置変更」から できます。</div>
       <div class="itemGrid" id="shopFnGrid"></div>
       <div class="setNote" id="shopFnNote"></div>
     </div>
     <div id="shopWpPane" class="hidden">
-      <div class="setSec">壁紙（水槽の背景・柄もの13種）</div>
+      <div class="setSec">壁紙（水槽の背景・18種）</div>
       <div class="itemGrid" id="shopWpGrid"></div>
       <div class="setNote" id="shopWpNote"></div>
     </div>
@@ -1114,6 +1114,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
     <h2>🏠 おへや<span class="roomPts" id="roomPoints">ポイント 0P</span></h2>
     <div class="setNote">持ち物を 見たり、家具の 模様替えを したり、お店で 買い物を したり できるよ。</div>
     <div class="row"><button id="btnRoomArrange" class="primary">持ち物</button></div>
+    <div class="row"><button id="btnRoomMove">配置変更</button></div>
     <div class="row"><button id="btnRoomShop">お店に行く</button></div>
     <div class="row"><button id="btnRoomBack">もどる</button></div>
   </section>
@@ -1121,7 +1122,6 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
     <h2>🎒 持ち物</h2>
     <div class="row arrTabs" style="margin-top:2cqw"><button id="btnArrTabFn" class="tabOn">家具</button><button id="btnArrTabWp">壁紙</button><button id="btnArrTabMed">おくすり</button><button id="btnArrTabGoods">グッズ</button></div>
     <div class="setMsg" id="arrGiftMsg"></div>
-    <div class="row" style="margin-top:2cqw"><button id="btnArrangeMove" class="primary">配置変更</button></div>
     <div id="arrFnPane">
       <div class="setSec">家具</div>
       <div class="itemGrid" id="arrFnGrid"></div>
@@ -1229,7 +1229,10 @@ const ASSET_GROUP_FILES = {
   "sp-ribbon": "assets/bundle-sp-ribbon.json",
   "sp-yankee": "assets/bundle-sp-yankee.json",
   fn: "assets/bundle-fn.json",
-  wp: "assets/bundle-wp.json",
+  "wp-a": "assets/bundle-wp-a.json",
+  "wp-b": "assets/bundle-wp-b.json",
+  "wp-c": "assets/bundle-wp-c.json",
+  "wp-d": "assets/bundle-wp-d.json",
   game: "assets/bundle-game.json",
   slotp1: "assets/bundle-slotp1.json",
   slotp2: "assets/bundle-slotp2.json",
@@ -1248,7 +1251,7 @@ function assetGroupOf(path){
     return si >= 0 ? "sp-" + rest.slice(0, si) : "sp-sakura"; // さくら種だけサブフォルダ無し
   }
   if(path.indexOf("assets/fn/") === 0) return "fn";
-  if(path.indexOf("assets/wp-") === 0) return "wp";
+  if(path.indexOf("assets/wp-") === 0) { const wm = /wp-(\d+)\.webp/.exec(path); const wn = wm ? +wm[1] : 0; return wn === 35 ? "wp-d" : (wn >= 33 ? "wp-c" : (wn >= 31 ? "wp-b" : "wp-a")); }
   if(path.indexOf("assets/slot-plate-b1") === 0) return "slotp1";
   if(path.indexOf("assets/slot-plate-b2") === 0) return "slotp2";
   if(path.indexOf("assets/slot-plate-b3") === 0) return "slotp3";
@@ -1317,14 +1320,14 @@ function loadAssetGroup(name){
   }).catch(()=>{ ASSET_GROUP_STATE[name] = "done"; flushAssets(); });
 }
 loadAssetGroup("core");
-loadAssetGroup("fn"); loadAssetGroup("wp"); loadAssetGroup("game"); loadAssetGroup("slotp1"); loadAssetGroup("slotp2"); loadAssetGroup("slotp3"); // 起動時は必須UI素材（卵・餌・うんち・死神・手紙アイコン）だけを先に読む
+loadAssetGroup("fn"); loadAssetGroup("wp-a"); loadAssetGroup("wp-b"); loadAssetGroup("wp-c"); loadAssetGroup("wp-d"); loadAssetGroup("game"); loadAssetGroup("slotp1"); loadAssetGroup("slotp2"); loadAssetGroup("slotp3"); // 起動時は必須UI素材（卵・餌・うんち・死神・手紙アイコン）だけを先に読む
 
 /* ============================================================
 CONFIG — 調整値はここに集約。表示は iPhone フルスクリーン（100dvh）前提で、
 水槽ロジカル座標は 320×156 を画面いっぱいに引き伸ばして使う。
 ============================================================ */
 /* アプリのバージョン（画面右下に小さく表示する。上げる時はここだけ変える） */
-const APP_VERSION = "v2.12";
+const APP_VERSION = "v2.13";
 try{ document.getElementById("versionTag").textContent = APP_VERSION; }catch(e){}
 /* ---------- 起動時の自動アップデート確認 ----------
    ページを開いた時に、キャッシュを使わず自分のHTMLを取り直して
@@ -2122,6 +2125,8 @@ FN_NAMES.push("サンゴのランプ","二段ベッド","シャンデリア","�
    柄でない5種（雲の上=wp-13・虹グラデーション=wp-14・星屑=wp-16・竜宮城=wp-19・
    お菓子の国=wp-20）も廃止し、柄ものの既存3種（パステルドット=wp-15・
    ハート柄=wp-17・音符柄=wp-18、価格は従来のまま）に新柄10種（wp-21〜30）を追加。
+   さらに海の風景5種（wp-31〜35、各350P）を追加。風景タイプだが扱いは柄ものと同一
+   （お店・持ち物・プレゼント・図鑑すべて WP_LIST から生成される）。
    廃止した壁紙は ensureShopFields のフォールバックで所持から外れ、
    適用中だった場合は無地（いつもの水色）に戻る */
 const WP_LIST = [{ id:"", name:"いつもの水色", price:0 },
@@ -2137,7 +2142,12 @@ const WP_LIST = [{ id:"", name:"いつもの水色", price:0 },
   { id:"wp-27", name:"雪の結晶柄", price:300 },
   { id:"wp-28", name:"ストライプ", price:150 },
   { id:"wp-29", name:"水玉柄", price:200 },
-  { id:"wp-30", name:"うずまき柄", price:250 }];
+  { id:"wp-30", name:"うずまき柄", price:250 },
+  { id:"wp-31", name:"海の底", price:350 },
+  { id:"wp-32", name:"サンゴ礁", price:350 },
+  { id:"wp-33", name:"深海", price:350 },
+  { id:"wp-34", name:"夕焼けの海", price:350 },
+  { id:"wp-35", name:"海藻の森", price:350 }];
 const WP_IMGS = {};
 /* 壁紙の画像は、適用中の1枚だけを必要になった時に読み込む（遅延ロード）。
    起動時に全壁紙を読み込むと、それだけで読み込みが重くなるため。
@@ -3256,7 +3266,7 @@ document.getElementById("btnCatToShop").addEventListener("click", ()=>{ ensureAu
    ・模様替え画面: 所持家具の一覧。家具をタップすると小ウィンドウ（ポップアップ）が
      開き、その中に家具の絵＋名前＋「おく／やめる」（置いてある家具は「はずす」）が出る。
      置くとメイン画面で配置モードに入り、「決定」で模様替え画面に戻る。
-   ・「配置変更」ボタン: 設置済み家具を動かす配置モードに入る（決定で戻る）。
+   ・おへや画面の「配置変更」ボタン: 設置済み家具を動かす配置モードに入る（決定で おへや画面に戻る）。
    ・配置モード中だけ家具のドラッグ移動・タップ回転ができる。通常のメイン
      画面では家具は動かせない（attachFnDrag のガード参照）。
    ・配置データ（S.placedFn: id/x/y/r/f）の保存形式は従来のまま */
@@ -3268,6 +3278,11 @@ let placeReturn = "arrange"; // 配置モードの「決定」で戻る画面
 function openRoom(){
   if(!S) return;
   screen = "room"; showScreen();
+}
+/* おへや画面の「配置変更」ボタンの有効／無効: 置いてある家具が無いと配置変更はできない（ただし餌やり機の効果中は その位置変更のため入れる） */
+function syncRoomMoveBtn(){
+  const mv = document.getElementById("btnRoomMove");
+  if(mv && S) mv.disabled = S.placedFn.length===0 && !goodsActive("feeder");
 }
 function openArrange(){
   if(!S) return;
@@ -3303,8 +3318,7 @@ function buildArrange(){
   }
   document.getElementById("arrFnGrid").innerHTML = html || '<div class="setNote">まだ 家具を 持っていないよ。「お店に行く」から 買ってね。</div>';
   resolveThumbs(document.getElementById("arrFnGrid"));
-  const mv = document.getElementById("btnArrangeMove");
-  if(mv) mv.disabled = S.placedFn.length===0 && !goodsActive("feeder"); // 置いてある家具が無いと配置変更はできない（ただし餌やり機の効果中は その位置変更のため入れる）
+  try{ syncRoomMoveBtn(); }catch(e){} // おへや画面の「配置変更」ボタンの有効／無効も最新にしておく
   /* 壁紙タブ: 所持している壁紙の一覧。選んで「背景にする」で適用し、メイン画面へ戻る */
   let wh = "";
   for(const w of WP_LIST){
@@ -3639,9 +3653,9 @@ document.getElementById("arrGoodsGrid").addEventListener("click", (e)=>{
     openGiftSend("goods", b.getAttribute("data-id"));
   }
 });
-document.getElementById("btnArrangeMove").addEventListener("click", ()=>{
+document.getElementById("btnRoomMove").addEventListener("click", ()=>{
   ensureAudio(); if(!S || (S.placedFn.length===0 && !goodsActive("feeder"))) return; // 家具が無くても、餌やり機の効果中は その位置を変えるために入れる
-  placeReturn = "arrange";
+  placeReturn = "room";
   enterPlaceMode();
 });
 document.getElementById("btnArrBack").addEventListener("click", ()=>{ ensureAudio(); screen = "room"; showScreen(); });
@@ -3682,6 +3696,7 @@ function exitPlaceMode(){
   save(); // 配置（位置・回転・反転）を保存する
   if(placeReturn==="shop"){ screen = "shop"; buildShop(); showScreen(); }
   else if(placeReturn==="catalog"){ screen = "catalog"; buildCatalog(); syncCatAction(); showScreen(); }
+  else if(placeReturn==="room"){ screen = "room"; showScreen(); } // おへや画面から入った配置変更は おへや画面に戻る
   else openArrange(); // 模様替えの流れでは模様替え画面に戻る
 }
 document.getElementById("btnPlaceDone").addEventListener("click", ()=>{ ensureAudio(); exitPlaceMode(); });
@@ -6923,7 +6938,7 @@ function showScreen(){
   document.getElementById("shopScreen").classList.toggle("hidden", screen!=="shop");
   document.getElementById("catalogScreen").classList.toggle("hidden", screen!=="catalog");
   document.getElementById("roomScreen").classList.toggle("hidden", screen!=="room");
-  if(screen==="room"){ try{ const rp=document.getElementById("roomPoints"); if(rp) rp.textContent = "ポイント " + pointsText(); }catch(e){} } // おへやを開いたら見出しの横に所持ポイントを出す（お店・模様替えから戻った時も最新にする）
+  if(screen==="room"){ try{ const rp=document.getElementById("roomPoints"); if(rp) rp.textContent = "ポイント " + pointsText(); }catch(e){} try{ syncRoomMoveBtn(); }catch(e){} } // おへやを開いたら見出しの横に所持ポイントを出す（お店・模様替えから戻った時も最新にする）。「配置変更」ボタンの有効／無効も最新にする
   document.getElementById("arrangeScreen").classList.toggle("hidden", screen!=="arrange");
   document.getElementById("letterScreen").classList.toggle("hidden", screen!=="letters");
   document.getElementById("winBackdrop").classList.toggle("hidden", !(screen==="settings" || screen==="shop" || screen==="catalog" || screen==="letters" || screen==="room" || screen==="arrange"));
