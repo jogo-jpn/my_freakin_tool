@@ -1268,7 +1268,7 @@ CONFIG — 調整値はここに集約。表示は iPhone フルスクリーン�
 水槽ロジカル座標は 320×156 を画面いっぱいに引き伸ばして使う。
 ============================================================ */
 /* アプリのバージョン（画面右下に小さく表示する。上げる時はここだけ変える） */
-const APP_VERSION = "v2.10";
+const APP_VERSION = "v2.11";
 try{ document.getElementById("versionTag").textContent = APP_VERSION; }catch(e){}
 /* ---------- 起動時の自動アップデート確認 ----------
    ページを開いた時に、キャッシュを使わず自分のHTMLを取り直して
@@ -5289,7 +5289,7 @@ function cupShuffle(){
     elA.classList.add("hop"); elB.classList.add("hop");
     setTimeout(()=>{ elA.classList.remove("hop"); elB.classList.remove("hop"); }, 260);
     done++;
-    cupLater(step, 260); // 上級: シャッフルは高速
+    cupLater(step, 325); // 上級: シャッフル間隔は従来260msの80%速度（260÷0.8=325ms）
   };
   step();
 }
