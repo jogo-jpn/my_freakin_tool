@@ -888,6 +888,46 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
     <div class="gateErr" id="nameErr"></div>
     <div class="row"><button id="btnNameSkip">あとで</button><button id="btnNameSave" class="primary">この名前で はじめる</button></div>
   </section>
+  <section class="screen hidden" id="accountScreen">
+    <div id="acctSetup" class="hidden">
+      <h2>🔑 パスワードを 決めてね</h2>
+      <div class="line">「<span class="acctNameEcho"></span>」は まだ登録されていません。パスワードを決めると、この名前は あなたのものになります。今のポイントと持ち物は そのまま引き継がれ、星になっても 消えません。</div>
+      <input id="acctSetupPw1" type="password" placeholder="パスワード（4文字以上）" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" lang="ja">
+      <input id="acctSetupPw2" type="password" placeholder="パスワードを もう一度" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" lang="ja">
+      <div class="gateErr" id="acctSetupErr"></div>
+      <div class="row"><button id="btnAcctSetupLater">あとで</button><button id="btnAcctSetupGo" class="primary">登録する</button></div>
+    </div>
+    <div id="acctLogin" class="hidden">
+      <h2>🔑 ログイン</h2>
+      <div class="line">「<span class="acctNameEcho"></span>」は 登録済みです。パスワードを 入れてね。ログインすると、星になっても ポイントや持ち物が 引き継がれます。</div>
+      <input id="acctLoginPw" type="password" placeholder="パスワード" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" lang="ja">
+      <div class="gateErr" id="acctLoginErr"></div>
+      <div class="row"><button id="btnAcctLoginLater">あとで</button><button id="btnAcctLoginGo" class="primary">ログイン</button></div>
+      <div class="row"><button id="btnAcctForgot">パスワードを忘れた</button><button id="btnAcctRename">別の名前を使う</button></div>
+    </div>
+    <div id="acctForgot" class="hidden">
+      <h2>🔑 パスワードの 再設定</h2>
+      <div class="line">いま いる部屋の合言葉が 分かれば、新しいパスワードを 決められます。</div>
+      <div id="acctForgotStep1">
+        <input id="acctForgotPass" type="text" placeholder="いまの部屋の合言葉" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="ja">
+        <div class="gateErr" id="acctForgotErr"></div>
+        <div class="row"><button id="btnAcctForgotBack">もどる</button><button id="btnAcctForgotCheck" class="primary">合言葉で 確認する</button></div>
+      </div>
+      <div id="acctForgotStep2" class="hidden">
+        <input id="acctForgotPw1" type="password" placeholder="新しいパスワード（4文字以上）" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" lang="ja">
+        <input id="acctForgotPw2" type="password" placeholder="新しいパスワードを もう一度" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" lang="ja">
+        <div class="gateErr" id="acctForgotErr2"></div>
+        <div class="row"><button id="btnAcctForgotSave" class="primary">このパスワードに する</button></div>
+      </div>
+    </div>
+    <div id="acctRename" class="hidden">
+      <h2>👋 別の名前を使う</h2>
+      <div class="line">使う名前を 入れてね。登録済みの名前なら ログイン、初めての名前なら 登録の画面に 進みます。</div>
+      <input id="acctRenameInput" type="text" placeholder="あなたの名前（10文字まで）" maxlength="10" autocomplete="off" lang="ja">
+      <div class="gateErr" id="acctRenameErr"></div>
+      <div class="row"><button id="btnAcctRenameBack">もどる</button><button id="btnAcctRenameGo" class="primary">この名前で 続ける</button></div>
+    </div>
+  </section>
   <div id="winBackdrop" class="hidden"></div>
   <button id="winCloseBtn" class="hidden" aria-label="ウインドウを閉じる">×</button>
   <section class="screen hidden" id="settingsScreen">
@@ -895,6 +935,22 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
     <div class="setSec first">あなたの名前（この端末）</div>
     <input id="setUserName" type="text" placeholder="あなたの名前（10文字まで）" maxlength="10" autocomplete="off">
     <div class="setRow"><span class="lab">この名前で 呼ぶよ。</span><button id="btnSetUserName">変更</button></div>
+    <div class="setSec">アカウント</div>
+    <div class="setNote" id="setAcctStatus">確認しています…</div>
+    <div id="acctLoggedBox" class="hidden">
+      <div class="setRow"><span class="lab">ログイン中：<b id="setAcctName"></b></span><button id="btnAcctLogout">ログアウト</button></div>
+      <div class="setRow"><span class="lab">パスワード変更</span><button id="btnAcctPwOpen">変更する</button></div>
+      <div id="acctPwBox" class="hidden">
+        <input id="acctPwCur" type="password" placeholder="いまのパスワード" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" lang="ja">
+        <input id="acctPwNew1" type="password" placeholder="新しいパスワード（4文字以上）" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" lang="ja">
+        <input id="acctPwNew2" type="password" placeholder="新しいパスワードを もう一度" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" lang="ja">
+        <div class="gateErr" id="acctPwErr"></div>
+        <div class="row"><button id="btnAcctPwCancel">やめる</button><button id="btnAcctPwSave" class="primary">変更する</button></div>
+      </div>
+    </div>
+    <div id="acctAnonBox" class="hidden">
+      <div class="setRow"><span class="lab">星になっても ポイントや持ち物を引き継げます。</span><button id="btnAcctStart">ログイン／登録</button></div>
+    </div>
     <div class="setSec">表示</div>
     <div class="setRow"><span class="lab">時計表示</span><button id="btnSetClock">ON</button></div>
     <div class="setRow"><span class="lab">まわりの かざり</span><select id="setDecoSel">
@@ -1268,7 +1324,7 @@ CONFIG — 調整値はここに集約。表示は iPhone フルスクリーン�
 水槽ロジカル座標は 320×156 を画面いっぱいに引き伸ばして使う。
 ============================================================ */
 /* アプリのバージョン（画面右下に小さく表示する。上げる時はここだけ変える） */
-const APP_VERSION = "v2.11";
+const APP_VERSION = "v2.12";
 try{ document.getElementById("versionTag").textContent = APP_VERSION; }catch(e){}
 /* ---------- 起動時の自動アップデート確認 ----------
    ページを開いた時に、キャッシュを使わず自分のHTMLを取り直して
@@ -1645,7 +1701,7 @@ let storageOK = true;
 function saveLocal(){ if(!storageOK) return; try{ localStorage.setItem(CONFIG.SAVE_KEY, JSON.stringify({S, memories, eggTaps, lastInteractAt, lastDecayAt, lastPetAt})); }catch(e){ storageOK=false; } }
 /* 保存は2段構え: まず端末内（ローカル）に書き、共有モードなら Firestore への
    送信も予約する（デバウンス。実装は下の「家族共有」セクション） */
-function save(){ saveLocal(); if(shareMode==="shared" && !applyingRemote) scheduleShareSave(); }
+function save(){ saveLocal(); if(shareMode==="shared" && !applyingRemote) scheduleShareSave(); try{ scheduleAccountMirror(); }catch(e){} }
 function load(){ try{ const raw=localStorage.getItem(CONFIG.SAVE_KEY); if(!raw) return false; const d=JSON.parse(raw); S=d.S; memories=d.memories||[]; eggTaps=d.eggTaps||0; lastInteractAt=d.lastInteractAt||0; lastDecayAt=d.lastDecayAt||0; lastPetAt=d.lastPetAt||0; return true; }catch(e){ storageOK=false; return false; } }
 /* ユーザーの操作があったことを記録する（放置ルールの起点を更新） */
 function touch(){ lastInteractAt = Date.now(); lastTouchAt = Date.now(); if(S) save(); }
@@ -4582,6 +4638,7 @@ function hatch(){
   setTempAnim("dance", 3400); frontBoostUntil = Date.now()+3400;
   say("うまれたよ！ " + name + "、" + personality.name + "。種族は " + species.name + "、大きさは " + size.name + "、色は " + colorVar.name + "。声は " + vtype.name + "。すきなのは " + personality.food + "。" + (userName ? userName + "、" : "") + "よろしくね！");
   log("🎂 " + name + " が うまれた（" + personality.name + "／種族：" + species.name + "／" + size.name + "／色：" + colorVar.name + "／好きな餌：" + personality.food + "／声：" + voiceDesc() + "）");
+  try{ applyAccountAssetsOnHatch(); }catch(e){} // ログイン中なら、アカウントの持ち物（ポイント・家具・壁紙・在庫）を この子へ引き継ぐ
   save();
 }
 
@@ -6861,6 +6918,7 @@ function showScreen(){
   if(screen!=="gate"){ const rc = document.getElementById("roomConn"); if(rc) rc.classList.add("hidden"); } // 接続中表示はゲート画面（と finishBoot の入室直後）だけに出す
   document.getElementById("gateScreen").classList.toggle("hidden", screen!=="gate");
   document.getElementById("nameScreen").classList.toggle("hidden", screen!=="name");
+  document.getElementById("accountScreen").classList.toggle("hidden", screen!=="account");
   document.getElementById("settingsScreen").classList.toggle("hidden", screen!=="settings");
   document.getElementById("shopScreen").classList.toggle("hidden", screen!=="shop");
   document.getElementById("catalogScreen").classList.toggle("hidden", screen!=="catalog");
@@ -8519,6 +8577,7 @@ document.getElementById("btnSettingsGear").addEventListener("click", ()=>{ ensur
    doReset / gameSpeed 変数）を直接使う（状態は1か所で管理する） */
 function syncSettingsUI(){
   updateRoomPassUI(); // 「この部屋の合言葉」の表示を いまの部屋・端末の記憶に合わせる
+  try{ syncAccountSettingsUI(); }catch(e){} // アカウント欄（ログイン状態）の表示も合わせる
   const un = document.getElementById("setUserName");
   if(un && document.activeElement !== un) un.value = userName;
   document.getElementById("btnSetVoice").textContent = voiceOn ? "ON" : "OFF";
@@ -8539,10 +8598,17 @@ function openSettings(){
   screen = "settings"; showScreen();
 }
 document.getElementById("btnSettingsBack").addEventListener("click", ()=>{ ensureAudio(); closeToMain(); });
-document.getElementById("btnSetUserName").addEventListener("click", ()=>{
+document.getElementById("btnSetUserName").addEventListener("click", async ()=>{
   ensureAudio();
-  saveUserName(document.getElementById("setUserName").value);
+  const nv = normUserName(document.getElementById("setUserName").value);
+  if(nv === userName){ saveUserName(nv); return; } // 変更なし
+  saveUserName(nv);
   log(userName ? "👋 この端末の名前を「" + userName + "」に変更した" : "👋 この端末の名前を 未設定に戻した");
+  try{ syncAccountSettingsUI(); }catch(e){}
+  /* 名前が変わったら、その名前のアカウント状態を確認する:
+     登録済みの名前なら そのパスワードでのログインが要り、未登録なら
+     登録（パスワード設定）へ誘導する。届かない時は次回起動で再判定 */
+  if(userName && fbDb){ try{ await runAccountGate(); }catch(e){} }
 });
 document.getElementById("btnSetVoice").addEventListener("click", (e)=>{
   toggleVoice();
@@ -8662,6 +8728,401 @@ document.getElementById("btnGoRoom").addEventListener("click", async ()=>{
   goingRoom = false;
 });
 
+/* ============================================================
+ユーザーアカウント（名前＋パスワード）
+- Firestore の upapet_users コレクションを使う。ドキュメントIDは
+  ユーザー名（NFC正規化＋前後空白除去・10文字まで）の SHA-256 ハッシュ
+  （部屋の合言葉と同方式＝ hashPass）。ドキュメントIDの一意性により、
+  同じ名前は物理的に2つ登録できない。
+- ドキュメントの中身: { name（表示名）, passHash, createdAt, assets }。
+  passHash = SHA-256("upapetuser:" + 名前 + ":" + パスワード) で、
+  パスワードの平文は どこにも保存しない。
+- assets は 引き継ぎ用の持ち物 { points, ownedFn, ownedWp, wallpaper,
+  medStock, goodsStock }。ログイン中は セーブのたびに いまの子の持ち物を
+  ミラー保存し（scheduleAccountMirror）、星になって 新しい子が孵化する
+  時に復元する（applyAccountAssetsOnHatch）。チート名の無限モードでも
+  ミラーするのは実残高（S.points）そのまま。
+- ログイン状態は この端末の localStorage（名前と passHash）にだけ保存。
+  部屋（合言葉）とは独立で、どの部屋の子にも同じアカウントで引き継げる。
+- 起動時の確認（runAccountGate）は 合言葉ゲート通過後（finishBoot の
+  末尾）に行う。未登録なら「パスワードを設定してね」（今のセーブの
+  ポイント・持ち物がそのまま assets へ移行）、登録済みで未ログインなら
+  ログイン画面。「あとで」で閉じても 次回起動で再表示する。
+  Firestore に届かない時は 判定を次回起動へ持ち越し、起動は止めない。
+============================================================ */
+const USERS_COLLECTION = "upapet_users";
+const ACCT_NAME_KEY = "upapet_account_name";
+const ACCT_HASH_KEY = "upapet_account_hash";
+let accountName = "", accountPassHash = "", accountAssets = null;
+let acctGateDone = false; // 起動時のアカウント確認は1セッションに1回だけ
+let acctReturnTo = "main"; // アカウント画面を閉じた時に戻る画面
+let acctBusy = false; // 送信中の二重押し防止
+let acctForgotVerified = false; // 合言葉での本人確認が済んだか（再設定用）
+try{
+  accountName = (localStorage.getItem(ACCT_NAME_KEY) || "").trim();
+  accountPassHash = localStorage.getItem(ACCT_HASH_KEY) || "";
+}catch(e){}
+function normUserName(n){ return String(n == null ? "" : n).normalize("NFC").trim().slice(0, 10); }
+function accountLoggedIn(){ return !!(accountName && accountPassHash && accountName === userName); }
+async function hashUserPass(name, pass){
+  const s = "upapetuser:" + normUserName(name) + ":" + String(pass == null ? "" : pass).normalize("NFC");
+  try{
+    if(window.crypto && crypto.subtle && window.TextEncoder){
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+      return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,"0")).join("");
+    }
+  }catch(e){}
+  let h = 0x811c9dc5; // SHA-256 が使えない環境向けの予備（簡易ハッシュ。hashPass と同じ方式）
+  for(let i=0;i<s.length;i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return "fnv" + h.toString(16);
+}
+async function userDocRef(name){
+  return fbDb.collection(USERS_COLLECTION).doc(await hashPass(normUserName(name)));
+}
+function setAccountLogin(name, ph){
+  accountName = name; accountPassHash = ph;
+  try{ localStorage.setItem(ACCT_NAME_KEY, name); localStorage.setItem(ACCT_HASH_KEY, ph); }catch(e){}
+}
+function clearAccountLogin(){
+  accountName = ""; accountPassHash = ""; accountAssets = null; acctLastMirrored = "";
+  try{ localStorage.removeItem(ACCT_NAME_KEY); localStorage.removeItem(ACCT_HASH_KEY); }catch(e){}
+}
+/* ---------- 引き継ぎ用アセット（持ち物） ---------- */
+function snapshotAssets(){
+  if(!S) return null;
+  return {
+    points: (typeof S.points==="number" && isFinite(S.points) && S.points>=0) ? Math.floor(S.points) : 0,
+    ownedFn: Array.isArray(S.ownedFn) ? S.ownedFn.slice() : [],
+    ownedWp: Array.isArray(S.ownedWp) ? S.ownedWp.slice() : [],
+    wallpaper: typeof S.wallpaper==="string" ? S.wallpaper : "",
+    medStock: (S.medStock && typeof S.medStock==="object" && !Array.isArray(S.medStock)) ? Object.assign({}, S.medStock) : {},
+    goodsStock: (S.goodsStock && typeof S.goodsStock==="object" && !Array.isArray(S.goodsStock)) ? Object.assign({}, S.goodsStock) : {}
+  };
+}
+function sanitizeAssets(a){
+  if(!a || typeof a!=="object") return null;
+  const num = (v)=> (typeof v==="number" && isFinite(v) && v>0) ? Math.floor(v) : 0;
+  const stock = (o)=>{ const r = {}; if(o && typeof o==="object" && !Array.isArray(o)){ for(const k in o) r[k] = num(o[k]); } return r; };
+  return {
+    points: num(a.points),
+    ownedFn: Array.isArray(a.ownedFn) ? a.ownedFn.filter(x=>typeof x==="number") : [],
+    ownedWp: Array.isArray(a.ownedWp) ? a.ownedWp.filter(x=>typeof x==="string") : [],
+    wallpaper: typeof a.wallpaper==="string" ? a.wallpaper : "",
+    medStock: stock(a.medStock),
+    goodsStock: stock(a.goodsStock)
+  };
+}
+/* ログイン中は セーブのたびに持ち物をアカウントへミラー保存する。
+   スナップショットは予約した時点で固定するので、星になった直後の
+   最後のセーブでも 持ち物が送れる（S が null になってからでも送信する） */
+let acctMirrorTimer = null, acctMirrorPending = null, acctLastMirrored = "";
+function scheduleAccountMirror(){
+  if(!accountLoggedIn() || !fbDb || !S) return;
+  const snap = snapshotAssets(); if(!snap) return;
+  if(!acctMirrorPending && JSON.stringify(snap) === acctLastMirrored) return; // 変わっていなければ送らない
+  acctMirrorPending = snap;
+  if(acctMirrorTimer) return;
+  acctMirrorTimer = setTimeout(flushAccountMirror, 1500);
+}
+async function flushAccountMirror(){
+  acctMirrorTimer = null;
+  const snap = acctMirrorPending; acctMirrorPending = null;
+  if(!snap || !accountLoggedIn() || !fbDb) return;
+  accountAssets = snap;
+  const str = JSON.stringify(snap);
+  try{
+    const ref = await userDocRef(accountName);
+    await ref.update({ assets: snap, assetsUpdatedAt: Date.now() });
+    acctLastMirrored = str;
+  }catch(e){ /* 送れなかった分は 次のセーブ／次回起動の確認で送り直す */ }
+}
+/* 孵化の時に アカウントの持ち物を 新しい子へ復元する（hatch から呼ぶ） */
+function applyAccountAssetsOnHatch(){
+  if(!S || !accountLoggedIn()) return;
+  const a = sanitizeAssets(accountAssets); if(!a) return;
+  S.points = a.points;
+  S.ownedFn = a.ownedFn.slice();
+  S.ownedWp = a.ownedWp.slice();
+  S.wallpaper = a.wallpaper;
+  S.medStock = Object.assign({}, a.medStock);
+  S.goodsStock = Object.assign({}, a.goodsStock);
+  ensureShopFields(); // 廃止された家具・壁紙などは ここで掃除する
+  log("🎒 " + accountName + " の持ち物を 引き継いだ（ポイント " + S.points + "P・家具 " + S.ownedFn.length + "個・壁紙 " + S.ownedWp.length + "枚）");
+}
+/* ---------- アカウント画面の出し分け ---------- */
+function acctShowPanel(which){
+  ["acctSetup","acctLogin","acctForgot","acctRename"].forEach(id=>{
+    const el = document.getElementById(id); if(el) el.classList.toggle("hidden", id!==which);
+  });
+  document.querySelectorAll(".acctNameEcho").forEach(el=>{ el.textContent = userName; });
+}
+function openAccountScreen(which){
+  if(screen !== "account") acctReturnTo = (screen==="settings") ? "settings" : (S ? "main" : "egg");
+  acctForgotVerified = false;
+  const fs1 = document.getElementById("acctForgotStep1"), fs2 = document.getElementById("acctForgotStep2");
+  if(fs1) fs1.classList.remove("hidden"); if(fs2) fs2.classList.add("hidden");
+  ["acctSetupErr","acctLoginErr","acctForgotErr","acctForgotErr2","acctRenameErr"].forEach(id=>{ const el = document.getElementById(id); if(el) el.textContent = ""; });
+  acctShowPanel(which);
+  screen = "account"; showScreen();
+}
+function closeAccountScreen(){
+  if(acctReturnTo === "settings"){ openSettings(); return; }
+  screen = acctReturnTo; showScreen();
+}
+/* ---------- 起動時のアカウント確認 ---------- */
+async function runAccountGate(){
+  acctGateDone = true;
+  if(!userName || !fbDb) return; // 名前が無い／Firestore が無い時は確認自体をしない
+  if(screen === "dead") return; // お見送りの最中には出さない
+  if(accountLoggedIn()){
+    // 端末に残っているログインが まだ有効か確認し、アカウントの持ち物を取り込む
+    try{
+      const ref = await userDocRef(userName);
+      const snap = await getWithTimeout(ref);
+      if(snap.exists){
+        const d = snap.data() || {};
+        if(d.passHash === accountPassHash){
+          accountAssets = sanitizeAssets(d.assets);
+          acctLastMirrored = accountAssets ? JSON.stringify(accountAssets) : "";
+          try{ scheduleAccountMirror(); }catch(e){} // オフラインの間に変わった持ち物があれば送っておく
+          return;
+        }
+        clearAccountLogin(); // パスワードが変わっている等 → ログインし直す
+        if(screen !== "dead") openAccountScreen("acctLogin");
+      } else {
+        clearAccountLogin(); // アカウントが無くなっている → 登録し直す
+        if(screen !== "dead") openAccountScreen("acctSetup");
+      }
+    }catch(e){ /* オフライン等: 端末のログイン状態のまま遊べる。判定は次回起動で */ }
+    return;
+  }
+  try{
+    const ref = await userDocRef(userName);
+    const snap = await getWithTimeout(ref);
+    if(screen === "dead") return;
+    if(snap.exists) openAccountScreen("acctLogin"); // 登録済み → パスワードでログイン
+    else openAccountScreen("acctSetup"); // 未登録 → パスワードを設定して登録（移行）
+  }catch(e){ /* オフライン等: 今回は出さない（次回起動で再判定）。起動は止めない */ }
+}
+/* ---------- 登録（パスワード設定） ---------- */
+document.getElementById("btnAcctSetupGo").addEventListener("click", async ()=>{
+  ensureAudio();
+  if(acctBusy) return;
+  const err = document.getElementById("acctSetupErr");
+  const p1 = document.getElementById("acctSetupPw1").value, p2 = document.getElementById("acctSetupPw2").value;
+  if(!p1 || passLen(p1) < 4){ err.textContent = "パスワードは 4文字以上に してね"; return; }
+  if(p1.normalize("NFC") !== p2.normalize("NFC")){ err.textContent = "2つの パスワードが ちがいます"; return; }
+  if(!fbDb){ err.textContent = "接続できませんでした。ネットを 確認して もう一度 試してね"; return; }
+  acctBusy = true; err.textContent = "登録しています…";
+  try{
+    const name = normUserName(userName);
+    const ph = await hashUserPass(name, p1);
+    const ref = await userDocRef(name);
+    // 今のセーブのポイント・持ち物を そのままアカウントへ移行する（残高は減らない）
+    const assets = snapshotAssets() || { points:0, ownedFn:[], ownedWp:[], wallpaper:"", medStock:{}, goodsStock:{} };
+    await fbDb.runTransaction(async (tx)=>{ // 作成専用: 既にあれば登録できない（二重登録の防止）
+      const s = await tx.get(ref);
+      if(s.exists) throw new Error("acct-exists");
+      tx.set(ref, { name, passHash: ph, createdAt: Date.now(), assets });
+    });
+    setAccountLogin(name, ph);
+    accountAssets = assets; acctLastMirrored = JSON.stringify(assets);
+    document.getElementById("acctSetupPw1").value = ""; document.getElementById("acctSetupPw2").value = "";
+    err.textContent = "";
+    log("🔑 「" + name + "」を 登録した。ポイントや持ち物は この名前で 引き継がれるよ");
+    acctBusy = false;
+    closeAccountScreen();
+  }catch(e){
+    acctBusy = false;
+    if(e && e.message === "acct-exists"){
+      err.textContent = "";
+      const le = document.getElementById("acctLoginErr"); if(le) le.textContent = "この名前は もう登録されています。パスワードで ログインしてね";
+      acctShowPanel("acctLogin");
+    } else err.textContent = "登録できませんでした。接続を 確認して もう一度 試してね";
+  }
+});
+document.getElementById("btnAcctSetupLater").addEventListener("click", ()=>{ ensureAudio(); closeAccountScreen(); }); // あとで: 次回起動で また出る
+/* ---------- ログイン ---------- */
+document.getElementById("btnAcctLoginGo").addEventListener("click", async ()=>{
+  ensureAudio();
+  if(acctBusy) return;
+  const err = document.getElementById("acctLoginErr");
+  const p = document.getElementById("acctLoginPw").value;
+  if(!p){ err.textContent = "パスワードを 入れてね"; return; }
+  if(!fbDb){ err.textContent = "接続できませんでした。ネットを 確認して もう一度 試してね"; return; }
+  acctBusy = true; err.textContent = "確認しています…";
+  try{
+    const name = normUserName(userName);
+    const ref = await userDocRef(name);
+    const snap = await getWithTimeout(ref);
+    if(!snap.exists){ acctBusy = false; err.textContent = ""; acctShowPanel("acctSetup"); return; } // 消えていたら登録へ
+    const d = snap.data() || {};
+    const ph = await hashUserPass(name, p);
+    if(ph !== d.passHash){ acctBusy = false; err.textContent = "パスワードが ちがいます"; return; }
+    setAccountLogin(name, ph);
+    accountAssets = sanitizeAssets(d.assets);
+    acctLastMirrored = accountAssets ? JSON.stringify(accountAssets) : "";
+    document.getElementById("acctLoginPw").value = "";
+    err.textContent = "";
+    log("🔑 「" + name + "」で ログインした");
+    acctBusy = false;
+    try{ scheduleAccountMirror(); }catch(e){} // いまの子の持ち物を アカウントへ反映しておく
+    closeAccountScreen();
+  }catch(e){
+    acctBusy = false;
+    err.textContent = "ログインできませんでした。接続を 確認して もう一度 試してね";
+  }
+});
+document.getElementById("btnAcctLoginLater").addEventListener("click", ()=>{ ensureAudio(); closeAccountScreen(); }); // あとで: 次回起動で また出る
+/* ---------- パスワードを忘れた（部屋の合言葉で再設定） ---------- */
+document.getElementById("btnAcctForgot").addEventListener("click", ()=>{
+  ensureAudio();
+  document.getElementById("acctForgotPass").value = "";
+  document.getElementById("acctForgotErr").textContent = "";
+  document.getElementById("acctForgotErr2").textContent = "";
+  acctShowPanel("acctForgot");
+});
+document.getElementById("btnAcctForgotBack").addEventListener("click", ()=>{ ensureAudio(); acctShowPanel("acctLogin"); });
+document.getElementById("btnAcctForgotCheck").addEventListener("click", async ()=>{
+  ensureAudio();
+  const err = document.getElementById("acctForgotErr");
+  const p = document.getElementById("acctForgotPass").value;
+  if(shareMode!=="shared" || !sharePassHash){ err.textContent = "部屋の合言葉で 確認できるのは、家族共有で 遊んでいる時だけだよ"; return; }
+  if(!p){ err.textContent = "合言葉を 入れてね"; return; }
+  err.textContent = "確認しています…";
+  try{
+    const h = await hashPass(p);
+    if(h === sharePassHash){
+      acctForgotVerified = true;
+      err.textContent = "";
+      document.getElementById("acctForgotPass").value = "";
+      document.getElementById("acctForgotStep1").classList.add("hidden");
+      document.getElementById("acctForgotStep2").classList.remove("hidden");
+    } else err.textContent = "その合言葉は いまの部屋のものと ちがいます";
+  }catch(e){ err.textContent = "確認できませんでした。もう一度 試してね"; }
+});
+document.getElementById("btnAcctForgotSave").addEventListener("click", async ()=>{
+  ensureAudio();
+  if(acctBusy) return;
+  const err = document.getElementById("acctForgotErr2");
+  if(!acctForgotVerified){ err.textContent = "先に 合言葉で 確認してね"; return; }
+  const p1 = document.getElementById("acctForgotPw1").value, p2 = document.getElementById("acctForgotPw2").value;
+  if(!p1 || passLen(p1) < 4){ err.textContent = "パスワードは 4文字以上に してね"; return; }
+  if(p1.normalize("NFC") !== p2.normalize("NFC")){ err.textContent = "2つの パスワードが ちがいます"; return; }
+  if(!fbDb){ err.textContent = "接続できませんでした。ネットを 確認して もう一度 試してね"; return; }
+  acctBusy = true; err.textContent = "設定しています…";
+  try{
+    const name = normUserName(userName);
+    const ph = await hashUserPass(name, p1);
+    const ref = await userDocRef(name);
+    await ref.update({ passHash: ph }); // 持ち物（assets）は そのまま残る
+    setAccountLogin(name, ph);
+    try{ const s2 = await getWithTimeout(ref); if(s2.exists){ accountAssets = sanitizeAssets((s2.data() || {}).assets); acctLastMirrored = accountAssets ? JSON.stringify(accountAssets) : ""; } }catch(e){}
+    acctForgotVerified = false;
+    document.getElementById("acctForgotPw1").value = ""; document.getElementById("acctForgotPw2").value = "";
+    err.textContent = "";
+    log("🔑 「" + name + "」の パスワードを 再設定した");
+    acctBusy = false;
+    closeAccountScreen();
+  }catch(e){
+    acctBusy = false;
+    err.textContent = "再設定できませんでした。接続を 確認して もう一度 試してね";
+  }
+});
+/* ---------- 別の名前を使う（ログイン画面から） ---------- */
+document.getElementById("btnAcctRename").addEventListener("click", ()=>{
+  ensureAudio();
+  document.getElementById("acctRenameInput").value = "";
+  document.getElementById("acctRenameErr").textContent = "";
+  acctShowPanel("acctRename");
+});
+document.getElementById("btnAcctRenameBack").addEventListener("click", ()=>{ ensureAudio(); acctShowPanel("acctLogin"); });
+document.getElementById("btnAcctRenameGo").addEventListener("click", async ()=>{
+  ensureAudio();
+  const err = document.getElementById("acctRenameErr");
+  const nn = normUserName(document.getElementById("acctRenameInput").value);
+  if(!nn){ err.textContent = "名前を 入れてね"; return; }
+  if(nn === userName){ err.textContent = "それは いまの名前だよ"; return; }
+  saveUserName(nn);
+  log("👋 この端末の名前を「" + userName + "」にした");
+  screen = acctReturnTo; showScreen(); // 一旦 戻り先の画面へ戻してから、新しい名前で確認し直す
+  try{ await runAccountGate(); }catch(e){}
+});
+/* アカウント欄の Enter キー（IME変換確定の Enter は無視する。合言葉欄と同じ扱い） */
+[["acctSetupPw1","btnAcctSetupGo"],["acctSetupPw2","btnAcctSetupGo"],["acctLoginPw","btnAcctLoginGo"],["acctForgotPass","btnAcctForgotCheck"],["acctForgotPw1","btnAcctForgotSave"],["acctForgotPw2","btnAcctForgotSave"],["acctRenameInput","btnAcctRenameGo"],["acctPwCur","btnAcctPwSave"],["acctPwNew1","btnAcctPwSave"],["acctPwNew2","btnAcctPwSave"]].forEach(([inputId, btnId])=>{
+  const inp = document.getElementById(inputId);
+  if(!inp) return;
+  inp.addEventListener("keydown", (e)=>{
+    if(e.key !== "Enter") return;
+    if(e.isComposing || e.keyCode === 229) return;
+    e.preventDefault();
+    document.getElementById(btnId).click();
+  });
+});
+/* ---------- 設定画面のアカウント欄 ---------- */
+function syncAccountSettingsUI(){
+  const status = document.getElementById("setAcctStatus"); if(!status) return;
+  const loggedBox = document.getElementById("acctLoggedBox"), anonBox = document.getElementById("acctAnonBox");
+  if(accountLoggedIn()){
+    status.textContent = "星になっても、ポイントや持ち物は この名前で 引き継がれます。";
+    const nm = document.getElementById("setAcctName"); if(nm) nm.textContent = accountName;
+    loggedBox.classList.remove("hidden"); anonBox.classList.add("hidden");
+  } else if(userName){
+    status.textContent = "まだ ログインしていません。登録・ログインすると、星になっても ポイントや持ち物が 引き継がれます。";
+    loggedBox.classList.add("hidden"); anonBox.classList.remove("hidden");
+  } else {
+    status.textContent = "まず 上の欄で 名前を 決めてね。その名前で 登録・ログインできます。";
+    loggedBox.classList.add("hidden"); anonBox.classList.add("hidden");
+  }
+}
+document.getElementById("btnAcctStart").addEventListener("click", async ()=>{
+  ensureAudio();
+  if(!userName || !fbDb) return; // 名前が無い／接続できない時は 次回起動の確認に任せる
+  try{ await runAccountGate(); }catch(e){}
+});
+document.getElementById("btnAcctLogout").addEventListener("click", ()=>{
+  ensureAudio();
+  clearAccountLogin();
+  const pwBox = document.getElementById("acctPwBox"); if(pwBox) pwBox.classList.add("hidden");
+  syncAccountSettingsUI();
+  log("🔑 ログアウトした（この端末では 引き継ぎが 止まります）");
+});
+document.getElementById("btnAcctPwOpen").addEventListener("click", ()=>{
+  ensureAudio();
+  const box = document.getElementById("acctPwBox");
+  box.classList.toggle("hidden");
+  document.getElementById("acctPwErr").textContent = "";
+});
+document.getElementById("btnAcctPwCancel").addEventListener("click", ()=>{
+  document.getElementById("acctPwBox").classList.add("hidden");
+});
+document.getElementById("btnAcctPwSave").addEventListener("click", async ()=>{
+  ensureAudio();
+  if(acctBusy) return;
+  const err = document.getElementById("acctPwErr");
+  if(!accountLoggedIn()){ err.textContent = "ログインしていません"; return; }
+  const cur = document.getElementById("acctPwCur").value;
+  const p1 = document.getElementById("acctPwNew1").value, p2 = document.getElementById("acctPwNew2").value;
+  if(!cur){ err.textContent = "いまのパスワードを 入れてね"; return; }
+  if(!p1 || passLen(p1) < 4){ err.textContent = "新しいパスワードは 4文字以上に してね"; return; }
+  if(p1.normalize("NFC") !== p2.normalize("NFC")){ err.textContent = "2つの 新しいパスワードが ちがいます"; return; }
+  if(!fbDb){ err.textContent = "接続できませんでした。ネットを 確認して もう一度 試してね"; return; }
+  acctBusy = true; err.textContent = "確認しています…";
+  try{
+    const curHash = await hashUserPass(accountName, cur);
+    if(curHash !== accountPassHash){ acctBusy = false; err.textContent = "いまのパスワードが ちがいます"; return; }
+    const newHash = await hashUserPass(accountName, p1);
+    const ref = await userDocRef(accountName);
+    await ref.update({ passHash: newHash });
+    setAccountLogin(accountName, newHash);
+    document.getElementById("acctPwCur").value = ""; document.getElementById("acctPwNew1").value = ""; document.getElementById("acctPwNew2").value = "";
+    err.textContent = "";
+    document.getElementById("acctPwBox").classList.add("hidden");
+    log("🔑 パスワードを 変更した");
+  }catch(e){ err.textContent = "変更できませんでした。接続を 確認して もう一度 試してね"; }
+  acctBusy = false;
+});
+
 /* ---------- 起動 ---------- */
 function finishBoot(){
   if(shouldAskName()){ // 初回起動: まず端末を使う人の名前を聞いてから水槽へ
@@ -8705,6 +9166,7 @@ function finishBoot(){
     roomConnTimer = setTimeout(hideRoomConn, 3000);
   }
   if(screen==="main" && S) setTimeout(()=>{ try{ say(pickWithName(LINES.boot, LINES.bootName, 0.85)); }catch(e){} }, 600);
+  if(!acctGateDone && screen!=="dead"){ try{ runAccountGate(); }catch(e){} } // ユーザーアカウントの確認（未登録→登録／登録済みで未ログイン→ログイン。届かなくても起動は止めない）
 }
 screen = "gate"; showScreen();
 drawTank();
