@@ -446,6 +446,12 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
 .goodsImg.draggable{pointer-events:auto;touch-action:none}
 .goodsImg.feederImg{z-index:1}
 .goodsImg.dragging{z-index:9;cursor:grabbing;filter:drop-shadow(0 4px 8px rgba(20,40,60,.45))}
+/* ペット（お店で買って「出す」と水槽内をゆっくり漂う小さな生き物・乗り物）:
+   家具（z-index 1）より上・メインキャラ（同 2）より下の層に描くため、
+   z-index は家具と同じ 1 にして、DOM の並び順（renderPets が毎フレーム
+   末尾へ付け直す）で家具より手前に保つ。タップ判定は水槽側のポインタ
+   ハンドラで行うので、ペット自身は pointer-events:none（世話の操作を邪魔しない） */
+.petImg{position:absolute;z-index:1;transform:translate(-50%,-50%);image-rendering:pixelated;pointer-events:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none;transition:opacity .35s ease}
 .device.placing .goodsImg.draggable{z-index:1;cursor:grab;filter:drop-shadow(0 0 5px rgba(255,255,255,.85))}
 .device.placing .goodsImg.draggable.dragging{z-index:9}
 .goodsPellet{position:absolute;z-index:0;width:3.4%;transform:translate(-50%,-50%);image-rendering:pixelated;pointer-events:none}
@@ -614,6 +620,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
 .letterItem .lHead .lDate{margin-top:0}
 /* 送信トレイの既読状態（見出しの右端。既読は緑、未読は控えめな色） */
 .letterItem .lReadState{margin-left:auto;font-size:3.6cqw;font-weight:800;flex:0 0 auto}
+.letterItem .lDest{font-size:3.9cqw;font-weight:800;color:#7a4a86;flex:0 1 auto;min-width:0;overflow-wrap:anywhere}
 .letterItem .lReadState.done{color:#2e9e5b}
 .letterItem .lReadState.wait{color:#8a6a7a}
 .letterItem .lDetail{display:flex;gap:3cqw;margin-top:2cqw}
@@ -1018,7 +1025,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
       <div class="rbText" id="replyBannerText"></div>
       <div class="row" style="margin-top:1.5cqw"><button id="btnReplyCancel">返信を やめる（宛先を 入れ直す）</button></div>
     </div>
-    <input id="msgToInput" type="text" placeholder="相手の合言葉（4文字以上・日本語もOK）" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="ja">
+    <input id="msgToInput" type="text" placeholder="相手のユーザー名（アカウントの名前）" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="ja">
     <input id="msgBody" type="text" placeholder="メッセージ（100文字まで）" maxlength="100" autocomplete="off" lang="ja" style="margin-top:2cqw">
     <div class="setRow"><span class="lab">餌を添える</span><select id="msgGiftSel"><option value="">（なし）</option><option value="ケーキ">ケーキ</option><option value="せんべい">せんべい</option><option value="ラーメン">ラーメン</option></select></div>
     <div class="setRow"><span class="lab">アイテムを添える</span><button id="btnMsgItemPick">アイテムを選ぶ</button></div>
@@ -1030,7 +1037,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
     <div class="gateErr" id="msgErr"></div>
     <div class="setMsg" id="msgSendMsg"></div>
     <div class="row" style="margin-top:2cqw"><button id="btnMsgSend" class="primary">この内容で 送る</button></div>
-    <div class="row"><button id="btnLetterBack" class="primary">もどる</button></div>
+    <div class="row" style="margin-top:3cqw"><button id="btnLetterBack" class="primary">もどる</button></div>
   </section>
   <!-- お手紙の送信アニメーション用オーバーレイ（中身は JS が送信成功時に作る） -->
   <div id="sendFx" class="hidden" aria-hidden="true"></div>
@@ -1052,9 +1059,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
   <section class="screen hidden" id="shopScreen">
     <h2>🛒 お店</h2>
     <div class="setRow"><span class="lab">ポイント</span><b class="ptsVal" id="shopPoints">0P</b></div>
-    <div class="setNote">あそぶモードの ゲームで ポイントを 貯めて、家具と 壁紙と おくすりと グッズを 買おう。</div>
+    <div class="setNote">あそぶモードの ゲームで ポイントを 貯めて、家具と 壁紙と おくすりと グッズと ペットを 買おう。</div>
     <div class="row" style="margin-top:2cqw"><button id="btnShopToCatalog">インテリア図鑑を 見る</button></div>
-    <div class="row shopTabs" style="margin-top:2cqw"><button id="btnShopTabFn" class="tabOn">家具</button><button id="btnShopTabWp">壁紙</button><button id="btnShopTabMed">おくすり</button><button id="btnShopTabGoods">グッズ</button></div>
+    <div class="row shopTabs" style="margin-top:2cqw"><button id="btnShopTabFn" class="tabOn">家具</button><button id="btnShopTabWp">壁紙</button><button id="btnShopTabMed">おくすり</button><button id="btnShopTabGoods">グッズ</button><button id="btnShopTabPet" style="grid-column:1/-1">ペット</button></div>
     <div id="shopFnPane">
       <div class="setSec">家具（100種）</div>
       <div class="setNote">買った家具は「水槽に置く」で 置けます。置いた家具の 移動・回転は、おへやの「配置変更」から できます。</div>
@@ -1075,6 +1082,12 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
       <div class="setSec">グッズ</div>
       <div class="itemGrid" id="shopGoodsGrid"></div>
       <div class="setMsg" id="goodsMsg"></div>
+    </div>
+    <div id="shopPetPane" class="hidden">
+      <div class="setSec">ペット（8種）</div>
+      <div class="setNote">買ったペットは「持ち物」のペット欄から 出したり しまったり できるよ。出しているペットは 水槽の中を ゆっくり 漂うよ。</div>
+      <div class="itemGrid" id="shopPetGrid"></div>
+      <div class="setMsg" id="petMsg"></div>
     </div>
     <div class="setSec">カラーチェンジ</div>
     <div class="row" style="margin-top:1.5cqw"><button id="btnColorChange">🎨 カラーチェンジ（300P）</button></div>
@@ -1120,7 +1133,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
   </section>
   <section class="screen hidden" id="arrangeScreen">
     <h2>🎒 持ち物</h2>
-    <div class="row arrTabs" style="margin-top:2cqw"><button id="btnArrTabFn" class="tabOn">家具</button><button id="btnArrTabWp">壁紙</button><button id="btnArrTabMed">おくすり</button><button id="btnArrTabGoods">グッズ</button></div>
+    <div class="row arrTabs" style="margin-top:2cqw"><button id="btnArrTabFn" class="tabOn">家具</button><button id="btnArrTabWp">壁紙</button><button id="btnArrTabMed">おくすり</button><button id="btnArrTabGoods">グッズ</button><button id="btnArrTabPet" style="grid-column:1/-1">ペット</button></div>
     <div class="setMsg" id="arrGiftMsg"></div>
     <div id="arrFnPane">
       <div class="setSec">家具</div>
@@ -1144,6 +1157,12 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
       <div class="itemGrid" id="arrGoodsGrid"></div>
       <div class="setMsg" id="arrGoodsMsg"></div>
     </div>
+    <div id="arrPetPane" class="hidden">
+      <div class="setSec">ペット</div>
+      <div class="setNote">「出す」と 水槽の中を ゆっくり 漂うよ。同時に 出せるのは 3匹までだよ。</div>
+      <div class="itemGrid" id="arrPetGrid"></div>
+      <div class="setMsg" id="arrPetMsg"></div>
+    </div>
     <div class="row" style="margin-top:2.4cqw"><button id="btnArrBack" class="primary">もどる</button></div>
   </section>
   <div id="arrFnPop" class="hidden">
@@ -1155,13 +1174,13 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
       <div class="popBtns"><button id="btnArrPopGift">友達に送る</button></div>
     </div>
   </div>
-  <!-- アイテムプレゼント送信ウィンドウ: 送るアイテムと宛先の合言葉を確認して送る -->
+  <!-- アイテムプレゼント送信ウィンドウ: 送るアイテムと宛先のユーザー名を確認して送る -->
   <div id="giftSendPop" class="hidden" role="dialog" aria-modal="true" aria-label="友達に送る">
     <div class="popCard">
       <img id="giftSendImg" alt="">
       <div id="giftSendName"></div>
-      <div class="setNote">送る相手の合言葉を 入れてね。</div>
-      <input id="giftPassInput" type="text" placeholder="相手の合言葉（4文字以上・日本語もOK）" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="ja">
+      <div class="setNote">送る相手のユーザー名を 入れてね。</div>
+      <input id="giftPassInput" type="text" placeholder="相手のユーザー名（アカウントの名前）" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="ja">
       <input id="giftMsgInput" type="text" placeholder="メッセージ（任意・100文字まで）" maxlength="100" autocomplete="off" lang="ja">
       <div class="setNote">メッセージを 書くと、アイテム付きの お手紙として 届くよ。書かないと アイテムだけが 届きます。</div>
       <div class="gateErr" id="giftErr"></div>
@@ -1233,6 +1252,7 @@ const ASSET_GROUP_FILES = {
   "wp-b": "assets/bundle-wp-b.json",
   "wp-c": "assets/bundle-wp-c.json",
   "wp-d": "assets/bundle-wp-d.json",
+  pets: "assets/bundle-pets.json",
   game: "assets/bundle-game.json",
   slotp1: "assets/bundle-slotp1.json",
   slotp2: "assets/bundle-slotp2.json",
@@ -1252,6 +1272,7 @@ function assetGroupOf(path){
   }
   if(path.indexOf("assets/fn/") === 0) return "fn";
   if(path.indexOf("assets/wp-") === 0) { const wm = /wp-(\d+)\.webp/.exec(path); const wn = wm ? +wm[1] : 0; return wn === 35 ? "wp-d" : (wn >= 33 ? "wp-c" : (wn >= 31 ? "wp-b" : "wp-a")); }
+  if(path.indexOf("assets/pet-") === 0) return "pets";
   if(path.indexOf("assets/slot-plate-b1") === 0) return "slotp1";
   if(path.indexOf("assets/slot-plate-b2") === 0) return "slotp2";
   if(path.indexOf("assets/slot-plate-b3") === 0) return "slotp3";
@@ -1320,14 +1341,14 @@ function loadAssetGroup(name){
   }).catch(()=>{ ASSET_GROUP_STATE[name] = "done"; flushAssets(); });
 }
 loadAssetGroup("core");
-loadAssetGroup("fn"); loadAssetGroup("wp-a"); loadAssetGroup("wp-b"); loadAssetGroup("wp-c"); loadAssetGroup("wp-d"); loadAssetGroup("game"); loadAssetGroup("slotp1"); loadAssetGroup("slotp2"); loadAssetGroup("slotp3"); // 起動時は必須UI素材（卵・餌・うんち・死神・手紙アイコン）だけを先に読む
+loadAssetGroup("fn"); loadAssetGroup("wp-a"); loadAssetGroup("wp-b"); loadAssetGroup("wp-c"); loadAssetGroup("wp-d"); loadAssetGroup("pets"); loadAssetGroup("game"); loadAssetGroup("slotp1"); loadAssetGroup("slotp2"); loadAssetGroup("slotp3"); // 起動時は必須UI素材（卵・餌・うんち・死神・手紙アイコン）だけを先に読む
 
 /* ============================================================
 CONFIG — 調整値はここに集約。表示は iPhone フルスクリーン（100dvh）前提で、
 水槽ロジカル座標は 320×156 を画面いっぱいに引き伸ばして使う。
 ============================================================ */
 /* アプリのバージョン（画面右下に小さく表示する。上げる時はここだけ変える） */
-const APP_VERSION = "v2.13";
+const APP_VERSION = "v2.14";
 try{ document.getElementById("versionTag").textContent = APP_VERSION; }catch(e){}
 /* ---------- 起動時の自動アップデート確認 ----------
    ページを開いた時に、キャッシュを使わず自分のHTMLを取り直して
@@ -2226,6 +2247,36 @@ const MEDS = [
 ];
 function medById(id){ return MEDS.find(m=>m.id===id) || null; }
 function medStockOf(id){ return (S && S.medStock && typeof S.medStock[id]==="number" && S.medStock[id]>0) ? Math.floor(S.medStock[id]) : 0; }
+/* ---------- ペット（お店で買える小さな仲間たち・8種） ----------
+   家具・壁紙と同じ「買ったら所有する」方式の新カテゴリ。所有は
+   S.ownedpets（id配列）、水槽に出しているペットは S.petsOut（id配列）で、
+   どちらも S に持つのでセーブ（共有含む）へそのまま保存され、家族の画面
+   でも同じペットが出る。同時に出せるのは最大3匹まで（PET_OUT_MAX）。
+   出しているペットは水槽内をゆっくり漂い（renderPets）、4コマの
+   パラパラ漫画（assets/pet-<id>-0〜3.png・実ファイル）を約280ms間隔で
+   ループする。進行方向への左右反転は flip:true の種類だけ（魚・ちび
+   ウーパー・潜水艦）。蝶々とUFOは反転しない。
+   プレゼントも家具・壁紙と同等に送れる（出しているペットは送れない） */
+const PET_LIST = [
+  { id:"fish-orange", name:"オレンジのさかな", price:800,  flip:true },
+  { id:"fish-blue",   name:"あおいさかな",     price:800,  flip:true },
+  { id:"fish-pink",   name:"ピンクのさかな",   price:800,  flip:true },
+  { id:"butterfly",   name:"ちょうちょ",       price:1000, flip:false },
+  { id:"upa-pink",    name:"ちびウーパー（ピンク）", price:1600, flip:true },
+  { id:"upa-white",   name:"ちびウーパー（しろ）",   price:1600, flip:true },
+  { id:"submarine",   name:"せんすいかん",     price:2400, flip:true },
+  { id:"ufo",         name:"UFO",              price:3000, flip:false }
+];
+const PET_OUT_MAX = 3; // 水槽に同時に出せるペットの上限（3匹まで）
+function petById(id){ return PET_LIST.find(p=>p.id===id) || null; }
+function petImgPath(id, frame){ return "assets/pet-" + id + "-" + frame + ".png"; }
+const PET_FRAME_IMGS = {}; // ペットid -> 4コマ分の Image 配列（初めて出す時に作る）
+function petFrames(id){
+  if(!PET_FRAME_IMGS[id]) PET_FRAME_IMGS[id] = [0,1,2,3].map(i=>assetImg(petImgPath(id, i)));
+  return PET_FRAME_IMGS[id];
+}
+function petOwned(id){ return !!(S && Array.isArray(S.ownedpets) && S.ownedpets.indexOf(id)>=0); }
+function petIsOut(id){ return !!(S && Array.isArray(S.petsOut) && S.petsOut.indexOf(id)>=0); }
 function ensureShopFields(){
   if(!S) return;
   if(typeof S.points!=="number" || !(S.points>=0)) S.points = 0;
@@ -2255,6 +2306,15 @@ function ensureShopFields(){
     if(typeof S.goodsStock[g.id]!=="number" || !(S.goodsStock[g.id]>=0)) S.goodsStock[g.id] = 0;
     if(typeof S.goodsUntil[g.id]!=="number" || !(S.goodsUntil[g.id]>=0)) S.goodsUntil[g.id] = 0;
   }
+  /* ペットの所有・出しているペット（旧セーブ互換: 無ければ空で用意する）。
+     一覧に無いidは所持から外し、出しているペットは所有しているものだけに絞る */
+  if(!Array.isArray(S.ownedpets)) S.ownedpets = [];
+  if(!Array.isArray(S.petsOut)) S.petsOut = [];
+  { const validPet = {}; for(const p of PET_LIST) validPet[p.id] = true;
+    S.ownedpets = S.ownedpets.filter(id=>!!validPet[id]);
+    /* 上限は3匹まで: 旧セーブや共有同期で4匹以上になっていたら
+       先頭3匹だけを残し、残りは自動でしまう（所有はそのまま） */
+    S.petsOut = S.petsOut.filter(id=>!!validPet[id] && S.ownedpets.indexOf(id)>=0).slice(0, PET_OUT_MAX); }
   if(!S.feederPos || typeof S.feederPos!=="object") S.feederPos = { x: 258, y: 110, r: 0, f: 0, s: 1, z: 0 }; // 自動餌やり機の表示位置（配置モードで変更でき、セーブに保存される）
   if(typeof S.feederPos.z!=="number" || !(S.feederPos.z>=0)) S.feederPos.z = 0; // 家具との重なり位置（奥から数えた順番。0＝一番奥。配置モードで決めた順序を通常画面でも保つため feederPos と一緒に保存する）
 }
@@ -2531,6 +2591,120 @@ function renderGoods(){
   } else if(goodsFeederEl) goodsFeederEl.style.display = "none";
   goodsFrameIx = fi;
 }
+/* ---------- ペットの水槽内表示（出しているペットが ゆっくり漂う） ----------
+   グッズと同じくキャラのスプライト方式で、4コマの画像を約280ms間隔で
+   コマ送りする。動きはペットごとに実行時だけの状態（petStates）で持ち、
+   保存はしない（保存されるのは S.petsOut の「出しているかどうか」だけ）。
+   ・漂い: 遅い速度でランダムな目標点へ向かい、着いたら次の目標を選ぶ。
+     範囲は水槽の表示範囲内だけ（下端はステータス帯に重ならないよう
+     robotPatrolY と同じ実測で制限する）。
+   ・反転: flip の種類だけ、進む向き（xの増減）に合わせて左右反転する。
+   ・タップで隠れる: ペットをタップすると メインキャラの後ろへ隠れ
+     （キャラの位置へ寄って姿を消す）、数秒たつと また出てきて漂いに戻る。
+     隠れている間も「出している」状態（S.petsOut）は変わらない。
+     タップ判定は水槽のポインタハンドラ側で行い（ペット自身は
+     pointer-events:none）、メインキャラと重なる場所のタップは
+     キャラ側の反応を優先する（キャラの表示矩形内なら隠れない） */
+const petStates = new Map(); // ペットid -> { el, x, y, tx, ty, face, phase, hideUntil, last, fi }
+function petMaxCenterY(el){
+  /* ペットの中心y（論理座標）の下限: ステータス帯（パラメーター帯）の
+     上端より上に、ペットの下端が届かない位置まで。実測できない時は
+     帯の CSS上の最小の高さぶんを空ける（robotPatrolY と同じ考え方） */
+  let maxY = 108;
+  try{
+    const tr = tankEl.getBoundingClientRect();
+    if(tr.height > 0){
+      let floorY = 156;
+      const stEl = document.getElementById("status");
+      if(stEl){ const sr = stEl.getBoundingClientRect(); if(sr.height > 0) floorY = Math.min(floorY, (sr.top - tr.top) / tr.height * 156); }
+      const devW = tankEl.clientWidth || tr.width;
+      const botMin = (Math.max(60, devW * 0.15) + Math.max(44, devW * 0.115)) / tr.height * 156; // ボタン帯＋ステータス帯の最小の高さ
+      floorY = Math.min(floorY, 156 - botMin);
+      const er = el.getBoundingClientRect();
+      const halfH = er.height > 0 ? (er.height / 2) / tr.height * 156 : 10; // ペットの半分の高さ（論理座標）
+      maxY = Math.min(112, floorY - halfH - 2);
+    }
+  }catch(e){}
+  return Math.max(64, maxY);
+}
+function pickPetTarget(st){
+  const maxY = petMaxCenterY(st.el);
+  st.tx = 20 + Math.random() * 280; // 中心xは 20〜300（幅10%の半分ぶん端を空ける）
+  st.ty = 30 + Math.random() * Math.max(10, maxY - 30);
+}
+function renderPets(){
+  if(typeof tankEl==="undefined" || !tankEl || !S) return;
+  const now = Date.now();
+  const fi = Math.floor(now / 280) % 4; // 4コマを約280ms間隔でループ
+  /* 表示側でも最大3匹までに制限する（petsOut が4匹以上でも、
+     先頭から有効な3匹だけを表示する） */
+  const outAll = Array.isArray(S.petsOut) ? S.petsOut : [];
+  const out = [];
+  for(const oid of outAll){ if(petById(oid) && petOwned(oid) && out.indexOf(oid) < 0){ out.push(oid); if(out.length >= PET_OUT_MAX) break; } }
+  const seen = new Set();
+  for(const id of out){
+    const def = petById(id);
+    if(!def || !petOwned(id)) continue;
+    seen.add(id);
+    let st = petStates.get(id);
+    if(!st){
+      const el = assetImg(petImgPath(id, 0));
+      el.className = "petImg"; el.alt = ""; el.draggable = false;
+      tankEl.appendChild(el);
+      st = { el: el, x: 60 + Math.random() * 200, y: 44 + Math.random() * 56, tx: 0, ty: 0, face: 1, phase: "drift", hideUntil: 0, last: now, fi: -1 };
+      pickPetTarget(st);
+      petStates.set(id, st);
+    }
+    let dt = (now - st.last) / 1000; st.last = now;
+    if(dt < 0) dt = 0; if(dt > 0.06) dt = 0.06;
+    if(st.phase === "hiding" || st.phase === "hidden"){
+      /* 隠れる／隠れている間は メインキャラの位置に重なる（キャラが
+         動けば一緒に付いていく）。hidden では姿が見えない */
+      const cx = (typeof pos!=="undefined" && pos) ? pos.x : 160;
+      const cy = (typeof pos!=="undefined" && pos) ? pos.y : 82;
+      const dx = cx - st.x, dy = cy - st.y, d = Math.hypot(dx, dy);
+      const step = 95 * dt; // 漂いより速く、キャラの後ろへ寄る
+      if(d <= step || d < 5){ st.x = cx; st.y = cy; }
+      else { st.x += dx / d * step; st.y += dy / d * step; }
+      if(st.phase === "hiding" && d < 7){
+        st.phase = "hidden";
+        st.hideUntil = now + 3200 + Math.random() * 2400; // 数秒（約3〜6秒）隠れてから出てくる
+        st.el.style.opacity = "0";
+      }
+      if(st.phase === "hidden" && now >= st.hideUntil){
+        st.phase = "drift";
+        st.el.style.opacity = "";
+        pickPetTarget(st); // 出てきたら また漂い始める
+      }
+    } else {
+      /* 漂い: 目標へ ゆっくり進み、近づいたら次の目標を選ぶ */
+      const dx = st.tx - st.x, dy = st.ty - st.y, d = Math.hypot(dx, dy);
+      if(d < 5) pickPetTarget(st);
+      else {
+        const sp = 8.5; // ゆっくり（論理座標で約8.5/秒）
+        st.x += dx / d * sp * dt;
+        st.y += dy / d * sp * dt + Math.sin(now / 900 + st.tx) * 1.6 * dt; // ほんの少し上下に揺れる
+        if(dx > 1.5) st.face = 1; else if(dx < -1.5) st.face = -1;
+      }
+      const maxY = petMaxCenterY(st.el);
+      if(st.y > maxY) st.y = maxY;
+      if(st.y < 22) st.y = 22;
+      if(st.x < 20) st.x = 20;
+      if(st.x > 300) st.x = 300;
+    }
+    if(st.fi !== fi){ const s = petFrames(id)[fi].src; if(s) st.el.src = s; st.fi = fi; }
+    st.el.style.width = "10%";
+    st.el.style.left = (st.x / 320 * 100) + "%";
+    st.el.style.top = (st.y / 156 * 100) + "%";
+    st.el.style.transform = "translate(-50%,-50%)" + ((def.flip && st.face < 0) ? " scaleX(-1)" : "");
+    tankEl.appendChild(st.el); // 家具（z-index 1同士）より手前に保つため、毎フレーム末尾へ付け直す（キャラは z-index 2 で つねに上）
+  }
+  for(const pair of Array.from(petStates)){
+    if(!seen.has(pair[0])){ pair[1].el.remove(); petStates.delete(pair[0]); }
+  }
+}
+/* ペットのタップ判定は、水槽タッチの定義（tankEl の確定）より後ろで
+   登録する（この時点では tankEl が未定義のため、末尾の登録ブロック参照） */
 /* 餌やり機のドラッグ（配置モード中だけ。家具の attachFnDrag と同じ操作感:
    ドラッグで移動、タップで90°回転＋一周で反転。「しまう」対象ではないので
    片付けはしない。位置・向きは S.feederPos に保存される） */
@@ -2765,10 +2939,10 @@ function togglePlace(id){
 /* ---------- お店 ---------- */
 let shopReturn = "settings", catReturn = "settings", catSel = null;
 /* お店の表示タブ: 「家具」と「壁紙」のボタンで切り替え、選んだ方の一覧だけ出す */
-let shopTab = "fn"; // "fn" | "wp" | "med" | "goods"
+let shopTab = "fn"; // "fn" | "wp" | "med" | "goods" | "pet"
 /* 購入確認: 商品をタップすると即購入ではなく確認状態になり、「かう」を
    押して初めて購入が成立する。「やめる」で何もせず確認を閉じる */
-let shopConfirm = null; // null | { kind:"fn", id:数値 } | { kind:"wp", id:文字列 } | { kind:"med", id:文字列 } | { kind:"goods", id:文字列 }
+let shopConfirm = null; // null | { kind:"fn", id:数値 } | { kind:"wp", id:文字列 } | { kind:"med", id:文字列 } | { kind:"goods", id:文字列 } | { kind:"pet", id:文字列 }
 /* カラーチェンジ: 300Pで その子の色を 色相を大きく回す大胆な色替え
    （SHOP_COLORS）へ 1回だけ変更できる。色を選んだ時点で支払いと適用が
    同時に行われ、S.shopColor を書き換えて保存する（共有セーブにもそのまま
@@ -2788,15 +2962,17 @@ function rollSpeciesExcept(curId){
   return s;
 }
 function syncShopTabs(){
-  /* お店のカテゴリは 家具／壁紙／おくすり／グッズ の4つ。選んだ方の欄だけ出す */
+  /* お店のカテゴリは 家具／壁紙／おくすり／グッズ／ペット の5つ。選んだ方の欄だけ出す */
   document.getElementById("shopFnPane").classList.toggle("hidden", shopTab !== "fn");
   document.getElementById("shopWpPane").classList.toggle("hidden", shopTab !== "wp");
   document.getElementById("shopMedPane").classList.toggle("hidden", shopTab !== "med");
   document.getElementById("shopGoodsPane").classList.toggle("hidden", shopTab !== "goods");
+  document.getElementById("shopPetPane").classList.toggle("hidden", shopTab !== "pet");
   document.getElementById("btnShopTabFn").classList.toggle("tabOn", shopTab === "fn");
   document.getElementById("btnShopTabWp").classList.toggle("tabOn", shopTab === "wp");
   document.getElementById("btnShopTabMed").classList.toggle("tabOn", shopTab === "med");
   document.getElementById("btnShopTabGoods").classList.toggle("tabOn", shopTab === "goods");
+  document.getElementById("btnShopTabPet").classList.toggle("tabOn", shopTab === "pet");
 }
 function openShop(from){
   if(!S) return;
@@ -2808,6 +2984,7 @@ function openShop(from){
   const rbMsg0 = document.getElementById("rebornMsg"); if(rbMsg0) rbMsg0.textContent = "";
   const medMsg0 = document.getElementById("medMsg"); if(medMsg0) medMsg0.textContent = "";
   const goodsMsg0 = document.getElementById("goodsMsg"); if(goodsMsg0) goodsMsg0.textContent = "";
+  const petMsg0 = document.getElementById("petMsg"); if(petMsg0) petMsg0.textContent = "";
   screen = "shop"; buildShop(); showScreen();
 }
 function buildShop(){
@@ -2909,6 +3086,28 @@ function buildShop(){
     }
     const goodsGrid = document.getElementById("shopGoodsGrid");
     if(goodsGrid){ goodsGrid.innerHTML = gh; resolveThumbs(goodsGrid); }
+  }
+  /* ペット欄: 8種つねに表示する（おくすり・グッズと同じ）。カードは
+     1コマ目の画像＋名前＋価格。未所有は「かう／やめる」確認式で買い、
+     買うと所有（S.ownedpets）になるだけ（配置モードへの遷移はしない）。
+     所有済みは状態（出している／もっている）だけを出す。出す／しまうの
+     操作は持ち物画面のペットタブで行う */
+  {
+    let ph = "";
+    for(const p of PET_LIST){
+      const owned = petOwned(p.id);
+      const pconf = !owned && shopConfirm && shopConfirm.kind==="pet" && shopConfirm.id===p.id;
+      const afford = inf || S.points >= p.price;
+      ph += '<div class="itemCard"' + (owned ? "" : ' data-buy="pet" data-id="' + p.id + '"') + '><img data-thumb="' + petImgPath(p.id, 0) + '" alt="" loading="lazy"><div class="icName">' + p.name + '</div>'
+        + (owned
+          ? '<div class="icNo">' + (petIsOut(p.id) ? "出しているよ" : "もっている") + '</div>'
+          : pconf
+            ? '<div class="buyRow"><button class="buy" data-act="buypet2" data-id="' + p.id + '">かう</button><button data-act="buycancel">やめる</button></div>'
+            : '<button class="buy" data-act="buypet" data-id="' + p.id + '"' + (afford ? '' : ' disabled') + '>' + p.price + 'P</button>')
+        + '</div>';
+    }
+    const petGrid = document.getElementById("shopPetGrid");
+    if(petGrid){ petGrid.innerHTML = ph; resolveThumbs(petGrid); }
   }
   /* カラーチェンジ欄: 今のお店カラーと残高に合わせて表示を更新する。
      300P未満（無限モード以外）ではボタンを押せなくして変更できないようにする */
@@ -3020,6 +3219,11 @@ function shopGridClick(e){
         if(!gg || (!pointsInfinite() && S.points < gg.price)) return; // 買えない グッズは確認を出さない
         shopConfirm = { kind:"goods", id: cid };
       }
+      else if(bk==="pet"){
+        const pp = petById(cid);
+        if(!pp || petOwned(cid) || (!pointsInfinite() && S.points < pp.price)) return; // 買えない・所有済みの ペットは確認を出さない
+        shopConfirm = { kind:"pet", id: cid };
+      }
       else shopConfirm = bk==="fn" ? { kind:"fn", id: parseInt(cid,10) } : { kind:"wp", id: cid };
       blip(760,.05,"sine",.08,0);
       buildShop();
@@ -3093,11 +3297,25 @@ function shopGridClick(e){
     buildShop();
     if(msg){ const gm3 = document.getElementById("goodsMsg"); if(gm3) gm3.textContent = msg; }
   }
+  else if(act==="buypet"){ shopConfirm = { kind:"pet", id: id }; blip(760,.05,"sine",.08,0); buildShop(); } // 確認を出すだけ（まだ買わない）
+  else if(act==="buypet2"){
+    shopConfirm = null;
+    const p = petById(id);
+    if(!p || petOwned(id) || (!pointsInfinite() && S.points < p.price)){ buildShop(); return; }
+    if(!pointsInfinite()) S.points -= p.price; S.ownedpets.push(id);
+    save();
+    coinSound(); // 購入成立: コインのチャリチャリーン
+    log("🛒 ペット「" + p.name + "」を買った（" + p.price + "P）");
+    buildShop(); // 家具と違って配置モードへは移らず、お店に留まる（出す操作は持ち物から）
+    const pm2 = document.getElementById("petMsg");
+    if(pm2) pm2.textContent = "「" + p.name + "」を 買ったよ！「持ち物」のペット欄から 出せるよ。";
+  }
 }
 document.getElementById("shopFnGrid").addEventListener("click", shopGridClick);
 document.getElementById("shopWpGrid").addEventListener("click", shopGridClick);
 document.getElementById("shopMedGrid").addEventListener("click", shopGridClick);
 document.getElementById("shopGoodsGrid").addEventListener("click", shopGridClick);
+document.getElementById("shopPetGrid").addEventListener("click", shopGridClick);
 document.getElementById("btnShopBack").addEventListener("click", ()=>{
   ensureAudio();
   screen = shopReturn; showScreen();
@@ -3109,6 +3327,7 @@ document.getElementById("btnShopTabFn").addEventListener("click", ()=>{ ensureAu
 document.getElementById("btnShopTabWp").addEventListener("click", ()=>{ ensureAudio(); shopTab = "wp"; shopConfirm = null; buildShop(); blip(760,.05,"sine",.08,0); });
 document.getElementById("btnShopTabMed").addEventListener("click", ()=>{ ensureAudio(); shopTab = "med"; shopConfirm = null; buildShop(); blip(760,.05,"sine",.08,0); });
 document.getElementById("btnShopTabGoods").addEventListener("click", ()=>{ ensureAudio(); shopTab = "goods"; shopConfirm = null; buildShop(); blip(760,.05,"sine",.08,0); });
+document.getElementById("btnShopTabPet").addEventListener("click", ()=>{ ensureAudio(); shopTab = "pet"; shopConfirm = null; buildShop(); blip(760,.05,"sine",.08,0); });
 /* カラーチェンジ: ボタンで色の選択パネルを開閉する。色を選ぶと その場で
    300Pを引いて（無限モード時は引かない）S.shopColor を書き換え、保存する。
    誕生時の色味（S.colorVar）には触らない。支払い1回につき変更は1回だけ
@@ -3271,7 +3490,7 @@ document.getElementById("btnCatToShop").addEventListener("click", ()=>{ ensureAu
      画面では家具は動かせない（attachFnDrag のガード参照）。
    ・配置データ（S.placedFn: id/x/y/r/f）の保存形式は従来のまま */
 let arrSel = null;        // 模様替え画面で選択中の家具id
-let arrTab = "fn";        // 持ち物画面の表示タブ: "fn"（家具） | "wp"（壁紙） | "med"（おくすり） | "goods"（グッズ）。お店と同じ切替ボタン
+let arrTab = "fn";        // 持ち物画面の表示タブ: "fn"（家具） | "wp"（壁紙） | "med"（おくすり） | "goods"（グッズ） | "pet"（ペット）。お店と同じ切替ボタン
 let arrWpSel = null;      // 模様替え画面（壁紙タブ）で選択中の壁紙id
 let placeMode = false;    // 配置モード中かどうか
 let placeReturn = "arrange"; // 配置モードの「決定」で戻る画面
@@ -3298,10 +3517,12 @@ function syncArrTabs(){
   document.getElementById("arrWpPane").classList.toggle("hidden", arrTab !== "wp");
   document.getElementById("arrMedPane").classList.toggle("hidden", arrTab !== "med");
   document.getElementById("arrGoodsPane").classList.toggle("hidden", arrTab !== "goods");
+  document.getElementById("arrPetPane").classList.toggle("hidden", arrTab !== "pet");
   document.getElementById("btnArrTabFn").classList.toggle("tabOn", arrTab === "fn");
   document.getElementById("btnArrTabWp").classList.toggle("tabOn", arrTab === "wp");
   document.getElementById("btnArrTabMed").classList.toggle("tabOn", arrTab === "med");
   document.getElementById("btnArrTabGoods").classList.toggle("tabOn", arrTab === "goods");
+  document.getElementById("btnArrTabPet").classList.toggle("tabOn", arrTab === "pet");
 }
 function buildArrange(){
   if(!S) return;
@@ -3367,6 +3588,24 @@ function buildArrange(){
     const agg = document.getElementById("arrGoodsGrid");
     if(agg){ agg.innerHTML = gh; resolveThumbs(agg); }
   }
+  /* ペットタブ: 所有しているペットだけの一覧（未所有は出さない）。
+     各ペットに「出す／しまう」切替ボタン（同時に出せるのは3匹まで）と
+     「友達に送る」ボタン（出しているペットは送れない＝家具の
+     「配置中は送れない」と同じ扱い） */
+  {
+    let ph = "";
+    for(const p of PET_LIST){
+      if(!petOwned(p.id)) continue;
+      const isOut = petIsOut(p.id);
+      ph += '<div class="itemCard"><img data-thumb="' + petImgPath(p.id, 0) + '" alt="" loading="lazy"><div class="icName">' + p.name + '</div>'
+        + '<div class="icNo">' + (isOut ? "出している" : "しまってある") + '</div>'
+        + '<button data-act="pettoggle" data-id="' + p.id + '">' + (isOut ? "しまう" : "出す") + '</button>'
+        + (isOut ? '<button disabled>出している間は送れない</button>' : '<button data-act="giftpet" data-id="' + p.id + '">友達に送る</button>')
+        + '</div>';
+    }
+    const apg = document.getElementById("arrPetGrid");
+    if(apg){ apg.innerHTML = ph || '<div class="setNote">まだ ペットを 持っていないよ。「お店に行く」から 買ってね。</div>'; resolveThumbs(apg); }
+  }
 }
 function syncArrWpAction(){
   const box = document.getElementById("arrWpAction"); if(!box) return;
@@ -3403,7 +3642,8 @@ function closeArrFnPop(){
   document.querySelectorAll("#arrFnGrid .itemCard.sel").forEach(c=>c.classList.remove("sel"));
 }
 /* ---------- アイテムプレゼント（持ち物を友達の部屋へ送る） ----------
-   お手紙と同じ合言葉方式: 宛先は相手の合言葉ハッシュ、配送は
+   お手紙と同じユーザー名方式: 宛先は相手のユーザー名から解決した
+   部屋ハッシュ（resolveUserRoom）、配送は
    upapet_messages に kind:"item" のドキュメントを作ることで行う。
    送信ウィンドウでメッセージを書いた場合は kind:"item" ではなく、
    お手紙へのアイテム添付と同じ「アイテム付きのお手紙」（本文＋item
@@ -3420,6 +3660,7 @@ function giftItemName(type, id){
   if(type==="wp"){ const w = WP_LIST.find(x=>x.id===id); return w ? w.name : "壁紙"; }
   if(type==="med"){ const m = medById(id); return m ? m.name : "おくすり"; }
   if(type==="goods"){ const g = goodsById(id); return g ? g.name : "グッズ"; }
+  if(type==="pet"){ const p = petById(id); return p ? p.name : "ペット"; }
   return "プレゼント";
 }
 function giftItemImg(type, id){
@@ -3427,6 +3668,7 @@ function giftItemImg(type, id){
   if(type==="wp") return id ? "assets/" + id + ".webp" : "";
   if(type==="med"){ const m = medById(id); return m ? m.img : ""; }
   if(type==="goods"){ const g = goodsById(id); return g ? g.img : ""; }
+  if(type==="pet") return petById(id) ? petImgPath(id, 0) : ""; // ペットのサムネイルは1コマ目
   return "";
 }
 function giftBlockedReason(type, id){
@@ -3442,6 +3684,9 @@ function giftBlockedReason(type, id){
     if(medStockOf(id)<=0) return "在庫がないよ";
   } else if(type==="goods"){
     if(goodsStockOf(id)<=0) return "在庫がないよ";
+  } else if(type==="pet"){
+    if(!petById(id) || !petOwned(id)) return "持っていないよ";
+    if(petIsOut(id)) return "出しているペットは送れないよ。先に しまってね"; // 家具の「配置中は送れない」と同じ扱い
   }
   return "";
 }
@@ -3492,6 +3737,7 @@ async function lookupDestOwnsItem(toHash, type, id){
     if(!oS) return false;
     if(type==="fn") return Array.isArray(oS.ownedFn) && oS.ownedFn.indexOf(Number(id))>=0;
     if(type==="wp") return Array.isArray(oS.ownedWp) && oS.ownedWp.indexOf(id)>=0;
+    if(type==="pet") return Array.isArray(oS.ownedpets) && oS.ownedpets.indexOf(id)>=0;
     return false;
   }catch(e){ return false; }
 }
@@ -3501,20 +3747,25 @@ async function doSendGift(){
   if(err) err.textContent = "";
   if(!fbDb || shareMode!=="shared"){ if(err) err.textContent = "共有に つながっていないので 送れません"; return; }
   const inp = document.getElementById("giftPassInput");
-  const passText = inp ? inp.value : "";
-  if(!passText || !String(passText).trim()){ if(err) err.textContent = "相手の合言葉を 入れてね"; return; }
-  if(passLen(passText) < 4){ if(err) err.textContent = "合言葉は 4文字以上に してね"; return; }
+  const nameText = inp ? inp.value : "";
+  if(!nameText || !String(nameText).trim()){ if(err) err.textContent = "相手のユーザー名を 入れてね"; return; }
+  const destName = normUserName(nameText);
+  if(userName && destName === normUserName(userName)){ if(err) err.textContent = "自分の水槽には 送れないよ（別の お友達の名前を 入れてね）"; return; }
   const reason2 = giftBlockedReason(giftTarget.type, giftTarget.id); // 開いてから状態が変わっていたら送らない
   if(reason2){ if(err) err.textContent = reason2; return; }
   giftSending = true;
   const bs = document.getElementById("btnGiftSend"); if(bs){ bs.disabled = true; bs.textContent = "送っているよ…"; }
   const bc = document.getElementById("btnGiftCancel"); if(bc) bc.disabled = true;
   try{
-    const toHash = await hashPass(passText);
-    if(sharePassHash && toHash === sharePassHash){ if(err) err.textContent = "自分の水槽には 送れないよ（別の部屋の 合言葉を 入れてね）"; return; }
+    /* 宛先はユーザー名で解決する（見つからない／roomHash 未記録なら送らない。
+       解決した部屋が自分の部屋でも送らない） */
+    const res = await resolveUserRoom(destName);
+    if(!res){ if(err) err.textContent = "その名前のユーザーが 見つからないよ"; return; }
+    const toHash = res.roomHash;
+    if(sharePassHash && toHash === sharePassHash){ if(err) err.textContent = "自分の水槽には 送れないよ（別の お友達の名前を 入れてね）"; return; }
     const t = giftTarget;
     const name = giftItemName(t.type, t.id);
-    if(t.type==="fn" || t.type==="wp"){
+    if(t.type==="fn" || t.type==="wp" || t.type==="pet"){
       const owns = await lookupDestOwnsItem(toHash, t.type, t.id);
       if(owns){ if(err) err.textContent = name + "は もう持ってるみたい"; return; }
     }
@@ -3548,6 +3799,7 @@ async function doSendGift(){
     else if(t.type==="wp") S.ownedWp = S.ownedWp.filter(x=>x!==t.id);
     else if(t.type==="med") S.medStock[t.id] = Math.max(0, medStockOf(t.id) - 1);
     else if(t.type==="goods") S.goodsStock[t.id] = Math.max(0, goodsStockOf(t.id) - 1);
+    else if(t.type==="pet"){ S.ownedpets = S.ownedpets.filter(x=>x!==t.id); S.petsOut = S.petsOut.filter(x=>x!==t.id); }
     save(); // ローカル＋共有セーブに反映
     const sentName = name;
     closeGiftSend();
@@ -3623,6 +3875,35 @@ document.getElementById("btnArrTabFn").addEventListener("click", ()=>{ ensureAud
 document.getElementById("btnArrTabWp").addEventListener("click", ()=>{ ensureAudio(); arrTab = "wp"; syncArrTabs(); blip(760,.05,"sine",.08,0); });
 document.getElementById("btnArrTabMed").addEventListener("click", ()=>{ ensureAudio(); arrTab = "med"; syncArrTabs(); blip(760,.05,"sine",.08,0); });
 document.getElementById("btnArrTabGoods").addEventListener("click", ()=>{ ensureAudio(); arrTab = "goods"; syncArrTabs(); blip(760,.05,"sine",.08,0); });
+document.getElementById("btnArrTabPet").addEventListener("click", ()=>{ ensureAudio(); arrTab = "pet"; syncArrTabs(); blip(760,.05,"sine",.08,0); });
+/* 持ち物画面のペット「出す／しまう」: S.petsOut へ出し入れして保存する
+   （水槽の表示は renderPets が毎フレーム S.petsOut に合わせて同期する）。
+   「友達に送る」はアイテムプレゼント（openGiftSend）と共用 */
+document.getElementById("arrPetGrid").addEventListener("click", (e)=>{
+  const b = e.target.closest ? e.target.closest("button[data-act]") : null;
+  if(!b || b.disabled || !S) return;
+  ensureAudio();
+  const id = b.getAttribute("data-id");
+  if(b.getAttribute("data-act")==="pettoggle"){
+    ensureShopFields();
+    if(!petOwned(id)) return;
+    const i = S.petsOut.indexOf(id);
+    const pm = document.getElementById("arrPetMsg");
+    if(i>=0){ S.petsOut.splice(i,1); blip(620,.05,"sine",.08,0); if(pm) pm.textContent = ""; }
+    else if(S.petsOut.length >= PET_OUT_MAX){
+      /* すでに3匹出している時は 4匹目を出さず、メッセージで知らせる */
+      if(pm) pm.textContent = "水槽に出せるのは 3匹までだよ";
+      blip(300,.07,"sine",.08,0);
+      return;
+    }
+    else { S.petsOut.push(id); blip(880,.06,"sine",.1,0); if(pm) pm.textContent = ""; }
+    save(); // ローカル＋共有セーブに反映（家族の画面でも同じペットが出る）
+    buildArrange();
+  }
+  else if(b.getAttribute("data-act")==="giftpet"){
+    openGiftSend("pet", id);
+  }
+});
 /* 持ち物画面のおくすり「のむ」: お店と共用の drinkMed で飲み、一覧を更新して結果を表示する */
 document.getElementById("arrMedGrid").addEventListener("click", (e)=>{
   const b = e.target.closest ? e.target.closest("button[data-act]") : null;
@@ -4483,6 +4764,7 @@ function drawTank(){
   }
   drawPoops(); // うんちは帯に重ならない場所に残る（キャラより奥の層に描く）
   renderGoods(); // グッズ効果中は ロボット／餌やり機を水槽内に描く（4コマアニメ＋ロボットの巡回）
+  renderPets(); // 出しているペットを水槽内に描く（4コマアニメ＋ゆっくり漂う。家具より上・キャラより下の層）
   // 移動（時間帯で速さが変わる。あそぶモード中はダッシュで動き回る）
   const speedF = per==="morning"?1.35 : per==="day"?1 : per==="evening"?0.6 : 0.4;
   const playing = (typeof mode!=="undefined" && mode==="play" && !S.sleeping);
@@ -4640,7 +4922,7 @@ function hatch(){
     poops: [], poopDue: [], // うんち: poops=残っている うんち（{x, y} の配列。位置は帯に重ならない範囲でランダム）、poopDue=出る予定の時刻（ms）の配列。どちらも S 内なのでローカル／共有セーブにそのまま保存される
     mossSpots: [], mossAcc: 0, // 苔: mossSpots=生えている苔（1個ずつの斑点データ {x,y,r,sh,sd}）、mossAcc=次の1個までの「時間の貯まり」（実時間・時間単位）。誕生時は水槽が綺麗なので苔はゼロから
     bornNote: new Date().toLocaleDateString("ja-JP"), bellyZeroSince: 0, // bellyZeroSince: おなかが0になった実時刻（ms）。0でない間は0。48時間ルール（STARVE）の起点で、セーブに保存される
-    points: 0, wallpaper: "", ownedWp: [], ownedFn: [], placedFn: [] }; // ポイント／適用中の壁紙／買った壁紙・家具／水槽に置いた家具（{id,x,y}。x,yは水槽の論理座標）。全てセーブ（共有含む）に保存される
+    points: 0, wallpaper: "", ownedWp: [], ownedFn: [], placedFn: [], ownedpets: [], petsOut: [] }; // ポイント／適用中の壁紙／買った壁紙・家具／水槽に置いた家具（{id,x,y}。x,yは水槽の論理座標）／買ったペット／出しているペット。全てセーブ（共有含む）に保存される
   sulkHours=0; zeroHealthHours=0; neglectHours=0; wasSick=false; recentLines=[];
   reaper.active = false; reaper.nextSpawnAt = 0; hideReaperEl(); // 死神の出現回数・軽減は新しい S に無いので自動でリセットされる（表示だけ片付ける）
   dispDirt = 0; // 前の子の汚れ表示を引き継がない（誕生直後から水槽は綺麗に見える）
@@ -5563,12 +5845,12 @@ function blkRender(){
   }
   board.innerHTML = html;
 }
-/* 落下間隔（ms）: 序盤は 700ms でゆっくり（開始速度は従来どおり）、
-   スコアに比例して なめらかに速くなり、200P に到達する頃には
-   最速 100ms（目で追えない速さ）に届く。200P 以降は 100ms で頭打ち */
+/* 落下間隔（ms）: 序盤は 850ms でゆっくり、
+   スコアに比例して なめらかに速くなり、1000P に到達する頃に
+   最速 100ms（目で追えない速さ）に届く。1000P 以降は 100ms で頭打ち */
 function blkFallMs(){
-  const g = blockGame; if(!g) return 700;
-  return Math.max(100, Math.round(700 - g.score * 3));
+  const g = blockGame; if(!g) return 850;
+  return Math.max(100, Math.round(850 - g.score * 0.75));
 }
 function blkSchedule(){
   if(!blockGame) return;
@@ -6798,6 +7080,36 @@ document.getElementById("sbPlay").addEventListener("click", onPlayBtn);
 /* ---------- 水槽タッチ（1本指のみ。モードで振る舞いが変わる） ---------- */
 const tankEl = document.getElementById("tank");
 let activePtr = null, lastPt = null, feedSwipe = null, petStrokeAcc = 0, petHeartAcc = 0, lastCleanInt = -1;
+/* ペットのタップ判定（水槽への pointerdown を観察するだけの追加リスナ:
+   stopPropagation も preventDefault もしないので、なでる・掃除・餌やり等の
+   既存の水槽操作には一切干渉しない）。通常モードで、漂っているペットの
+   表示矩形内をタップしたら そのペットを隠す。メインキャラの表示矩形と
+   重なる場所は キャラの反応を優先して隠さない */
+tankEl.addEventListener("pointerdown", (e)=>{
+  if(screen!=="main" || !S) return;
+  if(typeof placeMode!=="undefined" && placeMode) return;
+  if(typeof mode!=="undefined" && mode!=="normal") return;
+  try{
+    const charEl = document.getElementById("char");
+    if(charEl){
+      const cr = charEl.getBoundingClientRect();
+      if(cr.width > 0 && e.clientX >= cr.left + cr.width * 0.08 && e.clientX <= cr.right - cr.width * 0.08
+         && e.clientY >= cr.top + cr.height * 0.08 && e.clientY <= cr.bottom - cr.height * 0.08) return; // キャラと重なる場所はキャラ優先
+    }
+    const ids = Array.from(petStates.keys());
+    for(let i = ids.length - 1; i >= 0; i--){ // 手前（後から出た方）から判定する
+      const st = petStates.get(ids[i]);
+      if(!st || st.phase !== "drift") continue;
+      const r = st.el.getBoundingClientRect();
+      if(r.width <= 0) continue;
+      if(e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom){
+        st.phase = "hiding"; // メインキャラの後ろへ隠れに行く
+        blip(980, .06, "sine", .07, 0);
+        break;
+      }
+    }
+  }catch(err){}
+});
 function tankPoint(e){
   const r = tankEl.getBoundingClientRect();
   return { cx:e.clientX, cy:e.clientY, px:e.clientX-r.left, py:e.clientY-r.top,
@@ -7274,6 +7586,7 @@ function subscribeShare(){
         sharedUpdatedAt = d.updatedAt;
         applyingRemote = true;
         applyPayloadString(d.data);
+        try{ applyAccountPoints(); }catch(e){} // ポイントは部屋ではなく自分のアカウントの残高を使う（友達の部屋に来ていても、部屋の主の保存で自分の残高が上書きされないように）
         saveLocal(); // 端末内の控えも最新にしておく（フォールバック用）
         applyingRemote = false;
         refreshFromRemote();
@@ -7329,7 +7642,7 @@ function updateLetterBtn(){
   const b = document.getElementById("btnLetter"); if(!b) return;
   const show = (typeof screen!=="undefined" && screen==="main" && typeof shareMode!=="undefined" && shareMode==="shared");
   b.classList.toggle("hidden", !show);
-  const n = unreadCount();
+  const n = unreadCount(); // 未読のお手紙の件数をバッジに数える
   b.classList.toggle("unread", n > 0); // 未読がある間は ぷるっと震える
   const badge = document.getElementById("letterBadge");
   if(badge){ badge.textContent = n > 0 ? String(n) : ""; badge.classList.toggle("hidden", n <= 0); }
@@ -7342,8 +7655,10 @@ function subscribeMessages(){
     msgUnsub = fbDb.collection(MSG_COLLECTION).where("to","==",sharePassHash).onSnapshot(snap=>{
       try{
         const allList = [];
-        snap.forEach(doc=>{ const d = doc.data() || {}; allList.push({ id: doc.id, from: d.from || d.fromName || "だれか", fromName: d.fromName || d.from || "", fromPet: d.fromPet || "", fromHash: d.fromHash || null, body: d.body || "", photo: d.photo || null, at: d.at || 0, read: !!d.read, readBy: d.readBy || "", readByPet: d.readByPet || "", readAt: d.readAt || 0, readNotified: !!d.readNotified, gift: d.gift || null, giftTaken: !!d.giftTaken, kind: d.kind || "", item: (d.item && typeof d.item==="object") ? d.item : null, itemTaken: !!d.itemTaken }); });
+        snap.forEach(doc=>{ const d = doc.data() || {}; allList.push({ id: doc.id, from: d.from || d.fromName || "だれか", fromName: d.fromName || d.from || "", fromPet: d.fromPet || "", fromHash: d.fromHash || null, body: d.body || "", photo: d.photo || null, at: d.at || 0, read: !!d.read, readBy: d.readBy || "", readByPet: d.readByPet || "", readAt: d.readAt || 0, readNotified: !!d.readNotified, gift: d.gift || null, giftTaken: !!d.giftTaken, kind: d.kind || "", item: (d.item && typeof d.item==="object") ? d.item : null, itemTaken: !!d.itemTaken, expiresAt: d.expiresAt || 0 }); });
         allList.sort((a,b)=>b.at - a.at); // 新しい順
+        /* 廃止したマッチング機能の名残ドキュメント（kind:"match"／"match-ok"）が
+           残っていたら、お手紙としては扱わない（下の list 構築で除外する） */
         /* アイテムプレゼント（kind:"item"）はお手紙一覧には出さず、持ち物へ
            自動追加してドキュメントを削除する（二重受取防止は itemGrantedIds
            ＋削除の二段構え）。既に持っている家具・壁紙が届いたら追加せず破棄 */
@@ -7361,6 +7676,7 @@ function subscribeMessages(){
               else if(t==="wp"){ if(iid && WP_LIST.some(x=>x.id===iid) && S.ownedWp.indexOf(iid)<0){ S.ownedWp.push(iid); added = true; } }
               else if(t==="med"){ if(medById(iid)){ S.medStock[iid] = medStockOf(iid) + 1; added = true; } }
               else if(t==="goods"){ if(goodsById(iid)){ S.goodsStock[iid] = goodsStockOf(iid) + 1; added = true; } }
+              else if(t==="pet"){ if(petById(iid) && S.ownedpets.indexOf(iid)<0){ S.ownedpets.push(iid); added = true; } }
               if(added){
                 pushGiftNotice({ from: (m.fromName || m.from || "だれか"), type: t, id: iid, at: Date.now() }); // お手紙画面を開いた時にウインドウで知らせるための未表示通知（共有セーブに記録される）
                 saveLocal(); scheduleShareSave();
@@ -7376,7 +7692,7 @@ function subscribeMessages(){
             if(fbDb){ try{ fbDb.collection(MSG_COLLECTION).doc(m.id).delete().catch(()=>{}); }catch(e){} }
           }
         }
-        const list = allList.filter(m=>m.kind!=="item");
+        const list = allList.filter(m=>m.kind!=="item" && m.kind!=="match" && m.kind!=="match-ok");
         letters = list;
         // プレゼント付きの手紙は、届いた時点で在庫（S.giftStock）へ +1 する（1通につき1個だけ）
         const grantedNow = []; // このスナップショットで新たに在庫へ入ったプレゼント
@@ -7408,6 +7724,7 @@ function subscribeMessages(){
                 else if(t==="wp"){ if(iid && WP_LIST.some(x=>x.id===iid) && S.ownedWp.indexOf(iid)<0){ S.ownedWp.push(iid); added = true; } }
                 else if(t==="med"){ if(medById(iid)){ S.medStock[iid] = medStockOf(iid) + 1; added = true; } }
                 else if(t==="goods"){ if(goodsById(iid)){ S.goodsStock[iid] = goodsStockOf(iid) + 1; added = true; } }
+                else if(t==="pet"){ if(petById(iid) && S.ownedpets.indexOf(iid)<0){ S.ownedpets.push(iid); added = true; } }
                 if(added){
                   pushGiftNotice({ from: (m.fromName || m.from || "だれか"), type: t, id: iid, at: Date.now() }); // お手紙画面を開いた時の「○○から ○○を受け取ったよ！」ウインドウに出す
                   saveLocal(); scheduleShareSave();
@@ -7511,9 +7828,10 @@ function subscribeSentReceipts(){
         snap.forEach(doc=>{
           const d = doc.data() || {};
           /* 送信トレイ用に送ったお手紙も集める。アイテムのみの直接送信（kind:"item"）は
-             受信時に自動で消えるドキュメントなので対象外（お手紙として送ったものだけ） */
-          if((d.kind || "") !== "item"){
-            sentAll.push({ id: doc.id, body: d.body || "", photo: d.photo || null, at: d.at || 0, read: !!d.read, readBy: d.readBy || "", readByPet: d.readByPet || "", readAt: d.readAt || 0, gift: d.gift || null, item: (d.item && typeof d.item==="object") ? d.item : null });
+             受信時に自動で消えるドキュメントなので対象外（お手紙として送ったものだけ）。
+             マッチング申請・成立通知（kind:"match"／"match-ok"）も お手紙ではないので対象外 */
+          if((d.kind || "") !== "item" && (d.kind || "") !== "match" && (d.kind || "") !== "match-ok"){
+            sentAll.push({ id: doc.id, to: d.to || "", body: d.body || "", photo: d.photo || null, at: d.at || 0, read: !!d.read, readBy: d.readBy || "", readByPet: d.readByPet || "", readAt: d.readAt || 0, gift: d.gift || null, item: (d.item && typeof d.item==="object") ? d.item : null });
           }
           if(d.read && d.readAt && !d.readNotified && !receiptSpokenIds.has(doc.id) && !receiptPending.some(p=>p.id===doc.id)){
             fresh.push({ id: doc.id, readBy: d.readBy || "", readByPet: d.readByPet || "", readAt: d.readAt || 0 });
@@ -7574,6 +7892,47 @@ async function deleteRoomMessages(hash){
   qs.forEach(doc=>{ batch.delete(doc.ref); });
   await batch.commit();
 }
+/* ============================================================
+ユーザー名 → 部屋の解決（お手紙・プレゼント 共通）
+宛先は合言葉ではなく「ユーザー名（アカウント名）」で指定する。
+upapet_users のドキュメントIDは名前の SHA-256 ハッシュなので、入力された
+名前を正規化＋ハッシュして該当ドキュメントを引き、そのドキュメントに
+記録された「そのユーザーの今の部屋のハッシュ（roomHash）」を宛先にする。
+前提として、各ユーザーは ログイン中・起動時に自分のアカウントドキュメントへ
+roomHash を記録・更新する（recordMyRoomHash）。名前が見つからない／
+roomHash が記録されていない場合は null を返し、呼び出し側は送らない。
+============================================================ */
+async function resolveUserRoom(name){
+  try{
+    if(!fbDb) return null;
+    const nm = normUserName(name);
+    if(!nm) return null;
+    const ref = fbDb.collection(USERS_COLLECTION).doc(await hashPass(nm));
+    const snap = await Promise.race([
+      ref.get(),
+      new Promise((_, rej)=>setTimeout(()=>rej(new Error("timeout")), 5000))
+    ]);
+    if(!snap || !snap.exists) return null;
+    const d = snap.data() || {};
+    if(!d.roomHash || typeof d.roomHash !== "string") return null;
+    return { roomHash: d.roomHash, name: d.name || nm };
+  }catch(e){ return null; }
+}
+/* 自分のアカウントドキュメントへ「今いる部屋のハッシュ」を記録する。
+   ログイン中（accountLoggedIn）で共有モードの時だけ書く。同じ部屋への
+   再記録は1セッションに1回まで（部屋が変わったら また書く） */
+let roomHashRecordedFor = "";
+async function recordMyRoomHash(){
+  try{
+    if(!fbDb || !sharePassHash || typeof accountLoggedIn!=="function" || !accountLoggedIn()) return;
+    const key = accountName + "@" + sharePassHash;
+    if(roomHashRecordedFor === key) return;
+    roomHashRecordedFor = key;
+    const ref = await userDocRef(accountName);
+    await ref.update({ roomHash: sharePassHash, roomUpdatedAt: Date.now() });
+    log("🏠 アカウントに 今の部屋を 記録した");
+  }catch(e){ roomHashRecordedFor = ""; }
+}
 function renderLetters(){
   const box = document.getElementById("letterList"); if(!box) return;
   syncTrays(); // 見出しの件数・NEWバッジを最新の一覧に合わせる
@@ -7630,7 +7989,7 @@ function renderLetters(){
       if(!m.fromHash){
         // 返信の仕組みが入る前に届いた手紙には差出人の水槽情報が無いので返信できない。その旨を伝える
         const rn = document.createElement("div"); rn.className = "lReplyNote";
-        rn.textContent = "この手紙は 返信の仕組みが 入る前に 届いたので、返信ボタンは ありません。相手の合言葉が 分かれば、下のフォームから 送ってね。";
+        rn.textContent = "この手紙は 返信の仕組みが 入る前に 届いたので、返信ボタンは ありません。相手のユーザー名が 分かれば、下のフォームから 送ってね。";
         b.appendChild(rn);
       }
     }
@@ -7643,6 +8002,27 @@ function renderLetters(){
    見出しには日付と既読状態（既読は読んだ相手の子の名前 readByPet、無ければ
    読んだ人の名前 readBy を併記。まだなら未読）を出す。削除・返信ボタンは
    付けない（同じドキュメントが相手の受信トレイでもあるため） */
+/* 送信トレイの宛先名: 手紙の to（宛先の部屋ハッシュ）から、相手の水槽
+   ドキュメントを読んで その部屋の子の名前を引く（下書きプレビューの
+   宛先名取得 lookupDestPetName を流用）。取れた名前はハッシュごとに
+   キャッシュし、表示は renderSentLetters 側のフォールバック
+   （既読情報の readByPet →「おともだちのお部屋」）に任せる。
+   返信で送った手紙も to は相手の部屋なので、同じ仕組みで相手の子の
+   名前が出る（返信ラベル相当） */
+const sentDestNames = {}; // 宛先ハッシュ -> 宛先の子の名前（取れた時だけ入る）
+const sentDestPending = new Set(); // 取得中の宛先ハッシュ（二重取得防止）
+function resolveSentDest(toHash){
+  if(!toHash || sentDestNames[toHash] || sentDestPending.has(toHash)) return;
+  sentDestPending.add(toHash);
+  lookupDestPetName(toHash).then(nm=>{
+    sentDestPending.delete(toHash);
+    if(nm){ sentDestNames[toHash] = nm; if(typeof screen!=="undefined" && screen==="letters") renderSentLetters(); } // 名前が分かったら表示を更新する
+  }).catch(()=>{ sentDestPending.delete(toHash); });
+}
+function sentDestLabel(m){
+  const nm = (m.to && sentDestNames[m.to]) || m.readByPet || "";
+  return nm ? nm + " へ" : "おともだちのお部屋 へ";
+}
 function renderSentLetters(){
   const box = document.getElementById("sentLetterList"); if(!box) return;
   syncTrays(); // 見出しの件数を最新の一覧に合わせる
@@ -7652,10 +8032,12 @@ function renderSentLetters(){
     box.appendChild(d); return;
   }
   for(const m of sentLetters){
+    if(m.to) resolveSentDest(m.to); // 宛先の子の名前を（未取得なら）裏で取りに行く
     const d = document.createElement("div");
     d.className = "letterItem";
     const head = document.createElement("div"); head.className = "lHead";
     const dt = document.createElement("div"); dt.className = "lDate"; dt.textContent = m.at ? new Date(m.at).toLocaleString("ja-JP") : "";
+    const dest = document.createElement("div"); dest.className = "lDest"; dest.textContent = sentDestLabel(m);
     const st = document.createElement("div"); st.className = "lReadState " + (m.read ? "done" : "wait");
     if(m.read){
       const who = m.readByPet || m.readBy || "";
@@ -7663,7 +8045,7 @@ function renderSentLetters(){
     } else {
       st.textContent = "未読";
     }
-    head.appendChild(dt); head.appendChild(st);
+    head.appendChild(dt); head.appendChild(dest); head.appendChild(st);
     d.appendChild(head);
     const detail = document.createElement("div"); detail.className = "lDetail";
     if(m.photo){
@@ -7755,29 +8137,31 @@ function openLetters(){
   selectedLetterId = null; confirmDeleteId = null;
   trayInOpen = false; trayOutOpen = false; syncTrays(); // 開いた時は受信トレイ・送信トレイとも折りたたんだ状態から始める
   clearReplyTo(); // 開き直した時は返信モードを解除して通常の送信フォームにする
-  renderLetters(); renderSentLetters();
   document.getElementById("msgErr").textContent = "";
-  // 開いたら未読を既読にする（履歴としては残る。消す時は手紙を選んで「消す」ボタンから）
-  // 既読にあわせて「読んだ人」も記録する: readBy＝この端末のユーザー名、
-  // readByPet＝この部屋の子の名前、readAt＝既読にした時刻。
-  // 送った側は この記録を見て、キャラが既読を教えてくれる
-  const unread = letters.filter(m=>!m.read);
-  if(unread.length){
-    const readerName = (typeof userName!=="undefined" && userName) ? userName : "";
-    const readerPet = S ? (S.name || "") : "";
-    const readAtNow = Date.now();
-    unread.forEach(m=>{ m.read = true; m.readBy = readerName; m.readByPet = readerPet; m.readAt = readAtNow; });
-    if(fbDb){
-      try{
-        const batch = fbDb.batch();
-        unread.forEach(m=>{ batch.update(fbDb.collection(MSG_COLLECTION).doc(m.id), { read: true, readBy: readerName, readByPet: readerPet, readAt: readAtNow }); });
-        batch.commit().catch(()=>{});
-      }catch(e){}
-    }
-    renderLetters(); updateLetterBtn();
-  }
+  renderLetters(); renderSentLetters();
+  markLettersRead(); // 開いたら未読のお手紙を既読にする（従来どおり）
 }
-/* ---------- お手紙を送る（宛先は相手の合言葉を直接入力する） ---------- */
+/* 未読のお手紙を既読にする（履歴としては残る。消す時は手紙を選んで「消す」ボタンから）。
+   既読にあわせて「読んだ人」も記録する: readBy＝この端末のユーザー名、
+   readByPet＝この部屋の子の名前、readAt＝既読にした時刻。
+   送った側は この記録を見て、キャラが既読を教えてくれる */
+function markLettersRead(){
+  const unread = letters.filter(m=>!m.read);
+  if(!unread.length) return;
+  const readerName = (typeof userName!=="undefined" && userName) ? userName : "";
+  const readerPet = S ? (S.name || "") : "";
+  const readAtNow = Date.now();
+  unread.forEach(m=>{ m.read = true; m.readBy = readerName; m.readByPet = readerPet; m.readAt = readAtNow; });
+  if(fbDb){
+    try{
+      const batch = fbDb.batch();
+      unread.forEach(m=>{ batch.update(fbDb.collection(MSG_COLLECTION).doc(m.id), { read: true, readBy: readerName, readByPet: readerPet, readAt: readAtNow }); });
+      batch.commit().catch(()=>{});
+    }catch(e){}
+  }
+  renderLetters(); updateLetterBtn();
+}
+/* ---------- お手紙を送る（宛先は相手のユーザー名を入力し、部屋ハッシュへ解決して送る） ---------- */
 /* 送信時の写真: キャラ単体ではなく「水槽全体」を小さい画像にする。
    サイズ（120×120・JPEG）は従来のまま変えない。中身は、いまの壁紙を
    全面に敷き、配置中の家具を（位置・回転・反転・大きさ・重なり順を
@@ -8085,6 +8469,15 @@ function buildItemPickList(){
     const st = goodsStockOf(g.id);
     gGoods.appendChild(card("goods", g.id, g.img, g.name, "もっている： " + st + "こ", st<=0, "在庫がないよ"));
   }
+  const gPet = section("ペット");
+  let anyPet = false;
+  for(const p of PET_LIST){
+    if(!petOwned(p.id)) continue;
+    anyPet = true;
+    const isOut = petIsOut(p.id);
+    gPet.appendChild(card("pet", p.id, petImgPath(p.id, 0), p.name, "", isOut, "出している"));
+  }
+  if(!anyPet) emptyNote(gPet, "まだ ペットを 持っていないよ");
   resolveThumbs(box);
   const ok = document.getElementById("btnItemPickOk"); if(ok) ok.disabled = !itemPickSel;
 }
@@ -8229,17 +8622,17 @@ async function sendLetter(){
   if(!fbDb){ err.textContent = "共有に つながっていないので 送れません"; return; }
   const body = document.getElementById("msgBody").value.trim();
   if(!body){ err.textContent = "メッセージを 入れてね"; return; }
-  let toHash = "", passText = "";
+  let toHash = "", passText = "", destUserName = "";
   if(replyTo){
-    // 返信モード: 宛先は差出人の水槽ハッシュに固定（合言葉の入力は不要）
+    // 返信モード: 宛先は差出人の水槽ハッシュに固定（ユーザー名の入力は不要）
     toHash = replyTo.hash; passText = replyTo.label;
   } else {
-    passText = document.getElementById("msgToInput").value;
-    if(!passText){ err.textContent = "相手の合言葉を 入れてね"; return; }
-    if(passLen(passText) < 4){ err.textContent = "合言葉は 4文字以上に してね"; return; }
-    toHash = await hashPass(passText);
+    // 通常送信: 宛先は相手のユーザー名。部屋ハッシュへの解決は下書き準備の中で行う
+    const rawName = document.getElementById("msgToInput").value;
+    if(!rawName || !rawName.trim()){ err.textContent = "相手のユーザー名を 入れてね"; return; }
+    destUserName = normUserName(rawName);
+    if(userName && destUserName === normUserName(userName)){ err.textContent = "自分の水槽には 送れないよ（別の お友達の名前を 入れてね）"; return; }
   }
-  if(sharePassHash && toHash === sharePassHash){ err.textContent = "自分の水槽には 送れないよ（別の部屋の 合言葉を 入れてね）"; return; }
   /* 添えるアイテムが いまも送れる状態か（配置された・使われた等で変わっていたら送らない） */
   if(msgItem){
     const br = giftBlockedReason(msgItem.type, msgItem.id);
@@ -8256,14 +8649,19 @@ async function sendLetter(){
     if(replyTo){
       destLabel = replyTo.label; // 返信は差出人の子の名前入りのラベルがそのまま宛先表示になる
     } else {
-      const passShown = String(passText).normalize("NFC").trim();
-      destLabel = "合言葉「" + passShown + "」の お部屋";
-      const petName = await lookupDestPetName(toHash); // 相手の子の名前が分かればそちらも出す
-      if(petName) destLabel = petName + "の おうち（合言葉「" + passShown + "」）";
+      /* 宛先はユーザー名で解決する: upapet_users の その人のドキュメントに
+         記録された 今の部屋ハッシュ（roomHash）を宛先にする。見つからない／
+         未記録なら送らない。解決した部屋が自分の部屋でも送らない */
+      const res = await resolveUserRoom(destUserName);
+      if(!res){ err.textContent = "その名前のユーザーが 見つからないよ"; return; }
+      if(sharePassHash && res.roomHash === sharePassHash){ err.textContent = "自分の水槽には 送れないよ（別の お友達の名前を 入れてね）"; return; }
+      toHash = res.roomHash; passText = res.name;
+      const petName = await lookupDestPetName(toHash); // 相手の子の名前が分かれば宛先表示にも出す
+      destLabel = petName ? petName + "の おうち（" + res.name + "さん）" : res.name + "さん";
     }
     /* 家具・壁紙は、宛先の部屋が読める時に「もう持っている」チェックをする
        （直接送信の「友達に送る」と同じ。読めない場合は送信可で、受信側の破棄で処理する） */
-    if(itemVal && (itemVal.type==="fn" || itemVal.type==="wp")){
+    if(itemVal && (itemVal.type==="fn" || itemVal.type==="wp" || itemVal.type==="pet")){
       const owns = await lookupDestOwnsItem(toHash, itemVal.type, itemVal.id);
       if(owns){ err.textContent = giftItemName(itemVal.type, itemVal.id) + "は もう持ってるみたい"; return; }
     }
@@ -8306,7 +8704,7 @@ async function confirmSendDraft(){
       };
       const br2 = giftBlockedReason(d.itemVal.type, d.itemVal.id);
       if(br2){ abortDraft(br2); return; }
-      if(d.itemVal.type==="fn" || d.itemVal.type==="wp"){
+      if(d.itemVal.type==="fn" || d.itemVal.type==="wp" || d.itemVal.type==="pet"){
         const owns2 = await lookupDestOwnsItem(d.toHash, d.itemVal.type, d.itemVal.id);
         if(owns2){ abortDraft(giftItemName(d.itemVal.type, d.itemVal.id) + "は もう持ってるみたい"); return; }
       }
@@ -8326,6 +8724,7 @@ async function confirmSendDraft(){
       else if(it.type==="wp") S.ownedWp = S.ownedWp.filter(x=>x!==it.id);
       else if(it.type==="med") S.medStock[it.id] = Math.max(0, medStockOf(it.id) - 1);
       else if(it.type==="goods") S.goodsStock[it.id] = Math.max(0, goodsStockOf(it.id) - 1);
+      else if(it.type==="pet"){ S.ownedpets = S.ownedpets.filter(x=>x!==it.id); S.petsOut = S.petsOut.filter(x=>x!==it.id); }
       save(); // ローカル＋共有セーブに反映
       clearMsgItem();
       log("✉️🎁 「" + giftItemName(it.type, it.id) + "」をお手紙に添えて送った（持ち物から減らした）");
@@ -8436,6 +8835,7 @@ function acceptShared(data){
     if(data.data) applyPayloadString(data.data);
     scrubLegacyPassPlain(data); // 旧版が書いた合言葉の平文が残っていたら消す（平文は共有データから読み取らない）
   }
+  try{ applyAccountPoints(); }catch(e){} // ログイン中は、その部屋の残高ではなく自分のアカウントのポイントで遊ぶ（友達の部屋に行っても自分のポイントが表示される）
   saveLocal();
   shareMode = "shared";
   try{ updateRoomConn(); }catch(e){} // 部屋の子の名前が分かったので、中央の接続中表示の名前を合わせる
@@ -8445,6 +8845,7 @@ function acceptShared(data){
   subscribeShare();
   subscribeMessages(); // この部屋宛てのお手紙の購読も始める
   subscribeSentReceipts(); // 送った手紙の既読通知の購読も始める
+  try{ recordMyRoomHash(); }catch(e){} // ログイン中なら、アカウントに今の部屋を記録する（お手紙の宛先解決に使う）
   finishBoot();
 }
 async function initShare(){
@@ -8757,6 +9158,11 @@ document.getElementById("btnGoRoom").addEventListener("click", async ()=>{
   ミラー保存し（scheduleAccountMirror）、星になって 新しい子が孵化する
   時に復元する（applyAccountAssetsOnHatch）。チート名の無限モードでも
   ミラーするのは実残高（S.points）そのまま。
+- ポイントは部屋ではなくユーザーに紐づく: 部屋のセーブにも points が
+  含まれるが、ログイン中は 部屋を開いた時・家族の保存が届いた時・
+  ログイン／起動確認の直後に アカウントの残高で S.points を上書きする
+  （applyAccountPoints）。友達の部屋でも自分のポイントが表示・使用され、
+  友達の残高が自分のアカウントへミラーされることもない。
 - ログイン状態は この端末の localStorage（名前と passHash）にだけ保存。
   部屋（合言葉）とは独立で、どの部屋の子にも同じアカウントで引き継げる。
 - 起動時の確認（runAccountGate）は 合言葉ゲート通過後（finishBoot の
@@ -8811,7 +9217,9 @@ function snapshotAssets(){
     ownedWp: Array.isArray(S.ownedWp) ? S.ownedWp.slice() : [],
     wallpaper: typeof S.wallpaper==="string" ? S.wallpaper : "",
     medStock: (S.medStock && typeof S.medStock==="object" && !Array.isArray(S.medStock)) ? Object.assign({}, S.medStock) : {},
-    goodsStock: (S.goodsStock && typeof S.goodsStock==="object" && !Array.isArray(S.goodsStock)) ? Object.assign({}, S.goodsStock) : {}
+    goodsStock: (S.goodsStock && typeof S.goodsStock==="object" && !Array.isArray(S.goodsStock)) ? Object.assign({}, S.goodsStock) : {},
+    ownedpets: Array.isArray(S.ownedpets) ? S.ownedpets.slice() : [],
+    petsOut: Array.isArray(S.petsOut) ? S.petsOut.slice() : []
   };
 }
 function sanitizeAssets(a){
@@ -8824,7 +9232,9 @@ function sanitizeAssets(a){
     ownedWp: Array.isArray(a.ownedWp) ? a.ownedWp.filter(x=>typeof x==="string") : [],
     wallpaper: typeof a.wallpaper==="string" ? a.wallpaper : "",
     medStock: stock(a.medStock),
-    goodsStock: stock(a.goodsStock)
+    goodsStock: stock(a.goodsStock),
+    ownedpets: Array.isArray(a.ownedpets) ? a.ownedpets.filter(x=>typeof x==="string") : [],
+    petsOut: Array.isArray(a.petsOut) ? a.petsOut.filter(x=>typeof x==="string") : []
   };
 }
 /* ログイン中は セーブのたびに持ち物をアカウントへミラー保存する。
@@ -8861,8 +9271,37 @@ function applyAccountAssetsOnHatch(){
   S.wallpaper = a.wallpaper;
   S.medStock = Object.assign({}, a.medStock);
   S.goodsStock = Object.assign({}, a.goodsStock);
+  S.ownedpets = a.ownedpets.slice();
+  S.petsOut = a.petsOut.slice();
   ensureShopFields(); // 廃止された家具・壁紙などは ここで掃除する
   log("🎒 " + accountName + " の持ち物を 引き継いだ（ポイント " + S.points + "P・家具 " + S.ownedFn.length + "個・壁紙 " + S.ownedWp.length + "枚）");
+}
+/* ポイントは「部屋」ではなく「ユーザー（アカウント）」に紐づく。
+   部屋のセーブ（S）にも points が含まれているため、そのまま読み込むと
+   友達の部屋に行った時に友達の残高が表示され、ミラー保存で自分の
+   アカウントにまで友達の残高が書き込まれてしまう。ログイン中は、
+   部屋のデータを読み込んだ直後（部屋を開いた時・家族の保存が届いた時・
+   ログイン／起動確認でアカウント資産を読み込んだ時）に、アカウント側の
+   残高で S.points を上書きし、表示・買い物・付与は いつも自分の
+   ポイントで行う。ログインしていない時は 今まで通り部屋の残高を使う。
+   基準にする残高は「送信待ちのミラー（自分の最新の操作の控え）→
+   読み込み済みのアカウント資産」の順に新しい方を使う（自分の操作で
+   増えた直後に家族の保存が届いても、増えた分が巻き戻らないように） */
+function ownAccountPoints(){
+  if(acctMirrorPending && typeof acctMirrorPending.points==="number") return acctMirrorPending.points;
+  const a = sanitizeAssets(accountAssets);
+  return a ? a.points : null;
+}
+function applyAccountPoints(){
+  if(!S || !accountLoggedIn()) return;
+  const p = ownAccountPoints(); if(p === null) return;
+  if(S.points !== p) S.points = p;
+}
+/* ポイント表示ラベル（設定・お店・おへや）を いまの残高に合わせ直す */
+function refreshPointsLabels(){
+  try{ const sp = document.getElementById("setPoints"); if(sp) sp.textContent = pointsText(); }catch(e){}
+  try{ const shp = document.getElementById("shopPoints"); if(shp) shp.textContent = pointsText(); }catch(e){}
+  try{ const rp = document.getElementById("roomPoints"); if(rp) rp.textContent = "ポイント " + pointsText(); }catch(e){}
 }
 /* ---------- アカウント画面の出し分け ---------- */
 function acctShowPanel(which){
@@ -8899,7 +9338,9 @@ async function runAccountGate(){
         if(d.passHash === accountPassHash){
           accountAssets = sanitizeAssets(d.assets);
           acctLastMirrored = accountAssets ? JSON.stringify(accountAssets) : "";
+          try{ applyAccountPoints(); saveLocal(); refreshPointsLabels(); }catch(e){} // どの部屋を開いていても、ポイントは自分のアカウントの残高にする（友達の部屋で起動しても友達の残高にならない）
           try{ scheduleAccountMirror(); }catch(e){} // オフラインの間に変わった持ち物があれば送っておく
+          try{ recordMyRoomHash(); }catch(e){} // ログインが有効なら、アカウントに今の部屋を記録する（宛先解決用）
           return;
         }
         clearAccountLogin(); // パスワードが変わっている等 → ログインし直す
@@ -8941,6 +9382,7 @@ document.getElementById("btnAcctSetupGo").addEventListener("click", async ()=>{
       tx.set(ref, { name, passHash: ph, createdAt: Date.now(), assets });
     });
     setAccountLogin(name, ph);
+    try{ recordMyRoomHash(); }catch(e){} // 登録できたら、アカウントに今の部屋を記録する（宛先解決用）
     accountAssets = assets; acctLastMirrored = JSON.stringify(assets);
     document.getElementById("acctSetupPw1").value = ""; document.getElementById("acctSetupPw2").value = "";
     err.textContent = "";
@@ -8975,8 +9417,10 @@ document.getElementById("btnAcctLoginGo").addEventListener("click", async ()=>{
     const ph = await hashUserPass(name, p);
     if(ph !== d.passHash){ acctBusy = false; err.textContent = "パスワードが ちがいます"; return; }
     setAccountLogin(name, ph);
+    try{ recordMyRoomHash(); }catch(e){} // ログインできたら、アカウントに今の部屋を記録する（宛先解決用）
     accountAssets = sanitizeAssets(d.assets);
     acctLastMirrored = accountAssets ? JSON.stringify(accountAssets) : "";
+    try{ applyAccountPoints(); saveLocal(); refreshPointsLabels(); }catch(e){} // ログインしたら、その部屋の残高ではなく自分のポイントにする（この後のミラー保存で、友達の部屋の残高を自分のものとして送ってしまわないため）
     document.getElementById("acctLoginPw").value = "";
     err.textContent = "";
     log("🔑 「" + name + "」で ログインした");
@@ -9032,7 +9476,9 @@ document.getElementById("btnAcctForgotSave").addEventListener("click", async ()=
     const ref = await userDocRef(name);
     await ref.update({ passHash: ph }); // 持ち物（assets）は そのまま残る
     setAccountLogin(name, ph);
+    try{ recordMyRoomHash(); }catch(e){} // 再設定できたら、アカウントに今の部屋を記録する（宛先解決用）
     try{ const s2 = await getWithTimeout(ref); if(s2.exists){ accountAssets = sanitizeAssets((s2.data() || {}).assets); acctLastMirrored = accountAssets ? JSON.stringify(accountAssets) : ""; } }catch(e){}
+    try{ applyAccountPoints(); saveLocal(); refreshPointsLabels(); }catch(e){} // パスワード再設定の後も、ポイントは自分のアカウントの残高にする
     acctForgotVerified = false;
     document.getElementById("acctForgotPw1").value = ""; document.getElementById("acctForgotPw2").value = "";
     err.textContent = "";
