@@ -1069,7 +1069,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
       <div class="setNote" id="shopFnNote"></div>
     </div>
     <div id="shopWpPane" class="hidden">
-      <div class="setSec">壁紙（水槽の背景・18種）</div>
+      <div class="setSec">壁紙（水槽の背景・19種）</div>
       <div class="itemGrid" id="shopWpGrid"></div>
       <div class="setNote" id="shopWpNote"></div>
     </div>
@@ -1348,7 +1348,7 @@ CONFIG — 調整値はここに集約。表示は iPhone フルスクリーン�
 水槽ロジカル座標は 320×156 を画面いっぱいに引き伸ばして使う。
 ============================================================ */
 /* アプリのバージョン（画面右下に小さく表示する。上げる時はここだけ変える） */
-const APP_VERSION = "v2.14";
+const APP_VERSION = "v2.15";
 try{ document.getElementById("versionTag").textContent = APP_VERSION; }catch(e){}
 /* ---------- 起動時の自動アップデート確認 ----------
    ページを開いた時に、キャッシュを使わず自分のHTMLを取り直して
@@ -2148,6 +2148,8 @@ FN_NAMES.push("サンゴのランプ","二段ベッド","シャンデリア","�
    ハート柄=wp-17・音符柄=wp-18、価格は従来のまま）に新柄10種（wp-21〜30）を追加。
    さらに海の風景5種（wp-31〜35、各350P）を追加。風景タイプだが扱いは柄ものと同一
    （お店・持ち物・プレゼント・図鑑すべて WP_LIST から生成される）。
+   空の風景は全て廃止: 星空（wp-36）・オーロラ（wp-38）・お月さまと雲（wp-39）に
+   続いて暗い星空（wp-40）も廃止した（wp-37 流星群は不採用のまま）。
    廃止した壁紙は ensureShopFields のフォールバックで所持から外れ、
    適用中だった場合は無地（いつもの水色）に戻る */
 const WP_LIST = [{ id:"", name:"いつもの水色", price:0 },
@@ -6281,7 +6283,7 @@ const SLOT_STRIPS = [
   [4,7,5,6,2,7,3,5,6,4,7,1,5,3,6,7,2,4,6,5,3,0],
   [6,3,7,5,4,6,7,2,5,3,6,4,1,7,5,6,3,4,7,5,2,0]
 ];
-const SLOT_SPEED = 7.5; // 回転速度（コマ/秒。3リールとも完全に同じ速度。「少しだけ早く」の要望で 6.5→7.5 に上げた。目押しはまだ可能な速さ。STOPでピタッと止まるキレは従来通り）
+const SLOT_SPEED = 8.5; // 回転速度（コマ/秒。3リールとも完全に同じ速度。「少しだけ早く」の要望で 6.5→7.5→8.5 に上げた。目押しはまだ可能な速さ。STOPでピタッと止まるキレは従来通り）
 /* 当選ライン定義（cells は [行, 列]）。有効になる条件はベット数による */
 const SLOT_LINES = [
   { el:"slLineMid",   bet:1, label:"中央の横1ライン",           cells:[[1,0],[1,1],[1,2]] },
