@@ -151,7 +151,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
 .foodChips button.foodsel{background:#ffe1a8;border-color:#e8930c;color:#7a4a12}
 .foodChips button .giftCnt{font-size:3.4cqw;font-weight:800;color:#b3541e;line-height:1.1}
 .foodChips button .giftCnt:empty{display:none}
-/* 餌やりクールダウン表示（食べた後10秒、次の餌を投げられない間だけ、水槽内の上の方＝セリフ帯とモードヒントの下に出す） */
+/* 餌やりクールダウン表示（食べた後5秒、次の餌を投げられない間だけ、水槽内の上の方＝セリフ帯とモードヒントの下に出す） */
 .feedCooldown{position:absolute;left:50%;top:calc(var(--sat) + max(40px,10.5cqw) + max(36px,10cqw) + 20px);transform:translateX(-50%);z-index:10;background:rgba(30,24,20,.85);color:#ffe9c9;font-size:4.4cqw;font-weight:700;line-height:1.4;text-align:center;padding:1.8cqw 3.6cqw;border-radius:99px;pointer-events:none;white-space:nowrap}
 /* 追いかけっこの残り時間表示: セリフ帯・モードヒントの下（餌クールダウン帯と同じ段）に
    出す。キャラの泳ぐ範囲（水槽中央〜下寄り）・ステータス帯（画面下）とは重ならない位置 */
@@ -1239,7 +1239,6 @@ GitHub Pages へテキストファイルだけで配布するため、スプラ�
 const ASSET_GROUP_FILES = {
   core: "assets/bundle-core.json",
   "sp-sakura": "assets/bundle-sp-sakura.json",
-  "sp-white": "assets/bundle-sp-white.json",
   "sp-gold": "assets/bundle-sp-gold.json",
   "sp-charcoal": "assets/bundle-sp-charcoal.json",
   "sp-calico": "assets/bundle-sp-calico.json",
@@ -1247,6 +1246,10 @@ const ASSET_GROUP_FILES = {
   "sp-rainbow": "assets/bundle-sp-rainbow.json",
   "sp-ribbon": "assets/bundle-sp-ribbon.json",
   "sp-yankee": "assets/bundle-sp-yankee.json",
+  "sp-ojou": "assets/bundle-sp-ojou.json",
+  "sp-gal": "assets/bundle-sp-gal.json",
+  "sp-glasses": "assets/bundle-sp-glasses.json",
+  "sp-chubby": "assets/bundle-sp-chubby.json",
   fn: "assets/bundle-fn.json",
   "wp-a": "assets/bundle-wp-a.json",
   "wp-b": "assets/bundle-wp-b.json",
@@ -1349,7 +1352,7 @@ CONFIG — 調整値はここに集約。表示は iPhone フルスクリーン�
 水槽ロジカル座標は 320×156 を画面いっぱいに引き伸ばして使う。
 ============================================================ */
 /* アプリのバージョン（画面右下に小さく表示する。上げる時はここだけ変える） */
-const APP_VERSION = "v2.16";
+const APP_VERSION = "v2.17";
 try{ document.getElementById("versionTag").textContent = APP_VERSION; }catch(e){}
 /* ---------- 起動時の自動アップデート確認 ----------
    ページを開いた時に、キャッシュを使わず自分のHTMLを取り直して
@@ -1395,14 +1398,14 @@ SPEED_MS: { normal: 3600000, fast: 3600000, super: 3600000 }, // 実時間1倍�
 REALTIME_MS_PER_HOUR: 3600000,
 REALTIME_MS_PER_DAY: 86400000,
 DEFAULT_SPEED: "normal",
-DECAY: { belly: 25, water: 100/48, energyAwake: 7, energySleep: 25, moodCenter: 45, moodNeglectPerHour: 1.5, neglectAfterHours: 3 }, // belly は -25/実時間1時間（満腹100から現実の4時間で0）。water は -(100/48)/実時間1時間（清潔100から、掃除しないで現実の48時間経つと0＝最大まで汚れる）。どちらも実時間ルールで速度設定の影響を受けない
+DECAY: { belly: 5, water: 100/48, energyAwake: 7, energySleep: 25, moodCenter: 45, moodNeglectPerHour: 1.5, neglectAfterHours: 3 }, // belly は -5/実時間1時間（満腹100から現実の20時間で0）。water は -(100/48)/実時間1時間（清潔100から、掃除しないで現実の48時間経つと0＝最大まで汚れる）。どちらも実時間ルールで速度設定の影響を受けない
 STARVE: { moodPerHour: 3, riskAfterHours: 48, baseChancePerHour: 0.02, chanceGrowthPerHour: 0.008, maxChancePerHour: 0.30 }, // おなか0の継続ルール: 0の間は きげんが -moodPerHour/ゲーム内1時間ずつ悪化する。0になってから実時間 riskAfterHours（48時間）を過ぎたら、ゲーム内1時間ごとに星になる抽選を行い、当選確率は baseChancePerHour から超過1時間ごとに chanceGrowthPerHour ずつ上がっていく（上限 maxChancePerHour）。即死ではない
-HEALTH: { badOne: -10, badMany: -16, good: 16, goodBelly: 40, goodWater: 50, sickUnder: 45, dangerUnder: 15, dieHoursAtZero: 2 }, // good: 回復は おなか40超かつみず50超の時に +16/時間（従来の+8から倍増。悪化側 badOne/badMany は変更なし）
+HEALTH: { badOne: -10, badMany: -15, good: 20, goodBelly: 40, goodWater: 50, sickUnder: 30, dangerUnder: 15, dieHoursAtZero: 48 }, // 悪化: みず10未満 か げんき0のまま起きていると -10/時間、両方当てはまると -15/時間（おなか0だけでは減らない）。回復は おなか40超かつみず50超の時に +20/時間。30未満で病気、0のまま48時間続くと星になる
 CARE: {
-feed: { belly: 20, favBelly: 20, energy: 15, favMood: 15, pt: 2, waterCost: 2, sickHalf: true }, // belly/favBelly: 満腹の回復は餌1回で一律+20まで。好物でも満腹量は増やさず、満タンまで一気に回復させない（好物の差は きげん favMood のみ）。energy: 餌を実際に食べた時だけ げんきも+15回復する（上限100。おなか98以上で食べなかった時は回復しない） // waterCost: 餌やり1回で清潔度が少し下がる（食べ残し・フンのイメージ）。汚れ（清潔度の低下）の発生源は「餌やり」と「時間経過（実時間減衰）」の2つだけ。それ以外の操作・要因では汚れない
+feed: { belly: 20, favBelly: 20, energy: 15, favMood: 30, pt: 2, waterCost: 2, sickHalf: true }, // belly/favBelly: 満腹の回復は餌1回で一律+20まで。好物でも満腹量は増やさず、満タンまで一気に回復させない（好物の差は きげん favMood のみ）。energy: 餌を実際に食べた時だけ げんきも+15回復する（上限100。おなか98以上で食べなかった時は回復しない） // waterCost: 餌やり1回で清潔度が少し下がる（食べ残し・フンのイメージ）。汚れ（清潔度の低下）の発生源は「餌やり」と「時間経過（実時間減衰）」の2つだけ。それ以外の操作・要因では汚れない
 play: { mood: 12, energyCost: 0, pt: 3, needEnergy: 20 }, // energyCost: あそぶでは げんきは減らない（0固定。finishPlay でも げんきは引かない）
 clean: { water: 100, pt: 2 },
-pet: { mood: 6, energy: 5, pt: 1 } // energy: なでるが成立した時だけ げんきも+5回復する（上限100。実時間5秒クールダウン中は doPet 自体が呼ばれないので回復しない）
+pet: { mood: 6, energy: 5, pt: 1 } // energy: なでるが成立した時だけ げんきも+5回復する（上限100。実時間3秒クールダウン中は doPet 自体が呼ばれないので回復しない）
 },
 GROWTH: [ {stage:"あかちゃん", key:"baby", pt:0, cm:6}, {stage:"こども", key:"child", pt:40, cm:14}, {stage:"おとな", key:"adult", pt:140, minDays:2, cm:24} ],
 SLEEP: { autoUnderDay: 10, autoUnderNight: 35, wakeAt: 100 },
@@ -1465,11 +1468,15 @@ ACTION_DEFS.forEach(a=>{ ACTION_BY_ID[a.id] = a; });
 const ANIM_SETS = ACTION_DEFS.map(a=>a.set);
 /* ---------- 種族（孵化時に確率で抽選され、その子の見た目は一生その種族のシートで固定） ---------- */
 const SPECIES = [
- {id:"sakura", name:"さくらピンク", w:20},
- {id:"white", name:"まっしろ", w:20},
- {id:"charcoal", name:"すみくろ", w:20},
- {id:"tall", name:"脚長", w:20},
- {id:"yankee", name:"サングラス", w:20}
+ {id:"sakura", name:"さくらピンク", w:100/9},
+ {id:"charcoal", name:"すみくろ", w:100/9},
+ {id:"tall", name:"脚長", w:100/9},
+ {id:"yankee", name:"サングラス", w:100/9},
+ {id:"ojou", name:"お嬢様", w:100/9},
+ {id:"gal", name:"ギャル", w:100/9},
+ {id:"glasses", name:"メガネ", w:100/9},
+ {id:"chubby", name:"おデブ", w:100/9},
+ {id:"ribbon", name:"リボン", w:100/9}
 ];
 function rollSpecies(){ let r = Math.random()*100; for(const s of SPECIES){ r -= s.w; if(r < 0) return s; } return SPECIES[0]; }
 function frameSrc(speciesId, set, i){ return speciesId==="sakura" ? "assets/sprites/"+set+"-"+i+".webp" : "assets/sprites/"+speciesId+"/"+set+"-"+i+".webp"; }
@@ -1606,8 +1613,8 @@ function pickFresh(pool){
 
 /* ---------- 状態 ---------- */
 let S = null, memories = [], eggTaps = 0;
-let lastPetAt = 0; // 最後に撫でる反応が起きた実時間（Date.now()）。撫でるクールダウン（現実時間5秒）の起点として保存する
-const PET_COOLDOWN_MS = 5*1000;
+let lastPetAt = 0; // 最後に撫でる反応が起きた実時間（Date.now()）。撫でるクールダウン（現実時間3秒）の起点として保存する
+const PET_COOLDOWN_MS = 3*1000;
 let lastInteractAt = 0; // 最後にユーザーが操作した実時間（Date.now()）。放置ルール（72時間〜確率抽選）の起点
 let lastTouchAt = 0; // 最後に画面へタッチ（操作）した実時間。通常時に2秒タッチが無ければ中央へ戻る待機動作の判定用
 let lastDecayAt = 0; // おなか・水の実時間減衰を最後に適用した実時間（Date.now()）。閉じている間の減衰も次回起動時に差分で反映する
@@ -1753,8 +1760,8 @@ function checkNeglectDeath(){
   if(Math.random() < p){ log("😢 " + Math.floor(nh) + "時間、だれも こなかった…"); die("neglect"); return true; }
   return false;
 }
-/* おなか・水の減衰は実時間（現実の時計）: おなかは満タン100から現実の4時間で0
-   （-25/実時間1時間）、水は清潔100から掃除しないで現実の48時間で0（最大まで汚れる）。
+/* おなか・水の減衰は実時間（現実の時計）: おなかは満タン100から現実の20時間で0
+   （-5/実時間1時間）、水は清潔100から掃除しないで現実の48時間で0（最大まで汚れる）。
    速度セレクタの影響を受けない。ページを閉じている間も進むよう、実時間タイムスタンプ
    （lastDecayAt）との差分で適用する。昼夜・げんき・成長など他はゲーム内時間のまま。 */
 let lastShownBW = "";
@@ -3179,7 +3186,7 @@ function drinkMed(id){
   const gained = S.stats[m.stat] - before;
   let recovered = false;
   if(m.stat==="health"){
-    /* たいちょうが45以上に戻ったら、その場で病気状態を解く（通常は
+    /* たいちょうが30以上（病気になる閾値 sickUnder 以上）に戻ったら、その場で病気状態を解く（通常は
        1時間判定の gameHour でしか S.sick が更新されないため）。
        たいちょう0の継続時間カウンタもリセットして星になるのを止める */
     if(S.stats.health > 0) zeroHealthHours = 0;
@@ -3731,9 +3738,9 @@ function closeGiftSend(){
    読めない／データが壊れている場合は「持っていない（送れる）」扱い */
 async function lookupDestOwnsItem(toHash, type, id){
   try{
-    if(!fbDb || !toHash) return false;
+    if((!fbDb && shareTransport!=="rest") || !toHash) return false;
     const snap = await Promise.race([
-      fbDb.collection(SHARE_COLLECTION).doc(toHash).get(),
+      docRefFor(SHARE_COLLECTION, toHash).get(),
       new Promise((_, rej)=>setTimeout(()=>rej(new Error("timeout")), 3500))
     ]);
     if(!snap || !snap.exists) return false;
@@ -4994,7 +5001,7 @@ function gameHour(){
   if(st.belly <= 0) st.mood = clamp(st.mood - CONFIG.STARVE.moodPerHour * p.moodRate/100); // おなかが0の間は きげんが悪化し続ける。おなか0は たいちょう減少には効かず、きげん悪化と48時間後の空腹抽選（下記）だけに効く
   st.mood = clamp(st.mood);
   let bad = 0;
-  if(st.water<25) bad++;
+  if(st.water<10) bad++;
   if(st.energy<=0 && !S.sleeping) bad++;
   if(bad===1) st.health = clamp(st.health + CONFIG.HEALTH.badOne);
   else if(bad>=2) st.health = clamp(st.health + CONFIG.HEALTH.badMany);
@@ -5156,11 +5163,11 @@ let mode = "normal"; // normal | clean | feed | play
 let selectedFood = "あかむし";
 let feedPhase = "choose"; // choose=チップで餌を選ぶ | held=手持ちの餌を表示中 | flying=餌が飛んでいる
 let heldFood = null; // いま手に持っている餌（選んだ餌）。投げ終わると null に戻る
-/* ---------- 餌やりクールダウン（10秒） ----------
-   餌を実際に食べた瞬間（doFeed）から10秒間は、次の餌を投げられない。
+/* ---------- 餌やりクールダウン（5秒） ----------
+   餌を実際に食べた瞬間（doFeed）から5秒間は、次の餌を投げられない。
    残り時間は #feedCooldown の帯で常時見えるようにし、投げようとした
    時もヒントで残り秒数を出す。端末ごとの一時状態なのでセーブには入れない */
-const FEED_COOLDOWN_MS = 10*1000;
+const FEED_COOLDOWN_MS = 5*1000;
 let feedCooldownUntil = 0;
 function feedCooldownRemain(){ return Math.max(0, feedCooldownUntil - Date.now()); }
 function updateFeedCooldownUI(){
@@ -6986,7 +6993,7 @@ function doFeed(food){
   // 食べたら少し経ってから うんちが出る（予定時刻を S に保存。processPoopDue が実際の出現を担当）
   if(!Array.isArray(S.poopDue)) S.poopDue = [];
   if(S.poopDue.length < CONFIG.POOP.max) S.poopDue.push(Date.now() + CONFIG.POOP.delayMinMs + Math.random()*(CONFIG.POOP.delayMaxMs - CONFIG.POOP.delayMinMs));
-  feedCooldownUntil = Date.now() + FEED_COOLDOWN_MS; updateFeedCooldownUI(); // 食べたので10秒クールダウン開始（次の餌は投げられない）
+  feedCooldownUntil = Date.now() + FEED_COOLDOWN_MS; updateFeedCooldownUI(); // 食べたので5秒クールダウン開始（次の餌は投げられない）
   sfx("feed"); approachAnim(); setTempAnim("eat", 2600); animQueue = [{set:"happy", at:Date.now()+2600, dur:1400}];
   say(fav ? pick(LINES.feedFav) : pick(LINES.feedNormal));
   // プレゼント餌は「実際に食べた」ここで在庫を1つ消費する（満腹で食べなかった時は上の早期リターンで消費しない。投げて届かなかった時も doFeed 自体が呼ばれない）
@@ -7195,7 +7202,7 @@ tankEl.addEventListener("pointermove", (e)=>{
       const d = Math.hypot(p.cx-lastPt.cx, p.cy-lastPt.cy);
       petStrokeAcc += d; petHeartAcc += d;
       const petRemain = PET_COOLDOWN_MS - (Date.now() - lastPetAt);
-      const petReady = !(lastPetAt && petRemain > 0); // 撫でる反応は現実時間で5秒に1回まで
+      const petReady = !(lastPetAt && petRemain > 0); // 撫でる反応は現実時間で3秒に1回まで
       if(petReady && petHeartAcc > 85){ petHeartAcc = 0; spawnHeart(p.px, p.py, false); }
       if(petStrokeAcc >= 280){
         petStrokeAcc = 0;
@@ -7419,6 +7426,196 @@ let pendingRoomPass = ""; // 入力された合言葉の平文（部屋が開け
 let shareMode = "booting"; // booting | shared | local
 let fbDb = null, shareDocRef = null, shareUnsub = null;
 let sharePassHash = null, pendingDocData = null;
+/* ============================================================
+共有接続の予備経路（Firestore REST API）
+Space（アプリ内ブラウザの埋め込み画面）では、SDK の接続方式
+（WebChannel／ロングポーリング）が確立できず、最初の get() が
+タイムアウトして部屋が開けないことがある。一方、通常の fetch で
+叩く REST API（firestore.googleapis.com）は同じ環境でも届くことを
+確認済み。そのため、部屋ドキュメント（upapet_shared）については
+SDK と同じ形（get／set／update／delete／onSnapshot）で使える
+REST 版のリファレンスを用意し、SDK で開けなかったら自動で
+こちらに切り替えて開き直す（shareTransport: "sdk" | "rest"）。
+購読（onSnapshot）は REST には無いので、一定間隔の読み取り
+（ポーリング）で代用する。お手紙・アカウントは従来通り SDK を
+使う（REST 方式の間は届かないことがあるが、部屋そのものは
+読み書き・同期できる）。
+============================================================ */
+let shareTransport = "sdk"; // "sdk" | "rest"（部屋ドキュメントの接続方式）
+const REST_BASE = "https://firestore.googleapis.com/v1/projects/" + FB_CONFIG.projectId + "/databases/(default)/documents";
+/* Firestore REST の値形式（{stringValue: ...} 等）と通常の JS 値の相互変換 */
+function restEncodeValue(v){
+  if(v === null || v === undefined) return { nullValue: null };
+  if(typeof v === "string") return { stringValue: v };
+  if(typeof v === "boolean") return { booleanValue: v };
+  if(typeof v === "number"){
+    if(!isFinite(v)) return { nullValue: null };
+    return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
+  }
+  if(Array.isArray(v)) return { arrayValue: { values: v.map(restEncodeValue) } };
+  if(typeof v === "object"){
+    const f = {};
+    for(const k of Object.keys(v)){ if(v[k] !== undefined) f[k] = restEncodeValue(v[k]); }
+    return { mapValue: { fields: f } };
+  }
+  return { stringValue: String(v) };
+}
+function restEncodeFields(obj){
+  const f = {};
+  for(const k of Object.keys(obj || {})){ if(obj[k] !== undefined) f[k] = restEncodeValue(obj[k]); }
+  return f;
+}
+function restDecodeValue(v){
+  if(!v || typeof v !== "object") return null;
+  if("stringValue" in v) return v.stringValue;
+  if("integerValue" in v) return parseInt(v.integerValue, 10);
+  if("doubleValue" in v) return Number(v.doubleValue);
+  if("booleanValue" in v) return !!v.booleanValue;
+  if("nullValue" in v) return null;
+  if("timestampValue" in v) return Date.parse(v.timestampValue) || 0;
+  if("mapValue" in v) return restDecodeFields((v.mapValue && v.mapValue.fields) || {});
+  if("arrayValue" in v) return ((v.arrayValue && v.arrayValue.values) || []).map(restDecodeValue);
+  return null;
+}
+function restDecodeFields(fields){
+  const o = {};
+  for(const k of Object.keys(fields || {})) o[k] = restDecodeValue(fields[k]);
+  return o;
+}
+/* REST への fetch（タイムアウト付き）。失敗時は例外を投げる */
+async function restFetch(method, url, body){
+  const ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(()=>{ try{ ctrl.abort(); }catch(e){} }, 10000) : null;
+  try{
+    const opt = { method, headers: { "Content-Type": "application/json" } };
+    if(ctrl) opt.signal = ctrl.signal;
+    if(body !== undefined) opt.body = JSON.stringify(body);
+    const res = await fetch(url, opt);
+    if(timer) clearTimeout(timer);
+    return res;
+  }catch(e){
+    if(timer) clearTimeout(timer);
+    throw e;
+  }
+}
+function restDocUrl(collection, id){
+  return REST_BASE + "/" + collection + "/" + encodeURIComponent(id) + "?key=" + FB_CONFIG.apiKey;
+}
+/* ドキュメントを REST で読む。{ exists, data } を返す（data は exists の時だけ） */
+async function restGetDoc(collection, id){
+  const res = await restFetch("GET", restDocUrl(collection, id));
+  if(res.status === 404) return { exists: false, data: null };
+  if(!res.ok) throw new Error("rest get failed: " + res.status);
+  const j = await res.json();
+  return { exists: true, data: restDecodeFields(j.fields || {}) };
+}
+/* ドキュメントを REST で書く。merge=true なら指定フィールドだけ更新、
+   それ以外はドキュメント全体を置き換える（どちらも無ければ作る） */
+async function restSetDoc(collection, id, data, merge){
+  let url = restDocUrl(collection, id);
+  if(merge){
+    const masks = Object.keys(data || {}).filter(k=>data[k] !== undefined)
+      .map(k=>"updateMask.fieldPaths=" + encodeURIComponent(k)).join("&");
+    if(masks) url += "&" + masks;
+  }
+  const res = await restFetch("PATCH", url, { fields: restEncodeFields(data) });
+  if(!res.ok) throw new Error("rest set failed: " + res.status);
+}
+/* 指定フィールドだけ REST で更新する（ドキュメントが無ければ作らない想定だが、
+   REST の PATCH は無い場合に作ってしまうため、呼び出し側は存在する前提で使う） */
+async function restUpdateDoc(collection, id, data){
+  const masks = Object.keys(data || {}).filter(k=>data[k] !== undefined)
+    .map(k=>"updateMask.fieldPaths=" + encodeURIComponent(k)).join("&");
+  const res = await restFetch("PATCH", restDocUrl(collection, id) + (masks ? "&" + masks : ""), { fields: restEncodeFields(data) });
+  if(!res.ok) throw new Error("rest update failed: " + res.status);
+}
+/* 1フィールドだけ REST で消す（updateMask に入れて値を送らないと削除になる） */
+async function restDeleteField(collection, id, field){
+  const url = restDocUrl(collection, id) + "&updateMask.fieldPaths=" + encodeURIComponent(field);
+  const res = await restFetch("PATCH", url, { fields: {} });
+  if(!res.ok) throw new Error("rest deleteField failed: " + res.status);
+}
+async function restDeleteDoc(collection, id){
+  const res = await restFetch("DELETE", restDocUrl(collection, id));
+  if(!res.ok && res.status !== 404) throw new Error("rest delete failed: " + res.status);
+}
+/* フィールド一致のドキュメントを REST で検索する（部屋削除時のお手紙一括削除用）。
+   戻り値は [{ name（フルパス）, data }] */
+async function restQueryEquals(collection, field, value){
+  const url = "https://firestore.googleapis.com/v1/projects/" + FB_CONFIG.projectId + "/databases/(default)/documents:runQuery?key=" + FB_CONFIG.apiKey;
+  const body = { structuredQuery: {
+    from: [{ collectionId: collection }],
+    where: { fieldFilter: { field: { fieldPath: field }, op: "EQUAL", value: restEncodeValue(value) } }
+  } };
+  const res = await restFetch("POST", url, body);
+  if(!res.ok) throw new Error("rest query failed: " + res.status);
+  const arr = await res.json();
+  const out = [];
+  if(Array.isArray(arr)){
+    for(const row of arr){
+      if(row && row.document && row.document.name){
+        out.push({ name: row.document.name, data: restDecodeFields(row.document.fields || {}) });
+      }
+    }
+  }
+  return out;
+}
+async function restDeleteDocByName(name){
+  const res = await restFetch("DELETE", "https://firestore.googleapis.com/v1/" + name + "?key=" + FB_CONFIG.apiKey);
+  if(!res.ok && res.status !== 404) throw new Error("rest delete failed: " + res.status);
+}
+/* SDK の DocumentReference と同じ形で使える REST 版リファレンス。
+   onSnapshot は 6秒ごとのポーリングで代用し、内容が変わった時だけ通知する */
+function makeRestDocRef(collection, id){
+  const ref = {
+    _restRef: true,
+    get(){
+      return restGetDoc(collection, id).then(r=>({
+        exists: r.exists,
+        data: ()=> r.data
+      }));
+    },
+    set(data, opts){
+      return restSetDoc(collection, id, data, !!(opts && opts.merge));
+    },
+    update(data){
+      return restUpdateDoc(collection, id, data);
+    },
+    delete(){
+      return restDeleteDoc(collection, id);
+    },
+    onSnapshot(next, err){
+      let stopped = false, lastJson = null, first = true;
+      const tick = async ()=>{
+        if(stopped) return;
+        try{
+          const r = await restGetDoc(collection, id);
+          if(stopped) return;
+          const j = r.exists ? JSON.stringify(r.data) : "";
+          if(first || j !== lastJson){
+            first = false; lastJson = j;
+            try{ next({ exists: r.exists, data: ()=> r.data }); }catch(e){}
+          }
+        }catch(e){
+          if(!stopped && typeof err === "function"){ try{ err(e); }catch(e2){} }
+        }
+      };
+      tick();
+      const iv = setInterval(tick, 6000);
+      return ()=>{ stopped = true; clearInterval(iv); };
+    }
+  };
+  return ref;
+}
+/* 現在の接続方式に応じたドキュメント参照を返す（SDK／REST の切替はここに集約） */
+function docRefFor(collection, id){
+  if(shareTransport === "rest") return makeRestDocRef(collection, id);
+  return fbDb.collection(collection).doc(id);
+}
+/* SDK 側の書き込み等が応答しないまま固まる場合に備えたタイムアウト付き await */
+function opWithTimeout(promise, ms){
+  return Promise.race([ promise, new Promise((_, rej)=>setTimeout(()=>rej(new Error("timeout")), ms || 12000)) ]);
+}
 /* 合言葉（平文）を この端末に覚える（設定画面の表示用）。
    平文は端末の中にだけ置き、共有ドキュメントには書かない */
 function rememberRoomPass(plain){
@@ -7435,7 +7632,12 @@ function scrubLegacyPassPlain(data){
   if(passPlainScrubbed || !data || !("passPlain" in data) || !shareDocRef) return;
   passPlainScrubbed = true;
   try{
-    if(window.firebase && firebase.firestore && firebase.firestore.FieldValue){
+    if(shareTransport === "rest"){
+      // REST 方式では FieldValue.delete() が使えないので、フィールド削除専用の書き込みで消す
+      restDeleteField(SHARE_COLLECTION, sharePassHash, "passPlain").then(()=>{
+        log("🔒 共有データに残っていた合言葉の平文を 消した");
+      }).catch(()=>{});
+    } else if(window.firebase && firebase.firestore && firebase.firestore.FieldValue){
       shareDocRef.update({ passPlain: firebase.firestore.FieldValue.delete() }).catch(()=>{});
       log("🔒 共有データに残っていた合言葉の平文を 消した");
     }
@@ -7554,7 +7756,11 @@ function refreshFromRemote(){
   if(playTimer){ clearTimeout(playTimer); playTimer = null; } playCatches = 0;
   cleanupPlayGames(); stopPlayBgm();
   if(S){
-    if(!S.species || S.species==="fluffy" || S.species==="stubby"){ S.species = "sakura"; S.speciesName = "さくらピンク"; }
+    if(!S.species || S.species==="fluffy" || S.species==="stubby" || S.species==="white" || S.species==="droopy"){ S.species = "sakura"; S.speciesName = "さくらピンク"; }
+    else if(S.species==="ojou-long"){ S.species = "ojou"; S.speciesName = "お嬢様"; }
+    else if(S.species==="gal-long"){ S.species = "gal"; S.speciesName = "ギャル"; }
+    else if(S.species==="glasses-long"){ S.species = "glasses"; S.speciesName = "メガネ"; }
+    else if(S.species==="chubby-long"){ S.species = "chubby"; S.speciesName = "おデブ"; }
     if(S.sizeMul===undefined){ S.sizeMul = 1.0; S.sizeName = "ふつう"; }
     if(S.colorVar===undefined) S.colorVar = "normal"; // 旧セーブ互換: 色味の個体差（未記録は「ふつう」）
     if(S.shopColor===undefined) S.shopColor = "none"; // 旧セーブ互換: お店のカラーチェンジ色（未記録は色替え無し）
@@ -7655,14 +7861,100 @@ function updateLetterBtn(){
   if(badge){ badge.textContent = n > 0 ? String(n) : ""; badge.classList.toggle("hidden", n <= 0); }
   b.setAttribute("aria-label", n > 0 ? "お手紙（未読 " + n + "件）" : "お手紙を 見る・送る");
 }
+/* ---------- かいはつしゃからのお知らせ（今回のアップデート専用・1回限り配布） ----------
+   全ての部屋に1回だけ届くお手紙。upapet_messages 内に 部屋ごとの固定ドキュメントID
+   （devnews-202612-<部屋ハッシュ>）で作成するので、同じ部屋に二重に作られることはない。
+   おまけ（ケーキ×1＋2000P）は お手紙画面を開いた時（既読化のタイミング）に1回だけ付与し、
+   受け取り済みは 手紙ドキュメントの bonusTaken と セーブ側の S.devNews202612 の
+   両方に記録して二重付与を防ぐ（手紙を消しても セーブ側の記録で再配布しない）。
+   新規コレクションは作らず、既存の upapet_messages の範囲で実装する */
+const DEV_NEWS_CAMPAIGN = "devnews-202612";
+/* ---------- かいはつしゃからのお知らせ 再送（「たろ」宛て専用・新しい配布ID） ----------
+   最初の配布（devnews-202612）を受け取り済みの「たろ」にもう一度届けるための再配布。
+   新しい配布ID（キャンペーン）を使うので、前回の受け取り済み記録
+   （S.devNews202612／前回の手紙の bonusTaken）にはブロックされない。
+   宛先は既存のユーザー名方式（resolveUserRoom）で「たろ」の今の部屋ハッシュへ
+   解決し、その部屋あてにだけ固定IDのドキュメントを作成する（他のユーザーには
+   配布しない）。受け取り済み記録は この配布専用の S.devNewsTaro202612 と
+   手紙ドキュメントの bonusTaken で管理し、二重付与はしない。
+   新規コレクションは作らず、既存の upapet_messages の範囲で実装する */
+const DEV_NEWS_TARO_CAMPAIGN = "devnews-202612-taro";
+const DEV_NEWS_TARO_USER = "たろ";
+let devNewsEnsureTried = false; // このセッションで配布確認をしたか
+let devNewsTaroEnsureTried = false; // このセッションで「たろ」宛て再送の配布確認をしたか
+let devNewsGrantedSession = false; // このセッションでおまけを付与したか（二重付与防止）
+/* キャンペーンごとの「受け取り済み」セーブ側フラグ名 */
+function devNewsTakenFlag(campaign){
+  return campaign === DEV_NEWS_TARO_CAMPAIGN ? "devNewsTaro202612" : "devNews202612";
+}
+async function ensureDevNewsLetter(){
+  if(devNewsEnsureTried || !fbDb || !sharePassHash) return;
+  devNewsEnsureTried = true;
+  try{
+    if(S && S.devNews202612) return; // 受け取り済みの部屋には再配布しない
+    const ref = fbDb.collection(MSG_COLLECTION).doc(DEV_NEWS_CAMPAIGN + "-" + sharePassHash);
+    const snap = await ref.get();
+    if(snap.exists) return; // 既に届いている
+    await ref.set({
+      to: sharePassHash, from: "かいはつしゃ", fromName: "かいはつしゃ", fromPet: "",
+      fromHash: null, body: "いつもありがとう。新しい仲間がたくさん増えたよ。",
+      photo: null, at: Date.now(), read: false,
+      gift: null, giftTaken: false, item: null, itemTaken: false,
+      kind: "devnews", campaign: DEV_NEWS_CAMPAIGN, bonusTaken: false
+    });
+    log("✉️ かいはつしゃからの お手紙が 届いた");
+  }catch(e){}
+}
+/* 「たろ」宛ての再送お手紙を未配布なら作成する。宛先はユーザー名方式で
+   「たろ」の今の部屋ハッシュへ解決する。解決できない（アカウントが無い／
+   部屋が未記録）場合は何もしない。ドキュメントIDは配布ID＋宛先の部屋ハッシュで
+   固定なので、どの端末から確認しても「たろ」の部屋に二重に作られることはない */
+async function ensureDevNewsTaroLetter(){
+  if(devNewsTaroEnsureTried || !fbDb) return;
+  devNewsTaroEnsureTried = true;
+  try{
+    const dest = await resolveUserRoom(DEV_NEWS_TARO_USER);
+    if(!dest || !dest.roomHash) return; // 宛先が解決できなければ配布しない
+    const ref = fbDb.collection(MSG_COLLECTION).doc(DEV_NEWS_TARO_CAMPAIGN + "-" + dest.roomHash);
+    const snap = await ref.get();
+    if(snap.exists) return; // 既に届いている
+    await ref.set({
+      to: dest.roomHash, from: "かいはつしゃ", fromName: "かいはつしゃ", fromPet: "",
+      fromHash: null, body: "いつもありがとう。新しい仲間がたくさん増えたよ。",
+      photo: null, at: Date.now(), read: false,
+      gift: null, giftTaken: false, item: null, itemTaken: false,
+      kind: "devnews", campaign: DEV_NEWS_TARO_CAMPAIGN, bonusTaken: false
+    });
+    log("✉️ かいはつしゃからの お手紙を 「たろ」に 送った");
+  }catch(e){}
+}
+/* おまけの付与（ケーキ×1＋2000P）。お手紙画面を開いた時に、未受け取りの
+   お知らせ手紙があれば1回だけ実行される */
+function grantDevNewsBonus(m){
+  if(!S || !m || devNewsGrantedSession) return;
+  const takenFlag = devNewsTakenFlag(m.campaign); // 配布ごとに別の受け取り済み記録を使う（再送分は前回の記録にブロックされない）
+  if(S[takenFlag] || m.bonusTaken) return; // 受け取り済み記録で判定（どちらか一方でも記録があれば付与しない）
+  devNewsGrantedSession = true;
+  S[takenFlag] = true; // 受け取り済み記録（セーブ側）
+  m.bonusTaken = true; // 受け取り済み記録（手紙ドキュメント側）
+  S.points += 2000;
+  const gs = ensureGiftStock(); gs["ケーキ"] = (gs["ケーキ"] || 0) + 1;
+  pushGiftNotice({ from: "かいはつしゃ", food: "ケーキ", at: Date.now() }); // お手紙画面で受け取り通知ウインドウにも出す
+  saveLocal(); scheduleShareSave();
+  try{ refreshFoodChips(); }catch(e){}
+  if(fbDb){ try{ fbDb.collection(MSG_COLLECTION).doc(m.id).update({ bonusTaken: true }).catch(()=>{}); }catch(e){} }
+  log("🎁 かいはつしゃからの おまけ（ケーキ×1・2000P）を受け取った");
+}
 function subscribeMessages(){
   if(msgUnsub || !fbDb || !sharePassHash) return;
   letters = []; msgSeenIds = new Set(); msgFirstSnap = true;
+  ensureDevNewsLetter(); // かいはつしゃからのお知らせ（未配布なら自分の部屋あてに作成する）
+  ensureDevNewsTaroLetter(); // かいはつしゃからのお知らせ再送（未配布なら「たろ」の部屋あてに作成する）
   try{
     msgUnsub = fbDb.collection(MSG_COLLECTION).where("to","==",sharePassHash).onSnapshot(snap=>{
       try{
         const allList = [];
-        snap.forEach(doc=>{ const d = doc.data() || {}; allList.push({ id: doc.id, from: d.from || d.fromName || "だれか", fromName: d.fromName || d.from || "", fromPet: d.fromPet || "", fromHash: d.fromHash || null, body: d.body || "", photo: d.photo || null, at: d.at || 0, read: !!d.read, readBy: d.readBy || "", readByPet: d.readByPet || "", readAt: d.readAt || 0, readNotified: !!d.readNotified, gift: d.gift || null, giftTaken: !!d.giftTaken, kind: d.kind || "", item: (d.item && typeof d.item==="object") ? d.item : null, itemTaken: !!d.itemTaken, expiresAt: d.expiresAt || 0 }); });
+        snap.forEach(doc=>{ const d = doc.data() || {}; allList.push({ id: doc.id, from: d.from || d.fromName || "だれか", fromName: d.fromName || d.from || "", fromPet: d.fromPet || "", fromHash: d.fromHash || null, body: d.body || "", photo: d.photo || null, at: d.at || 0, read: !!d.read, readBy: d.readBy || "", readByPet: d.readByPet || "", readAt: d.readAt || 0, readNotified: !!d.readNotified, gift: d.gift || null, giftTaken: !!d.giftTaken, kind: d.kind || "", item: (d.item && typeof d.item==="object") ? d.item : null, itemTaken: !!d.itemTaken, campaign: d.campaign || "", bonusTaken: !!d.bonusTaken, expiresAt: d.expiresAt || 0 }); });
         allList.sort((a,b)=>b.at - a.at); // 新しい順
         /* 廃止したマッチング機能の名残ドキュメント（kind:"match"／"match-ok"）が
            残っていたら、お手紙としては扱わない（下の list 構築で除外する） */
@@ -7892,6 +8184,12 @@ function trySpeakReceipt(){
 }
 /* その合言葉宛てのお手紙を全部消す（1ヶ月ルールで水槽を削除する時に使う） */
 async function deleteRoomMessages(hash){
+  if(shareTransport === "rest"){
+    // REST 方式: 宛先がその合言葉のお手紙を検索して1通ずつ消す
+    const docs = await restQueryEquals(MSG_COLLECTION, "to", hash);
+    for(const d of docs){ await restDeleteDocByName(d.name); }
+    return;
+  }
   if(!fbDb) return;
   const qs = await fbDb.collection(MSG_COLLECTION).where("to","==",hash).get();
   if(qs.empty) return;
@@ -7970,6 +8268,7 @@ function renderLetters(){
     const t = document.createElement("div"); t.className = "lText"; t.textContent = m.body;
     b.appendChild(t);
     if(m.gift){ const g = document.createElement("div"); g.className = "lGift"; g.textContent = "🎁 プレゼント：" + m.gift; b.appendChild(g); }
+    if(m.kind === "devnews"){ const g = document.createElement("div"); g.className = "lGift"; g.textContent = "🎁 おまけ：ケーキ ×1"; b.appendChild(g); const p = document.createElement("div"); p.className = "lGift"; p.textContent = "🎁 おまけ：2000P" + (m.bonusTaken ? "（受け取り済み）" : ""); b.appendChild(p); }
     if(m.item && m.item.type){ const g = document.createElement("div"); g.className = "lGift"; g.textContent = "🎁 プレゼント：" + giftItemName(m.item.type, m.item.id); b.appendChild(g); }
     {
       // 各手紙の下に操作ボタンを出す（「消す」は1回目で確認に変わる）
@@ -7993,7 +8292,7 @@ function renderLetters(){
         row.appendChild(del);
       }
       b.appendChild(row);
-      if(!m.fromHash){
+      if(!m.fromHash && m.kind !== "devnews"){
         // 返信の仕組みが入る前に届いた手紙には差出人の水槽情報が無いので返信できない。その旨を伝える
         const rn = document.createElement("div"); rn.className = "lReplyNote";
         rn.textContent = "この手紙は 返信の仕組みが 入る前に 届いたので、返信ボタンは ありません。相手のユーザー名が 分かれば、下のフォームから 送ってね。";
@@ -8153,6 +8452,9 @@ function openLetters(){
    readByPet＝この部屋の子の名前、readAt＝既読にした時刻。
    送った側は この記録を見て、キャラが既読を教えてくれる */
 function markLettersRead(){
+  // かいはつしゃからのお知らせは、開封（この画面を開くこと）でおまけ（ケーキ×1＋2000P）を1回だけ付与する
+  const devLetter = letters.find(m=>m.kind==="devnews" && (m.campaign===DEV_NEWS_CAMPAIGN || m.campaign===DEV_NEWS_TARO_CAMPAIGN) && !m.bonusTaken);
+  if(devLetter){ grantDevNewsBonus(devLetter); try{ showGiftNoticesIfAny(); }catch(e){} }
   const unread = letters.filter(m=>!m.read);
   if(!unread.length) return;
   const readerName = (typeof userName!=="undefined" && userName) ? userName : "";
@@ -8606,9 +8908,9 @@ function showDraftPreview(d){
    取れない・遅い時は null を返し、呼び出し側は合言葉ベースの表示に落とす */
 async function lookupDestPetName(toHash){
   try{
-    if(!fbDb || !toHash) return null;
+    if((!fbDb && shareTransport!=="rest") || !toHash) return null;
     const snap = await Promise.race([
-      fbDb.collection(SHARE_COLLECTION).doc(toHash).get(),
+      docRefFor(SHARE_COLLECTION, toHash).get(),
       new Promise((_, rej)=>setTimeout(()=>rej(new Error("timeout")), 3500))
     ]);
     if(!snap || !snap.exists) return null;
@@ -8765,7 +9067,7 @@ document.getElementById("btnMsgSend").addEventListener("click", ()=>{ sendLetter
 document.getElementById("btnDraftSend").addEventListener("click", ()=>{ ensureAudio(); confirmSendDraft(); });
 document.getElementById("btnDraftCancel").addEventListener("click", ()=>{ cancelDraft(); });
 document.getElementById("btnReplyCancel").addEventListener("click", ()=>{ ensureAudio(); clearReplyTo(); });
-function shareDocRefFor(hash){ return fbDb.collection(SHARE_COLLECTION).doc(hash); }
+function shareDocRefFor(hash){ return docRefFor(SHARE_COLLECTION, hash); }
 function resetToFreshPet(){
   // 別の合言葉の子が混ざらないよう、状態をまっさらな卵の状態に戻す
   S = null; memories = []; eggTaps = 0; lastInteractAt = 0; lastDecayAt = 0; lastPetAt = 0; lastShownBW = "";
@@ -8781,13 +9083,13 @@ function getWithTimeout(ref){
    一致したら、その子を合言葉ごとのドキュメントへ移して返す */
 async function tryMigrateLegacy(hash){
   try{
-    const mainSnap = await getWithTimeout(fbDb.collection(SHARE_COLLECTION).doc(LEGACY_SHARE_DOC));
+    const mainSnap = await getWithTimeout(docRefFor(SHARE_COLLECTION, LEGACY_SHARE_DOC));
     if(!mainSnap.exists) return null;
     const md = mainSnap.data() || {};
     if(!md.passHash || md.passHash !== hash || !md.data) return null;
     const now = Date.now();
     const migrated = { passHash: hash, data: md.data, updatedAt: now }; // 合言葉の平文は移行先にも書かない
-    await shareDocRefFor(hash).set(migrated);
+    await opWithTimeout(shareDocRefFor(hash).set(migrated), 12000);
     log("🐾 いままでの子を この合言葉の子として 引き継いだ");
     return migrated;
   }catch(e){ return null; }
@@ -8796,6 +9098,20 @@ async function tryMigrateLegacy(hash){
    既存ドキュメント → その子 / 旧方式と一致 → 移行して引き継ぎ /
    どちらも無い → 新しい子（卵）用のドキュメントを作る */
 async function openPetForHash(hash){
+  try{
+    await openPetForHashOnce(hash);
+  }catch(e){
+    if(shareTransport === "rest") throw e; // REST でも開けなかったら本当に接続できない
+    /* SDK の接続が確立できない環境（Space の埋め込み画面など）では、
+       最初の読み取りがタイムアウトする。サーバー側は REST では届くので、
+       接続方式を REST に切り替えて最初から開き直す */
+    shareTransport = "rest";
+    shareDocRef = null; // 前の方式の参照は捨てる（開き直しで REST 版が入る）
+    log("🔁 SDKで つながらなかったので、REST方式に 切り替えて 開き直す");
+    await openPetForHashOnce(hash);
+  }
+}
+async function openPetForHashOnce(hash){
   sharePassHash = hash;
   shareDocRef = shareDocRefFor(hash);
   const snap = await getWithTimeout(shareDocRef);
@@ -8805,19 +9121,19 @@ async function openPetForHash(hash){
     if(lastAcc && Date.now() - lastAcc >= ROOM_STALE_MS){
       // 1ヶ月（30日）開かれていない水槽は、合言葉ごと削除して新規扱いにする
       // （ドキュメント本体と、その合言葉宛てのお手紙を消してから、新しい卵として作り直す）
-      try{ await shareDocRef.delete(); }catch(e){}
+      try{ await opWithTimeout(shareDocRef.delete(), 10000); }catch(e){}
       try{ await deleteRoomMessages(hash); }catch(e){}
       log("🗑 1ヶ月 開かれていなかったので、その合言葉の水槽を 削除して 新しくはじめた");
       resetToFreshPet();
       const now = Date.now(); sharedUpdatedAt = now;
       const fresh = { passHash: hash, data: payloadString(), updatedAt: now, lastAccessAt: now };
-      await shareDocRef.set(fresh);
+      await opWithTimeout(shareDocRef.set(fresh), 12000);
       try{ localStorage.setItem(PASS_FLAG_KEY, hash); }catch(e){}
       acceptShared(fresh);
       return;
     }
     scrubLegacyPassPlain(d0); // 旧版が書いた合言葉の平文が残っていたら消す
-    try{ await shareDocRef.update({ lastAccessAt: Date.now() }); }catch(e){} // 開くたびに最終アクセス日時を更新する（1ヶ月ルールの起点）
+    try{ await opWithTimeout(shareDocRef.update({ lastAccessAt: Date.now() }), 8000); }catch(e){} // 開くたびに最終アクセス日時を更新する（1ヶ月ルールの起点）。応答が無くても開く処理は止めない
     try{ localStorage.setItem(PASS_FLAG_KEY, hash); }catch(e){}
     acceptShared(snap.data());
     return;
@@ -8831,7 +9147,7 @@ async function openPetForHash(hash){
   resetToFreshPet(); // 初めて使う合言葉: 新しい子（卵の状態）から
   const now = Date.now(); sharedUpdatedAt = now;
   const fresh = { passHash: hash, data: payloadString(), updatedAt: now, lastAccessAt: now }; // 合言葉の平文はドキュメントに含めない（端末の中にだけ覚える）
-  await shareDocRef.set(fresh);
+  await opWithTimeout(shareDocRef.set(fresh), 12000);
   try{ localStorage.setItem(PASS_FLAG_KEY, hash); }catch(e){}
   acceptShared(fresh);
   log("🥚 新しい合言葉で 新しい子（卵）から はじめた");
@@ -8859,11 +9175,21 @@ async function initShare(){
   setShareState("接続中…");
   screen = "gate"; showScreen(); gateShow("gateLoading");
   try{
-    if(typeof firebase==="undefined" || !FB_CONFIG) throw new Error("sdk unavailable");
-    if(!fbDb){
+    if(!FB_CONFIG) throw new Error("no config");
+    if(typeof firebase!=="undefined" && !fbDb){
       if(!firebase.apps || !firebase.apps.length) firebase.initializeApp(FB_CONFIG);
       fbDb = firebase.firestore();
+      /* Space（アプリ内ブラウザの埋め込み画面）では、Firestore 標準の
+         WebChannel ストリーミング接続が確立できず、最初の読み取りが
+         タイムアウトして「共有につなげませんでした」になる。ロング
+         ポーリングを強制すると通常のブラウザでも埋め込み画面でも
+         同じように接続できるため、最初に一度だけ設定する。
+         それでも SDK で開けない場合は、openPetForHash が REST 方式へ
+         自動で切り替えて開き直す（SDK 自体が読み込めていない場合は
+         最初から REST 方式にする） */
+      try{ fbDb.settings({ experimentalForceLongPolling: true, merge: true }); }catch(e){}
     }
+    if(!fbDb) shareTransport = "rest"; // SDK が無い環境では部屋を REST 方式で開く
     let stored = null;
     try{ stored = localStorage.getItem(PASS_FLAG_KEY); }catch(e){}
     if(stored){
@@ -9124,7 +9450,7 @@ document.getElementById("btnGoRoom").addEventListener("click", async ()=>{
   if(goingRoom) return;
   const err = document.getElementById("roomErr");
   const p = document.getElementById("setRoomPass").value;
-  if(shareMode!=="shared" || !fbDb){ err.textContent = "共有に つながっていないので、部屋の 移動は できません"; return; }
+  if(shareMode!=="shared" || (!fbDb && shareTransport!=="rest")){ err.textContent = "共有に つながっていないので、部屋の 移動は できません"; return; }
   if(!p){ err.textContent = "行きたい部屋の 合言葉を 入れてね"; return; }
   if(passLen(p) < 4){ err.textContent = "合言葉は 4文字以上に してね"; return; }
   goingRoom = true;
@@ -9599,9 +9925,14 @@ function finishBoot(){
     return;
   }
   if(S){
-    // 旧セーブ互換: 種族が無いデータ／廃止されたモフエラ・尾なしは さくらピンク として読み替える
+    // 旧セーブ互換: 種族が無いデータ／廃止されたモフエラ・尾なし・まっしろ・たれエラは さくらピンク として読み替える
+    // 廃止されたロング版（お嬢様・ギャル・メガネ・おデブ）は、それぞれ元の種族として読み替える
     // （抽選から外れた きんいろ・まだら・にじいろ・リボン は、既存の子はそのままの種族で残す）
-    if(!S.species || S.species === "fluffy" || S.species === "stubby"){ S.species = "sakura"; S.speciesName = "さくらピンク"; }
+    if(!S.species || S.species === "fluffy" || S.species === "stubby" || S.species === "white" || S.species === "droopy"){ S.species = "sakura"; S.speciesName = "さくらピンク"; }
+    else if(S.species === "ojou-long"){ S.species = "ojou"; S.speciesName = "お嬢様"; }
+    else if(S.species === "gal-long"){ S.species = "gal"; S.speciesName = "ギャル"; }
+    else if(S.species === "glasses-long"){ S.species = "glasses"; S.speciesName = "メガネ"; }
+    else if(S.species === "chubby-long"){ S.species = "chubby"; S.speciesName = "おデブ"; }
     if(S.sizeMul===undefined){ S.sizeMul = 1.0; S.sizeName = "ふつう"; }
     if(S.colorVar===undefined) S.colorVar = "normal"; // 旧セーブ互換: 色味の個体差（未記録は「ふつう」として今の見た目のまま）
     if(S.shopColor===undefined) S.shopColor = "none"; // 旧セーブ互換: お店のカラーチェンジ色（未記録は色替え無しとして今の見た目のまま）
