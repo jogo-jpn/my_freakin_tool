@@ -68,6 +68,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
    「○○のお部屋に接続中。」に合わせる。pointer-events:none で操作は妨げない） */
 #roomConn{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:35;max-width:88%;background:rgba(30,24,20,.62);color:#fff;font-size:5.4cqw;font-weight:800;letter-spacing:.03em;line-height:1.5;text-align:center;padding:2.2cqw 5cqw;border-radius:3.5cqw;pointer-events:none}
 .device.blkFull #roomConn,.device.flFull #roomConn,.device.slFull #roomConn{display:none!important}
+/* ログインボーナスの短い通知（付与された時だけ、セリフ帯の下に少し出して消える。
+   pointer-events:none で操作は妨げない） */
+#loginBonusToast{position:absolute;left:50%;top:calc(var(--sat) + max(40px,10.5cqw) + 12px);transform:translateX(-50%) translateY(-6px);z-index:36;background:rgba(30,24,20,.87);color:#ffd94d;font-size:5cqw;font-weight:800;letter-spacing:.03em;line-height:1.4;padding:1.8cqw 4.5cqw;border-radius:99px;pointer-events:none;white-space:nowrap;opacity:0;visibility:hidden;transition:opacity .35s ease,transform .35s ease,visibility .35s}
+#loginBonusToast.show{opacity:1;visibility:visible;transform:translateX(-50%) translateY(0)}
 /* セリフ帯（1行スクロール、水槽に重ねる半透明オーバーレイ） */
 .speech{position:absolute;left:0;right:0;top:var(--sat);z-index:8;min-height:max(40px,10.5cqw);display:flex;align-items:center;gap:1.6cqw;padding:.6cqw 2cqw;background:rgba(43,33,24,.82);color:#ffe9c9;pointer-events:none}
 .speech .nm{flex:0 0 auto;font-size:4.2cqw;color:#ffb7cd;font-weight:700;white-space:nowrap;max-width:26%;overflow:hidden;text-overflow:ellipsis;padding-right:1.4cqw;border-right:1px solid rgba(255,233,201,.28)}
@@ -739,6 +743,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
 <div class="device" id="device">
   <div id="idleClock">00:00</div>
   <div id="roomConn" class="hidden"></div>
+  <div id="loginBonusToast"></div>
   <button id="btnLight" aria-label="電気（消灯モードの切り替え）" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4.9 12c.6.5 1 1.2 1.1 2h7.6c.1-.8.5-1.5 1.1-2A7 7 0 0 0 12 2z"/></svg></button>
   <div class="speech"><span class="nm" id="speechName"></span><div class="speechView" id="speechView"><span id="speechText"></span></div></div>
   <div class="tank" id="tank">
@@ -1352,7 +1357,7 @@ CONFIG — 調整値はここに集約。表示は iPhone フルスクリーン�
 水槽ロジカル座標は 320×156 を画面いっぱいに引き伸ばして使う。
 ============================================================ */
 /* アプリのバージョン（画面右下に小さく表示する。上げる時はここだけ変える） */
-const APP_VERSION = "v2.17";
+const APP_VERSION = "v2.18";
 try{ document.getElementById("versionTag").textContent = APP_VERSION; }catch(e){}
 /* ---------- 起動時の自動アップデート確認 ----------
    ページを開いた時に、キャッシュを使わず自分のHTMLを取り直して
@@ -1728,6 +1733,77 @@ const INFINITE_POINTS_NAME = "たろたろたろたろ";
 function pointsInfinite(){ return userName === INFINITE_POINTS_NAME; }
 function pointsText(){ return pointsInfinite() ? "∞" : (S ? S.points : 0) + "P"; }
 
+/* ---------- ログインボーナス（毎日固定＋週末ボーナス） ----------
+   1日1回、その日初めてアプリを開いた（または初めて操作した）タイミングで
+   自動付与する。金額は端末のローカル曜日で判定し、平日100P・土日200P。
+   受け取り済みかどうかは セーブ側（S.lastLoginBonusDate＝最後に受け取った
+   ローカル日付 "YYYY-MM-DD"）に記録して二重付与を防ぐ。S は家族共有の
+   部屋セーブにも載るので、共有の部屋では部屋で1日1回になる。
+   付与先は通常のポイント処理と同じ（S.points へ加算して save() する。
+   ログイン中は save() 経由のミラー保存でアカウント残高へ反映される）。
+   ポイント無限（たろたろたろたろ）の間も実残高へ加算するだけで、
+   無限の扱い（表示∞・減らない）には一切干渉しない。
+   付与したら「🎁 ログインボーナス +100P」の短い通知を少しだけ出す */
+let loginBonusToastTimer = null;
+let loginBonusGrantedThisSession = false; // このセッションで（ログイン前に）部屋残高へ付与済みか。ログイン時の付け替え判定に使う
+let loginBonusCreditedAccount = false; // ログイン時の付け替えは1セッションに1回だけ
+function localDateStr(d){
+  d = d || new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+function loginBonusAmount(){ const dow = new Date().getDay(); return (dow === 0 || dow === 6) ? 200 : 100; } // 土日は200P、それ以外は100P
+function showLoginBonusToast(amount){
+  const el = document.getElementById("loginBonusToast"); if(!el) return;
+  el.textContent = "🎁 ログインボーナス +" + amount + "P";
+  el.classList.add("show");
+  if(loginBonusToastTimer) clearTimeout(loginBonusToastTimer);
+  loginBonusToastTimer = setTimeout(()=>{ el.classList.remove("show"); }, 3400);
+}
+function tryLoginBonus(){
+  if(!S) return false;
+  // 卵・合言葉・名前・アカウントの画面では付与しない（水槽に入ってから付与する。
+  // 呼び出し側は finishBoot／アカウント確認の直後／閉じる時／操作時にも試す）
+  if(screen === "dead" || screen === "egg" || screen === "gate" || screen === "name" || screen === "account") return false;
+  if(typeof S.lastLoginBonusDate !== "string") S.lastLoginBonusDate = "";
+  const today = localDateStr();
+  if(S.lastLoginBonusDate === today) return false; // 今日は受け取り済み
+  const amount = loginBonusAmount();
+  S.lastLoginBonusDate = today; // 先に記録して二重付与を防ぐ
+  if(typeof S.points !== "number" || !(S.points >= 0)) S.points = 0;
+  S.points += amount;
+  loginBonusGrantedThisSession = true;
+  save(); // ローカル＋共有セーブへ記録し、ログイン中はアカウントへもミラーされる
+  try{ refreshPointsLabels(); }catch(e){}
+  try{ renderStats(); }catch(e){}
+  showLoginBonusToast(amount);
+  log("🎁 ログインボーナス +" + amount + "P（" + today + "）");
+  return true;
+}
+/* ログイン前に部屋残高へ付与してしまったボーナスを、ログイン後の
+   アカウント残高へ付け替える。applyAccountPoints で S.points が
+   アカウント残高に上書きされると、付与分だけが消えてしまうため、
+   ログイン完了直後（closeAccountScreen／起動時のアカウント確認）に
+   1回だけ判定する。アカウント側の持ち物（assets.loginBonusDate）に
+   今日の日付が入っていれば、移行やミラーで既にアカウントへ届いている
+   ので付け替えない。家族の誰かが先に受け取った分は、このセッションで
+   自分が付与していない（loginBonusGrantedThisSession が false）ので
+   付け替えの対象にならない（部屋で1日1回のまま） */
+function reconcileLoginBonusAfterLogin(){
+  if(!S || !accountLoggedIn()) return;
+  if(!loginBonusGrantedThisSession || loginBonusCreditedAccount) return;
+  const today = localDateStr();
+  if(S.lastLoginBonusDate !== today) return;
+  const a = sanitizeAssets(accountAssets); // 後方で定義される関数宣言（呼び出し時点では有効）
+  if(a && a.loginBonusDate === today){ loginBonusCreditedAccount = true; return; }
+  const amount = loginBonusAmount();
+  S.points += amount;
+  loginBonusCreditedAccount = true;
+  save();
+  try{ refreshPointsLabels(); }catch(e){}
+  try{ renderStats(); }catch(e){}
+  log("🎁 ログインボーナス +" + amount + "P を アカウントの残高へ付け替えた");
+}
+
 /* ---------- 保存 ---------- */
 let storageOK = true;
 function saveLocal(){ if(!storageOK) return; try{ localStorage.setItem(CONFIG.SAVE_KEY, JSON.stringify({S, memories, eggTaps, lastInteractAt, lastDecayAt, lastPetAt})); }catch(e){ storageOK=false; } }
@@ -1736,7 +1812,7 @@ function saveLocal(){ if(!storageOK) return; try{ localStorage.setItem(CONFIG.SA
 function save(){ saveLocal(); if(shareMode==="shared" && !applyingRemote) scheduleShareSave(); try{ scheduleAccountMirror(); }catch(e){} }
 function load(){ try{ const raw=localStorage.getItem(CONFIG.SAVE_KEY); if(!raw) return false; const d=JSON.parse(raw); S=d.S; memories=d.memories||[]; eggTaps=d.eggTaps||0; lastInteractAt=d.lastInteractAt||0; lastDecayAt=d.lastDecayAt||0; lastPetAt=d.lastPetAt||0; return true; }catch(e){ storageOK=false; return false; } }
 /* ユーザーの操作があったことを記録する（放置ルールの起点を更新） */
-function touch(){ lastInteractAt = Date.now(); lastTouchAt = Date.now(); if(S) save(); }
+function touch(){ lastInteractAt = Date.now(); lastTouchAt = Date.now(); if(S){ try{ tryLoginBonus(); }catch(e){} save(); } } // その日初めての操作でもログインボーナスを受け取れるよう、操作のたびに判定する（受け取り済みなら何もしない）
 /* 放置が続いている実時間（時間単位）。未記録なら0を返す */
 function neglectElapsedHours(){ return lastInteractAt ? Math.max(0, (Date.now() - lastInteractAt) / 3600000) : 0; }
 let lastNeglectRollAt = 0; // 放置抽選を最後に行った実時刻（ページを開いている間のメモリ上のみ）
@@ -2294,6 +2370,7 @@ function petIsOut(id){ return !!(S && Array.isArray(S.petsOut) && S.petsOut.inde
 function ensureShopFields(){
   if(!S) return;
   if(typeof S.points!=="number" || !(S.points>=0)) S.points = 0;
+  if(typeof S.lastLoginBonusDate!=="string") S.lastLoginBonusDate = ""; // 旧セーブ互換: ログインボーナスの最終受け取り日（未記録は空＝まだ受け取っていない）
   /* おくすりの在庫（旧セーブ互換: 無ければ全種0で用意する）。
      S に持つので save() 経由でローカル＋共有セーブの両方に保存される */
   if(!S.medStock || typeof S.medStock!=="object" || Array.isArray(S.medStock)) S.medStock = {};
@@ -4936,7 +5013,7 @@ function hatch(){
     poops: [], poopDue: [], // うんち: poops=残っている うんち（{x, y} の配列。位置は帯に重ならない範囲でランダム）、poopDue=出る予定の時刻（ms）の配列。どちらも S 内なのでローカル／共有セーブにそのまま保存される
     mossSpots: [], mossAcc: 0, // 苔: mossSpots=生えている苔（1個ずつの斑点データ {x,y,r,sh,sd}）、mossAcc=次の1個までの「時間の貯まり」（実時間・時間単位）。誕生時は水槽が綺麗なので苔はゼロから
     bornNote: new Date().toLocaleDateString("ja-JP"), bellyZeroSince: 0, // bellyZeroSince: おなかが0になった実時刻（ms）。0でない間は0。48時間ルール（STARVE）の起点で、セーブに保存される
-    points: 0, wallpaper: "", ownedWp: [], ownedFn: [], placedFn: [], ownedpets: [], petsOut: [] }; // ポイント／適用中の壁紙／買った壁紙・家具／水槽に置いた家具（{id,x,y}。x,yは水槽の論理座標）／買ったペット／出しているペット。全てセーブ（共有含む）に保存される
+    points: 0, lastLoginBonusDate: "", wallpaper: "", ownedWp: [], ownedFn: [], placedFn: [], ownedpets: [], petsOut: [] }; // ポイント／ログインボーナスの最終受け取り日／適用中の壁紙／買った壁紙・家具／水槽に置いた家具（{id,x,y}。x,yは水槽の論理座標）／買ったペット／出しているペット。全てセーブ（共有含む）に保存される
   sulkHours=0; zeroHealthHours=0; neglectHours=0; wasSick=false; recentLines=[];
   reaper.active = false; reaper.nextSpawnAt = 0; hideReaperEl(); // 死神の出現回数・軽減は新しい S に無いので自動でリセットされる（表示だけ片付ける）
   dispDirt = 0; // 前の子の汚れ表示を引き継がない（誕生直後から水槽は綺麗に見える）
@@ -4951,6 +5028,7 @@ function hatch(){
   log("🎂 " + name + " が うまれた（" + personality.name + "／種族：" + species.name + "／" + size.name + "／色：" + colorVar.name + "／好きな餌：" + personality.food + "／声：" + voiceDesc() + "）");
   try{ applyAccountAssetsOnHatch(); }catch(e){} // ログイン中なら、アカウントの持ち物（ポイント・家具・壁紙・在庫）を この子へ引き継ぐ
   save();
+  try{ tryLoginBonus(); }catch(e){} // 生まれた日も、その日のログインボーナスを受け取る（新しい子なので受け取り記録は空から始まる）
 }
 
 /* ---------- ゲーム内時間（実時間1倍速） ----------
@@ -7786,6 +7864,7 @@ function refreshFromRemote(){
     if(keepMode==="feed"){ feedPhase = "choose"; heldFood = null; }
     applyModeUI();
   }
+  try{ tryLoginBonus(); }catch(e){} // 家族の変更を取り込んだ後も、その日のボーナスが未受け取りなら付与する（受け取り済みは S の日付記録で防がれる）
 }
 function subscribeShare(){
   if(shareUnsub || !shareDocRef) return;
@@ -9552,7 +9631,8 @@ function snapshotAssets(){
     medStock: (S.medStock && typeof S.medStock==="object" && !Array.isArray(S.medStock)) ? Object.assign({}, S.medStock) : {},
     goodsStock: (S.goodsStock && typeof S.goodsStock==="object" && !Array.isArray(S.goodsStock)) ? Object.assign({}, S.goodsStock) : {},
     ownedpets: Array.isArray(S.ownedpets) ? S.ownedpets.slice() : [],
-    petsOut: Array.isArray(S.petsOut) ? S.petsOut.slice() : []
+    petsOut: Array.isArray(S.petsOut) ? S.petsOut.slice() : [],
+    loginBonusDate: typeof S.lastLoginBonusDate === "string" ? S.lastLoginBonusDate : "" // ログインボーナスの受け取り日もアカウントへミラーする（ログイン時の付け替え二重防止に使う）
   };
 }
 function sanitizeAssets(a){
@@ -9567,7 +9647,8 @@ function sanitizeAssets(a){
     medStock: stock(a.medStock),
     goodsStock: stock(a.goodsStock),
     ownedpets: Array.isArray(a.ownedpets) ? a.ownedpets.filter(x=>typeof x==="string") : [],
-    petsOut: Array.isArray(a.petsOut) ? a.petsOut.filter(x=>typeof x==="string") : []
+    petsOut: Array.isArray(a.petsOut) ? a.petsOut.filter(x=>typeof x==="string") : [],
+    loginBonusDate: typeof a.loginBonusDate === "string" ? a.loginBonusDate : ""
   };
 }
 /* ログイン中は セーブのたびに持ち物をアカウントへミラー保存する。
@@ -9653,8 +9734,10 @@ function openAccountScreen(which){
   screen = "account"; showScreen();
 }
 function closeAccountScreen(){
-  if(acctReturnTo === "settings"){ openSettings(); return; }
+  try{ reconcileLoginBonusAfterLogin(); }catch(e){} // ログイン／登録の直後はアカウント残高にそろっているので、ボーナスの付け替え（ログイン前に部屋残高へ入った分）が必要なら ここで行う
+  if(acctReturnTo === "settings"){ openSettings(); try{ tryLoginBonus(); }catch(e){} return; }
   screen = acctReturnTo; showScreen();
+  try{ tryLoginBonus(); }catch(e){} // 水槽へ戻ったタイミングで、その日のログインボーナスを付与する（「あとで」で閉じた時も含む）
 }
 /* ---------- 起動時のアカウント確認 ---------- */
 async function runAccountGate(){
@@ -9672,6 +9755,7 @@ async function runAccountGate(){
           accountAssets = sanitizeAssets(d.assets);
           acctLastMirrored = accountAssets ? JSON.stringify(accountAssets) : "";
           try{ applyAccountPoints(); saveLocal(); refreshPointsLabels(); }catch(e){} // どの部屋を開いていても、ポイントは自分のアカウントの残高にする（友達の部屋で起動しても友達の残高にならない）
+          try{ reconcileLoginBonusAfterLogin(); tryLoginBonus(); }catch(e){} // アカウント残高にそろえた後で、その日のログインボーナスを付与する（付与先はアカウント残高）
           try{ scheduleAccountMirror(); }catch(e){} // オフラインの間に変わった持ち物があれば送っておく
           try{ recordMyRoomHash(); }catch(e){} // ログインが有効なら、アカウントに今の部屋を記録する（宛先解決用）
           return;
@@ -9682,7 +9766,7 @@ async function runAccountGate(){
         clearAccountLogin(); // アカウントが無くなっている → 登録し直す
         if(screen !== "dead") openAccountScreen("acctSetup");
       }
-    }catch(e){ /* オフライン等: 端末のログイン状態のまま遊べる。判定は次回起動で */ }
+    }catch(e){ try{ tryLoginBonus(); }catch(_){} /* オフライン等: 端末のログイン状態のまま遊べる。判定は次回起動で（ボーナスは手元の残高へ付与し、ミラーは接続回復後に送られる） */ }
     return;
   }
   try{
@@ -9965,6 +10049,7 @@ function finishBoot(){
     roomConnTimer = setTimeout(hideRoomConn, 3000);
   }
   if(screen==="main" && S) setTimeout(()=>{ try{ say(pickWithName(LINES.boot, LINES.bootName, 0.85)); }catch(e){} }, 600);
+  if(screen==="main" && S && (!accountLoggedIn() || acctGateDone)){ try{ tryLoginBonus(); }catch(e){} } // ログインボーナス: ログイン中でない時／アカウント確認が済んでいる時（別の部屋への引っ越し等）は このタイミングで付与する。初回起動でログイン中の場合は、アカウント確認で残高をそろえた後に付与する（runAccountGate 側）。ログイン画面を経てログインした場合は closeAccountScreen で付け替える
   if(!acctGateDone && screen!=="dead"){ try{ runAccountGate(); }catch(e){} } // ユーザーアカウントの確認（未登録→登録／登録済みで未ログイン→ログイン。届かなくても起動は止めない）
 }
 screen = "gate"; showScreen();
