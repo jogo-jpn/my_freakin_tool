@@ -119,10 +119,56 @@
         setTimeout(showPanel, 90000);
       })();
     </script>
-    <!-- Start the 7MB app bundle downloading while the parser is still
-         in the head; the async script tag at the end of the body picks
-         this preload up instead of starting a second download. -->
-    <link rel="preload" as="script" href="assets/app.js" />
+    <!-- GitHub edition: the ~7MB app bundle is split into 5 part files
+         (assets/app.part1.js.txt … app.part5.js.txt, each ~1.42MB) so
+         every file stays under the upload size limit. Start fetching
+         the parts in parallel while the parser is still in the head;
+         the loader at the end of the body joins them back into the
+         exact original bytes and executes them as one classic script,
+         after the storage shim below has installed its "./actions"
+         interception. The part fetches are plain GETs, so the shim
+         (which only answers POST "./actions") passes them through.
+         To re-split a new app.js: cut it into 5 equal byte ranges
+         named app.part1.js.txt … app.part5.js.txt, in order. -->
+    <script>
+      window.__syncAppPartsPromise = (function () {
+        var names = [
+          "app.part1.js.txt",
+          "app.part2.js.txt",
+          "app.part3.js.txt",
+          "app.part4.js.txt",
+          "app.part5.js.txt",
+        ];
+        var done = 0;
+        function showProgress() {
+          var el = document.querySelector("#sync-splash .sync-splash-text");
+          if (el) el.textContent = "読み込み中… " + done + "/" + names.length;
+        }
+        var promise = Promise.all(
+          names.map(function (name) {
+            return fetch("assets/" + name)
+              .then(function (r) {
+                if (!r.ok)
+                  throw new Error(
+                    "読み込み失敗: assets/" + name + " (HTTP " + r.status + ")",
+                  );
+                return r.arrayBuffer();
+              })
+              .then(function (buf) {
+                done++;
+                showProgress();
+                return buf;
+              });
+          }),
+        );
+        // The loader at the end of the body attaches the real handler
+        // later; this no-op catch keeps an early fetch failure from
+        // also surfacing as an unhandled rejection (the loader still
+        // receives the rejection and records it for the boot guard).
+        promise.catch(function () {});
+        return promise;
+      })();
+    </script>
     <link rel="stylesheet" href="assets/app.css" />
   </head>
   <body>
@@ -172,8 +218,9 @@
       }
     </style>
     <div data-generated-space-root=""></div>
-    <!-- HTML edition: the app (assets/app.js) is the original SYNCFIELD
-         MOCK ver 17.78 implementation, unmodified. The only difference
+    <!-- HTML edition: the app (assets/app.part1.js.txt …
+         app.part5.js.txt, joined by the loader below) is the original
+         SYNCFIELD MOCK ver 17.78 implementation, unmodified. The only difference
          is storage: seed.js + local-store.js answer its "./actions"
          requests from this browser's storage (IndexedDB, with
          localStorage / in-memory fallbacks) instead of a server.
@@ -190,6 +237,40 @@
     <script src="assets/only-up.js"></script>
     <script src="assets/viewer-data.js"></script>
     <script src="assets/local-store.js"></script>
-    <script async src="assets/app.js"></script>
+    <!-- App loader: wait for the 5 bundle parts (fetch started in the
+         head), join them in order into one Blob — byte-identical to
+         the original app.js — and run it as a classic script. This
+         runs after seed/only-up/viewer-data/local-store above, so
+         the "./actions" interception and ONLY UP! seeding are in
+         place before the app starts, exactly as with the old
+         <script async src="assets/app.js">. A fetch failure is
+         recorded for the boot-guard panel instead of failing silent. -->
+    <script>
+      (function () {
+        window.__syncAppPartsPromise
+          .then(function (parts) {
+            var url = URL.createObjectURL(
+              new Blob(parts, { type: "text/javascript;charset=utf-8" }),
+            );
+            var s = document.createElement("script");
+            s.src = url;
+            s.onload = function () {
+              URL.revokeObjectURL(url);
+            };
+            s.onerror = function () {
+              if (window.__bootErrors)
+                window.__bootErrors.push("アプリ本体の実行に失敗しました");
+            };
+            document.body.appendChild(s);
+          })
+          .catch(function (err) {
+            if (window.__bootErrors)
+              window.__bootErrors.push(
+                String((err && err.message) || err),
+              );
+            if (window.console) console.error(err);
+          });
+      })();
+    </script>
   </body>
 </html>
