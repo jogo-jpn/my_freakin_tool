@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>SYNCFIELD MOCK HTML版</title>
+    <!-- Boot guard (same as the original ver 17.78): if the app bundle
+         fails to load or throws before first paint, show the captured
+         errors and WebGL probe results on screen instead of a black
+         panel. The app sets window.__SYNC_BOOTED once it mounts. -->
+<script>
+      (function () {
+        var errors = [];
+        window.__bootErrors = errors;
+        window.addEventListener(
+          "error",
+          function (e) {
+            var t = e && e.target;
+            var msg;
+            if (e && e.message) msg = String(e.message);
+            else if (t && (t.src || t.href)) msg = "読み込み失敗: " + (t.src || t.href);
+            else msg = "unknown error";
+            if (errors.length < 8) errors.push(msg);
+          },
+          true,
+        );
+        window.addEventListener("unhandledrejection", function (e) {
+          var r = e && e.reason;
+          if (errors.length < 8)
+            errors.push("unhandledrejection: " + (r && r.message ? r.message : String(r)));
+        });
+        function probeGL(name) {
+          try {
+            var c = document.createElement("canvas");
+            var gl = c.getContext(name);
+            if (!gl) return name + ": 利用不可";
+            var dbg = gl.getExtension("WEBGL_debug_renderer_info");
+            var renderer = dbg
+              ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL))
+              : "（不明）";
+            return name + ": OK (" + renderer + ")";
+          } catch (err) {
+            return name + ": 例外 " + (err && err.message ? err.message : String(err));
+          }
+        }
+        function dropSplash() {
+          var splash = document.getElementById("sync-splash");
+          if (splash && splash.parentNode) splash.parentNode.removeChild(splash);
+        }
+        function appMounted() {
+          if (window.__SYNC_BOOTED) return true;
+          var root = document.querySelector("[data-generated-space-root]");
+          if (!root) return false;
+          // The app rendered something interactive: it is alive.
+          return !!root.querySelector("canvas, button, header, select, .hatch-space-root");
+        }
+        // Watch for the app mounting and take the loading splash down as
+        // soon as it does. Polls for up to ~2 minutes, then stops.
+        var splashWatchTicks = 0;
+        var splashWatch = setInterval(function () {
+          splashWatchTicks++;
+          if (appMounted() || splashWatchTicks > 240) {
+            clearInterval(splashWatch);
+            if (appMounted()) dropSplash();
+          }
+        }, 500);
+        function showPanel() {
+          if (appMounted()) {
+            dropSplash();
+            return;
+          }
+          var root = document.querySelector("[data-generated-space-root]");
+          if (!root) return;
+          // The app rendered anything at all: leave its DOM alone —
+          // wiping a half-mounted React tree kills the app for good.
+          if (root.firstElementChild) return;
+          dropSplash();
+          var lines = [
+            "SYNCFIELD MOCK を表示できませんでした。",
+            "",
+            "起動中にエラーが発生したか、読み込みが完了しませんでした。",
+            "再読み込みしても直らない場合は、下の情報を添えて報告してください。",
+            "",
+            "バージョン: 17.78（HTML版）",
+            "ブラウザ: " + navigator.userAgent,
+            probeGL("webgl2"),
+            probeGL("webgl"),
+            "",
+            "エラー:",
+          ].concat(errors.length ? errors : ["（記録されたエラーはありません）"]);
+          root.innerHTML = "";
+          var wrap = document.createElement("div");
+          wrap.style.cssText = "background:#131a22;min-height:100%;";
+          var pre = document.createElement("pre");
+          pre.textContent = lines.join("\n");
+          pre.style.cssText =
+            "white-space:pre-wrap;word-break:break-all;margin:0;padding:20px;color:#e8edf2;font:13px/1.7 monospace;box-sizing:border-box;";
+          var btn = document.createElement("button");
+          btn.textContent = "再読み込み";
+          btn.style.cssText =
+            "margin:0 20px 20px;padding:10px 22px;font-size:14px;font-weight:600;color:#fff;background:#f97316;border:0;border-radius:8px;cursor:pointer;";
+          btn.onclick = function () {
+            location.reload();
+          };
+          wrap.appendChild(pre);
+          wrap.appendChild(btn);
+          root.appendChild(wrap);
+        }
+        // The bundle is ~7MB: on a phone or a slow link, first mount
+        // legitimately takes far longer than the old 12s limit, and
+        // the panel firing early made the space look broken while it
+        // was still loading. Give it real time before declaring
+        // failure, and keep re-checking — appMounted() above turns
+        // the panel (and splash) away the moment the app comes up.
+        setTimeout(showPanel, 30000);
+        setTimeout(showPanel, 60000);
+        setTimeout(showPanel, 90000);
+      })();
+    </script>
+    <!-- Start the 7MB app bundle downloading while the parser is still
+         in the head; the async script tag at the end of the body picks
+         this preload up instead of starting a second download. -->
+    <link rel="preload" as="script" href="assets/app.js" />
+    <link rel="stylesheet" href="assets/app.css" />
+  </head>
+  <body>
+    <!-- Loading splash: the app bundle is ~7MB, so on a slow connection
+         the root stays empty for many seconds and the page looks dead.
+         This static overlay says "loading" until the boot guard sees
+         the app mount, then removes itself. It is a sibling of the app
+         root (React never touches it) and ignores pointer input. -->
+    <div id="sync-splash" aria-hidden="true">
+      <div class="sync-splash-spinner"></div>
+      <div class="sync-splash-text">読み込み中…</div>
+    </div>
+    <style>
+      #sync-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+        background: #131a22;
+        pointer-events: none;
+      }
+      .sync-splash-spinner {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        border: 4px solid rgba(232, 237, 242, 0.25);
+        border-top-color: #f97316;
+        animation: sync-splash-spin 0.9s linear infinite;
+      }
+      .sync-splash-text {
+        color: #e8edf2;
+        font: 14px/1.5 sans-serif;
+      }
+      @keyframes sync-splash-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .sync-splash-spinner {
+          animation: none;
+        }
+      }
+    </style>
+    <div data-generated-space-root=""></div>
+    <!-- HTML edition: the app (assets/app.js) is the original SYNCFIELD
+         MOCK ver 17.78 implementation, unmodified. The only difference
+         is storage: seed.js + local-store.js answer its "./actions"
+         requests from this browser's storage (IndexedDB, with
+         localStorage / in-memory fallbacks) instead of a server.
+         Load order matters — the storage shim must install its fetch
+         interception before the app bundle runs. only-up.js carries
+         the built-in ONLY UP! layout generator (the original seeds
+         it server-side; here local-store.js seeds it into browser
+         storage, replacing the previous course once without
+         touching existing layouts; deleting or renaming it
+         afterwards is respected). For the
+         single-file HTML handout these same asset files are inlined
+         unchanged. -->
+    <script src="assets/seed.js"></script>
+    <script src="assets/only-up.js"></script>
+    <script src="assets/viewer-data.js"></script>
+    <script src="assets/local-store.js"></script>
+    <script async src="assets/app.js"></script>
+  </body>
+</html>
