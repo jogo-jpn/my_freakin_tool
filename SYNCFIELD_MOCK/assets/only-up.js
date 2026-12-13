@@ -1,14 +1,15 @@
 /* ONLY UP! tower layout generator — HTML edition port of the original
    server-side generator (server/src/onlyUp.ts in SYNCFIELD MOCK
-   ver 17.90, mechanically transpiled from TypeScript; the generated
+   ver 17.96, mechanically transpiled from TypeScript; the generated
    scene is identical to the original's — same deterministic seed,
    same objects, same annotations). In the original, the server seeds
    this built-in layout so it appears in ファイル＞開く; the HTML
    edition has no server, so local-store.js calls this builder during
    its own initialization and seeds the same layout into browser
-   storage (see seedOnlyUpLayout there: the v3 course replaces the
-   previous built-in course once, existing user layouts are never
-   touched, and deleting or renaming it afterwards is respected).
+   storage (see seedOnlyUpLayout there: the v4 course replaces the
+   previous built-in course once, existing user layouts and the
+   best-altitude record are never touched, and deleting or renaming
+   it afterwards is respected).
  *
  * A wild, irregular climbing course built only from this app's own
  * catalog objects (workbenches, desks, shelves, wagons, pallets,
@@ -21,13 +22,15 @@
  * and running jumps across gaps. Difficulty rises with altitude:
  * footholds shrink and narrow, rises and jump gaps grow, and turns
  * get sharper and more frequent — while staying inside the climbable
- * envelope of the walkthrough physics (climb-up reaches a top edge
- * 0.32-1.45m above the feet; a plain jump rises ~0.59m; step-up is
- * <= 0.23m). Every transition is verified inside the generator by a
- * replica of the walk physics before a foothold is accepted.
- * Tower objects are locked so a stray drag or grab cannot dismantle
- * the course (selection still works, and each object can be unlocked
- * from the edit panel). */
+ * envelope of the walkthrough physics at the ONLY UP! 70% gravity
+ * (climb-up reaches a top edge 0.32-1.45m above the feet; a plain
+ * jump rises ~0.84m; step-up is <= 0.23m). v4 fixes one unclimbable
+ * step found by simulating the whole v3 course against the real
+ * part-level colliders (step 104: a high climb onto a pallet whose
+ * deck blocks the climb probe — high climbs now use a plain box
+ * instead of a pallet). Tower objects are locked so a stray drag or
+ * grab cannot dismantle the course (selection still works, and each
+ * object can be unlocked from the edit panel). */
 (function () {
   "use strict";
 
@@ -360,6 +363,8 @@
           spec = STEP_SPECS[1];
         if (move === "jump" && (spec.w < 0.8 || spec.d < 0.45))
           spec = STEP_SPECS[11];
+        if (move === "high" && spec.kind === "pallet")
+          spec = STEP_SPECS[4];
         const narrow = !isRest && !spiral && rand() < 0.06 + 0.27 * diff;
         const sizeBase = spiral ? 1.18 : 1.08 - 0.3 * diff;
         w = spec.w * sizeBase * (0.88 + rand() * 0.4);

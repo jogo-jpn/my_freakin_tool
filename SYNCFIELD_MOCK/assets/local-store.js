@@ -1,6 +1,6 @@
 /* SYNCFIELD MOCK HTML版 — browser-storage replacement for the server.
  *
- * This is the ONLY functional difference from the original ver 17.90:
+ * This is the ONLY functional difference from the original ver 17.96:
  * the app itself is the original implementation, unmodified. It talks to
  * a server by POSTing {action, args} to "./actions"; this shim intercepts
  * those requests before the app bundle loads and answers them from
@@ -11,11 +11,14 @@
  * On first launch the store is seeded with window.__SYNC_SEED__ (the
  * user's layouts from the original tool). The built-in ONLY UP!
  * layout, which the original seeds server-side, is seeded here from
- * window.__SYNC_BUILD_ONLY_UP_SCENE__ (assets/only-up.js): the v3
- * course (easy spiral for the first 10m, then a wild course that gets
- * harder with altitude) replaces the previous built-in course once —
- * existing browser data and user layouts are never overwritten, and
- * deleting or renaming it later is respected. The ONLY UP! best
+ * window.__SYNC_BUILD_ONLY_UP_SCENE__ (assets/only-up.js): the v4
+ * course (the v3 difficulty-gradient course — easy spiral for the
+ * first 10m, then a wild course that gets harder with altitude —
+ * with step 104 fixed: a high climb onto a pallet whose deck blocks
+ * the climb probe, replaced with a plain box) replaces the previous
+ * built-in course once — existing browser data, user layouts and
+ * the best-altitude record are never overwritten, and deleting or
+ * renaming it later is respected. The ONLY UP! best
  * altitude (getOnlyUpBest / recordOnlyUpBest / resetOnlyUpBest,
  * appMeta on the server)
  * lives in the same state record. Nothing leaves the browser.
@@ -325,9 +328,9 @@
         /* Seed / replace the built-in ONLY UP! layout in existing
            browser data exactly once (and persist that), without
            touching the user's own layouts or the active layout. */
-        var seededBefore = !!s.onlyUpSeededV3;
+        var seededBefore = !!s.onlyUpSeededV4;
         ensureLayouts(s);
-        if (!seededBefore && s.onlyUpSeededV3) {
+        if (!seededBefore && s.onlyUpSeededV4) {
           return saveState(s).then(function () { return s; });
         }
         return s;
@@ -338,17 +341,22 @@
     });
   }
   function saveState(s) { return idbSet(STATE_KEY, s); }
-  /* Mirror of the server's seedOnlyUpLayout() (v3): the built-in
+  /* Mirror of the server's seedOnlyUpLayout() (v4): the built-in
      ONLY UP! course appears in the layout list （ファイル＞開く）
      next to the user's own layouts. v1 was the regular spiral
-     tower; v3 is the wild course with the difficulty gradient
-     (easy spiral for the first 10m, harder with altitude), so the
-     v3 seed replaces the existing built-in layout's content once.
-     Other user layouts are never touched, the active layout is
-     left alone, and after the onlyUpSeededV3 flag is set (the
-     server's appMeta only_up_seeded_v3), deleting or renaming it
-     is respected — it is not re-added. A browser that already had
-     the v1 course seeded (onlyUpSeededV1) but no longer has the
+     tower; v3 was the wild course with the difficulty gradient
+     (easy spiral for the first 10m, harder with altitude); v4
+     fixes one unclimbable step found by simulating the whole v3
+     course against the real part-level colliders at the ONLY UP!
+     70% gravity (step 104: a high climb onto a pallet whose deck
+     blocks the climb probe — high climbs now use a plain box), so
+     the v4 seed replaces the existing built-in layout's content
+     once. Other user layouts are never touched, the active layout
+     and the best-altitude record are left alone, and after the
+     onlyUpSeededV4 flag is set (the server's appMeta
+     only_up_seeded_v4), deleting or renaming it is respected — it
+     is not re-added. A browser that already had an earlier course
+     seeded (onlyUpSeededV1 / onlyUpSeededV3) but no longer has the
      layout means the user deleted it, so it stays deleted; a
      layout merely named "ONLY UP!" under another id is the user's
      own and blocks the seed, exactly as on the server. If the
@@ -356,7 +364,7 @@
      a later launch can retry, and the app still opens with the
      user's layouts. */
   function seedOnlyUpLayout(st) {
-    if (st.onlyUpSeededV3) return;
+    if (st.onlyUpSeededV4) return;
     if (typeof window.__SYNC_BUILD_ONLY_UP_SCENE__ !== "function") return;
     try {
       var existing = findLayout(st, "only-up");
@@ -367,6 +375,7 @@
         existing.updatedAt = nowIso();
       } else if (
         !st.onlyUpSeededV1 &&
+        !st.onlyUpSeededV3 &&
         !st.layouts.some(function (r) { return r.name === "ONLY UP!"; })
       ) {
         var fresh = normalizeScene(window.__SYNC_BUILD_ONLY_UP_SCENE__());
@@ -380,7 +389,7 @@
     } catch (e) {
       return;
     }
-    st.onlyUpSeededV3 = true;
+    st.onlyUpSeededV4 = true;
   }
   /* Same guarantee as the server's ensureLayouts(). */
   function ensureLayouts(st) {

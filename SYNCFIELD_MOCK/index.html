@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
     <title>SYNCFIELD MOCK HTML版</title>
-    <!-- Boot guard (same as the original ver 17.93): if the app bundle
+    <!-- Boot guard (same as the original ver 17.96): if the app bundle
          fails to load or throws before first paint, show the captured
          errors and WebGL probe results on screen instead of a black
          panel. The app sets window.__SYNC_BOOTED once it mounts. -->
@@ -83,7 +83,7 @@
             "起動中にエラーが発生したか、読み込みが完了しませんでした。",
             "再読み込みしても直らない場合は、下の情報を添えて報告してください。",
             "",
-            "バージョン: 17.93（HTML版）",
+            "バージョン: 17.96（HTML版）",
             "ブラウザ: " + navigator.userAgent,
             probeGL("webgl2"),
             probeGL("webgl"),
@@ -220,7 +220,7 @@
     <div data-generated-space-root=""></div>
     <!-- HTML edition: the app (assets/app.part1.js.txt …
          app.part5.js.txt, joined by the loader below) is the original
-         SYNCFIELD MOCK ver 17.93 implementation, unmodified. The only difference
+         SYNCFIELD MOCK ver 17.96 implementation, unmodified. The only difference
          is storage: seed.js + local-store.js answer its "./actions"
          requests from this browser's storage (IndexedDB, with
          localStorage / in-memory fallbacks) instead of a server.
@@ -228,8 +228,9 @@
          interception before the app bundle runs. only-up.js carries
          the built-in ONLY UP! layout generator (the original seeds
          it server-side; here local-store.js seeds it into browser
-         storage, replacing the previous course once without
-         touching existing layouts; deleting or renaming it
+         storage, replacing the previous course once with the v4
+         course (step 104 fixed) without touching existing layouts
+         or the best-altitude record; deleting or renaming it
          afterwards is respected). For the
          single-file HTML handout these same asset files are inlined
          unchanged. -->
