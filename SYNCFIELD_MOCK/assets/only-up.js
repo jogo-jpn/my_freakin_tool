@@ -1,6 +1,6 @@
 /* ONLY UP! tower layout generator — HTML edition port of the original
    server-side generator (server/src/onlyUp.ts in SYNCFIELD MOCK
-   ver 17.78, mechanically transpiled from TypeScript; the generated
+   ver 17.90, mechanically transpiled from TypeScript; the generated
    scene is identical to the original's — same deterministic seed,
    same objects, same annotations). In the original, the server seeds
    this built-in layout so it appears in ファイル＞開く; the HTML

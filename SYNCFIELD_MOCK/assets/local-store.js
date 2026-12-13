@@ -1,6 +1,6 @@
 /* SYNCFIELD MOCK HTML版 — browser-storage replacement for the server.
  *
- * This is the ONLY functional difference from the original ver 17.78:
+ * This is the ONLY functional difference from the original ver 17.90:
  * the app itself is the original implementation, unmodified. It talks to
  * a server by POSTing {action, args} to "./actions"; this shim intercepts
  * those requests before the app bundle loads and answers them from
@@ -16,7 +16,8 @@
  * harder with altitude) replaces the previous built-in course once —
  * existing browser data and user layouts are never overwritten, and
  * deleting or renaming it later is respected. The ONLY UP! best
- * altitude (getOnlyUpBest / recordOnlyUpBest, appMeta on the server)
+ * altitude (getOnlyUpBest / recordOnlyUpBest / resetOnlyUpBest,
+ * appMeta on the server)
  * lives in the same state record. Nothing leaves the browser.
  *
  * Storage backends, in order: IndexedDB → localStorage → in-memory.
@@ -515,9 +516,10 @@
       });
     },
     /* ONLY UP! best altitude, mirroring the server's appMeta
-       only_up_best_height: 0 until a record exists, and recording
-       only ever raises it. Stored in the state record so it
-       survives reopening, like the layouts. */
+       only_up_best_height: 0 until a record exists, recording
+       only ever raises it, and resetOnlyUpBest puts it back to 0.
+       Stored in the state record so it survives reopening, like
+       the layouts. */
     getOnlyUpBest: function () {
       return loadState().then(function (st) {
         var best = Number(st.onlyUpBestHeight);
@@ -537,6 +539,12 @@
           return saveState(st).then(function () { return { best: best }; });
         }
         return { best: best };
+      });
+    },
+    resetOnlyUpBest: function () {
+      return loadState().then(function (st) {
+        st.onlyUpBestHeight = 0;
+        return saveState(st).then(function () { return { best: 0 }; });
       });
     },
     uploadImage: function (args) {
