@@ -619,15 +619,26 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
 @media (prefers-reduced-motion: reduce){#btnLetter.unread{animation:none}}
 /* お手紙画面（設定画面と同じく縦スクロール可） */
 #letterScreen{z-index:40;overflow-y:auto;touch-action:pan-y}
-.letterItem{padding:2.6cqw;border:1.5px solid var(--line);border-radius:14px;background:#fff;margin-bottom:2.4cqw;color:#2e2129}
-.letterItem .lHead{display:flex;align-items:baseline;gap:2.4cqw}
-.letterItem .lHead .lDate{margin-top:0}
-/* 送信トレイの既読状態（見出しの右端。既読は緑、未読は控えめな色） */
-.letterItem .lReadState{margin-left:auto;font-size:3.6cqw;font-weight:800;flex:0 0 auto}
-.letterItem .lDest{font-size:3.9cqw;font-weight:800;color:#7a4a86;flex:0 1 auto;min-width:0;overflow-wrap:anywhere}
+/* 受信／送信リスト: 5件分（1行11cqw＋枠線3px）×5＋行間1.6cqw×4 の高さで、
+   それより多い分はリスト内スクロールで見る。展開した手紙もリストの中で開く */
+#letterList,#sentLetterList{max-height:calc(11cqw*5 + 15px + 1.6cqw*4);overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.letterItem{border:1.5px solid var(--line);border-radius:14px;background:#fff;margin-bottom:1.6cqw;color:#2e2129;box-sizing:border-box;overflow:hidden}
+.letterItem:last-child{margin-bottom:0}
+.letterItem.openItem{border-color:var(--accent)}
+/* 折りたたみ行: 名前と時間だけのコンパクトな1行。タップで展開／折りたたみ。
+   未読は名前の左の●だけで示す（既読の行も同じ幅の空きを残して名前をそろえる） */
+.letterItem .lRow{display:flex;align-items:center;gap:2.4cqw;width:100%;height:11cqw;padding:0 3cqw;box-sizing:border-box;background:none;border:none;font-family:inherit;color:inherit;text-align:left;cursor:pointer}
+.letterItem .lRow:active{background:#fdf0f5}
+.letterItem .lDot{flex:0 0 auto;width:3.4cqw;text-align:center;color:#e0483e;font-size:3cqw;line-height:1}
+.letterItem .lRowName{flex:1 1 auto;min-width:0;font-weight:800;font-size:4.4cqw;color:#2e2129;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.letterItem .lRowTime{flex:0 0 auto;font-size:3.4cqw;color:#5f4656;white-space:nowrap}
+.letterItem .lRowMark{flex:0 0 auto;font-size:3.6cqw;color:#8a6a7a}
+/* 送信トレイの既読状態（行の右側。既読は緑、未読は控えめな色） */
+.letterItem .lReadState{font-size:3.6cqw;font-weight:800;flex:0 0 auto;white-space:nowrap}
+.letterItem .lDest{color:#7a4a86}
 .letterItem .lReadState.done{color:#2e9e5b}
 .letterItem .lReadState.wait{color:#8a6a7a}
-.letterItem .lDetail{display:flex;gap:3cqw;margin-top:2cqw}
+.letterItem .lDetail{display:flex;gap:3cqw;padding:0 3cqw 3cqw}
 .letterDelRow{display:flex;gap:2cqw;margin-top:2cqw}
 .letterDelRow button{flex:1;font-family:inherit;font-size:4.4cqw;font-weight:800;border-radius:99px;padding:1.6cqw;cursor:pointer;border:1.5px solid var(--line);background:var(--btn);color:var(--ink)}
 .letterDelRow button.lDel{background:#e0483e;border-color:#e0483e;color:#fff}
@@ -637,14 +648,11 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
 /* 返信モードのバナー（宛先が差出人の水槽に固定されていることを示す） */
 #replyBanner{margin-top:2cqw;padding:2.4cqw 3cqw;border:1.5px solid var(--accent);border-radius:10px;background:var(--btn);color:var(--ink)}
 #replyBanner .rbText{font-size:4.9cqw;font-weight:800;line-height:1.5}
-.letterItem.unreadItem{border-color:var(--accent);background:#fff5f8}
 .letterItem .lPhoto{width:22cqw;height:22cqw;max-width:96px;max-height:96px;object-fit:cover;border-radius:10px;flex:0 0 auto;background:#74c9de}
 .letterItem .lDetail.cardDetail{flex-direction:column;align-items:center}
 .letterItem .lCard{width:64cqw;max-width:270px;height:auto;border-radius:12px;display:block;background:#0b1e4b}
 .letterItem .lDetail.cardDetail .lBody{width:100%}
 .letterItem .lBody{flex:1 1 auto;min-width:0}
-.letterItem .lFrom{font-weight:800;font-size:4.4cqw;color:#2e2129}
-.letterItem .lNew{display:inline-block;background:#e0483e;color:#fff;font-size:3.2cqw;font-weight:800;border-radius:99px;padding:.2cqw 2cqw;margin-left:1.6cqw;vertical-align:middle}
 .letterItem .lText{font-size:4.2cqw;line-height:1.5;color:#2e2129;word-break:break-word;white-space:pre-wrap;margin-top:.8cqw}
 .letterItem .lDate{font-size:3.4cqw;color:#5f4656;margin-top:.8cqw}
 .letterItem .lGift{font-size:4.2cqw;font-weight:800;color:#c2437e;margin-top:.8cqw}
@@ -1020,12 +1028,12 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
     <h2>✉️ お手紙</h2>
     <button type="button" class="trayHead" id="trayHeadIn" aria-expanded="false"><span class="trayName">受信トレイ</span><span class="trayCount" id="trayCountIn"></span><span class="lNew hidden" id="trayNewIn">NEW</span><span class="trayMark" id="trayMarkIn">▼</span></button>
     <div id="letterInPane" class="hidden">
-      <div class="setNote" style="margin-top:2cqw">届いた お手紙です。返信・削除が できます。</div>
+      <div class="setNote" style="margin-top:2cqw">届いた お手紙です。タップすると 開きます。返信・削除が できます。</div>
       <div id="letterList" style="margin-top:2cqw"></div>
     </div>
     <button type="button" class="trayHead" id="trayHeadOut" aria-expanded="false" style="margin-top:3cqw"><span class="trayName">送信トレイ</span><span class="trayCount" id="trayCountOut"></span><span class="trayMark" id="trayMarkOut">▼</span></button>
     <div id="letterOutPane" class="hidden">
-      <div class="setNote" style="margin-top:2cqw">送った お手紙です。相手が 読むと「既読」に なります。</div>
+      <div class="setNote" style="margin-top:2cqw">送った お手紙です。タップすると 開きます。相手が 読むと「既読」に なります。</div>
       <div id="sentLetterList" style="margin-top:2cqw"></div>
     </div>
     <div class="setSec">お手紙を 送る</div>
@@ -1364,7 +1372,7 @@ CONFIG — 調整値はここに集約。表示は iPhone フルスクリーン�
 水槽ロジカル座標は 320×156 を画面いっぱいに引き伸ばして使う。
 ============================================================ */
 /* アプリのバージョン（画面右下に小さく表示する。上げる時はここだけ変える） */
-const APP_VERSION = "v2.20";
+const APP_VERSION = "v2.21";
 try{ document.getElementById("versionTag").textContent = APP_VERSION; }catch(e){}
 /* ---------- 起動時の自動アップデート確認 ----------
    ページを開いた時に、キャッシュを使わず自分のHTMLを取り直して
@@ -1572,8 +1580,60 @@ cupFail:["ざんねん、ちがう コップだった…","はずれ… つぎ�
 mimicWin:["かんぺき！ 全部 まねできたね！","すごい記憶力！ ばっちり！","やった！ まねっこ 成功！"],
 mimicFail:["あれれ、順番が ちがったみたい","おしい！ 順番、もういちど 覚えてね","ざんねん、まねっこ 失敗…"]
 };
+/* ---------- 追加セリフ（性格・状況・季節イベント） ----------
+   既存のセリフはそのまま残し、性格8種へ均等に12種ずつ、状況別プールと
+   季節・イベント用プールを追加する。特定の個人名は出さない。
+   イベント用は eventLinePool が該当する日だけ選ぶ（talkNormal／起動時） */
+LINES.personality["のんびりや"].push("みずに ゆだねると らくちんだね","きょうは あわの かずを かぞえよう","ゆっくり およぐと けしきが よくみえる","まあまあ、ちょうどいい ペース","のんびり してると いいこと あるよ","あわが ぽこぽこ、のんびり だね","いそがない ひも あっていいよね","みずの ながれに おまかせだよ","ぼんやり する じかん、だいじだね","ゆったり およぐと エラが よろこぶ","きょうも まるく おさまるよ、きっと","のんびりやの @、きょうも へいわだよ");
+LINES.personality["あまえんぼう"].push("ねえ、@の となり あいてるよ","かまってもらえると しっぽが ゆれる","ぎゅーって されるの まってる","ねえねえ、@だけ みてて","ほめてもらえると エラが ひらく","そばに きてくれると ほっとする","かまって くれる てが すき","@は さみしがりやの あまえんぼう","ねえ、もっと なかよく しよう","かまわれると ほっぺが あつくなる","いっしょに いると あんしんするね","ねえねえ、@の こえ きこえる？");
+LINES.personality["くいしんぼう"].push("おなかが ぐーぐー ないてるよ","#の におい、どこから するの","ごはんの じかんが まちどおしい","たべる ゆめ、また みちゃった","おなかと せなかが くっつきそう","#を たべたら げんき まんたん","ごはんは まだかな、まだかな","もぐもぐ する じかんが すき","おなかが すくと エラが しぼむ","たべものの ことなら @に まかせて","#、ひとくち ちょうだいな","ごちそうの ゆめを みてたよ");
+LINES.personality["さびしがりや"].push("こえが きこえると ほっとするよ","まってる あいだ、ずっと みてたよ","ひとりだと みずが つめたく かんじる","そばに いてくれるだけで うれしいよ","いってらっしゃいの あとは さみしい","かえってくるの、まってたんだ","@は ひとりぼっちが にがてだよ","ちかくに いると こころが あたたかい","さみしいときは あわを だしちゃう","まちぼうけでも まってるよ","こえを かけてくれると げんきが でる","いっしょの じかんが たからものだよ");
+LINES.personality["わんぱく"].push("およぐ スピード、みててね！","ぐるぐる まわるの たのしい！","あわを おいかけて ダッシュだ！","げんきが あふれて とまらない！","つぎは さかさま ダッシュだ！","すいそう じゅうを かけまわりたい","ジャンプ！ …みずの なかだけどね","およぎっこ、まけないよ！","エラを ふりふり、ぜんそくりょくだよ","きょうも げんきに いくよー！","あそぶ じかんが たりないよ！","ダッシュの あとは ひとやすみだね");
+LINES.personality["おっとり"].push("あら、きょうも いい みずだね","ほんわか した きぶんで およごう","やさしい ひかりが ゆれてるね","あらあら、しあわせな ひだねえ","ゆっくり おはなし、たのしいね","みんな えがおだと うれしいね","ふわっと うかぶと おちつくね","あら、かわいい しっぽの ゆれ","おだやかな ひが いちばん すき","ほわほわ した きもちに なるね","あらあら、いい あわが でたね","やさしい きもちで いようね");
+LINES.personality["きまぐれ"].push("いまは うかぶ きぶんなの","あ、やっぱり およぎたくなった","きょうの @は ちょっと ちがうよ","…ねむいような、げんきなような","きぶんが かわるのは わざとじゃないよ","つぎは なにを しようかな、ひみつ","さかさまの せかいも みてみたい","ひらめいた！ …あれ、わすれちゃった","いまは しずかに したい きぶん","ころころ かわるのが @らしいでしょ","きょうは あわと あそびたいの","…やっぱり こっちが いいかも");
+LINES.personality["ゆめみがち"].push("くもの うえで おひるね したいな","ゆめの なかで およいでたよ","おほしさまに ねがいごと したよ","にじの はしを わたってみたい","そらの さかなと あそぶ ゆめを みた","つきあかりが みずに ゆれてるね","ほわほわ、ゆめと げんじつの あいだ","くもが さかなの かたちに みえる","ゆめの つづき、こんや みられるかな","そらを みあげると わくわくする","おほしさま、きょうも きれいだね","ゆめの なかでは エラで とべるよ");
+LINES.generic.push("あわが まるくて かわいいね","みずくさの かげは ひんやりする","しっぽを ゆらすと すすむんだよ","ガラスの むこうが きになるな","エラが ふわふわ、げんきな しるし","きょうの みずは ぴかぴかだね","すいそうの すみは おちつく ばしょ","あわの たてがみ、できちゃった","みずの おとが ぽこぽこ きこえる","およぐと きもちが すっきりする","しっぽの さきで あいさつだよ","きょうは なんだか いいことが ありそう","みずに うつる @、かわいいでしょ","ぷかぷか うかんで そらを みてる","エラを ひらくと みずが おいしい","すいすい およぐのが @の とくいわざ","あわを つぶすの、ちょっと たのしい","みずくさが ゆれて ダンスしてるみたい","きょうも げんきに およいでるよ","しっぽが ゆれると きぶんが いいの","みずの そこから みあげるの すき","ぽこぽこ あわが うかんでいくよ","すいそうの なかは @の おうちだよ","きょうの @は ちょっぴり ごきげん");
+LINES.happy = ["うれしくて しっぽが とまらない！","えへへ、しあわせな きぶん！","わーい、きょうは いい ひだね！","うれしいと あわが たくさん でるよ","にこにこが とまらないよ！","しあわせで エラが ひらいてる！","やったね、うれしい うれしい！","こころが ぽかぽか してるよ","うれしくて ぐるぐる まわっちゃう","えへへ、ごきげんな @だよ","しあわせが みずに あふれてる！","わくわくが とまらないね！","うれしい きもち、つたわるかな","にっこり えがおの @だよ","きょうは しあわせ まんたんだよ","うれしくて ぴょんぴょん しちゃう"];
+LINES.hungry = ["おなか すいたよお、ごはん ちょうだい","はらぺこで エラが しぼんじゃう","ぐーぐー おなかが ないてるよ","ごはんの じかん、まだかなあ","#が たべたいなあ、#が いいな","おなかが ぺこぺこだよお","たべないと げんきが でないよ","はらぺこ @に ごはんを ください","おなかが すきすぎて ふらふらだよ","ごはん、ごはん、まってるよ","ぺこぺこで およぐ ちからが でない","#の ゆめを みるほど はらぺこだよ","おなかが すいたら さみしくなるよ","たべたい たべたい、#が たべたい","はらぺこで あわも でないよお","ごはんを たべたら げんきに なるよ"];
+LINES.dance = ["くるくる ダンス、たのしいね！","しっぽを ふって ダンスだよ！","エラを ひらいて くるりんぱ！","おどると あわが キラキラする！","くるくる まわって ごきげんだよ！","ダンス ダンス、とまらない！","みずの なかで おどるの すき！","くるり、くるり、たのしいね！","しっぽ ダンス、みててね！","おどると きぶんが あがるね！","くるくる @の ダンスだよ！","エラ ふりふり ダンスだよ！"];
+LINES.curious = ["あれは なあに？ きになるな","なにか みえた きがするよ","きょろきょろ、なにが あるのかな","あの あわ、どこへ いくのかな","みずくさの うらが きになるよ","ガラスの むこうに なにか ある？","あ、うごいた！ なんだろう","きになる きになる、みてみたい","すいそうの すみに なにか あるよ","あの ひかりは なあに？","きょろきょろ @、たんけんだよ","なにか おもしろいこと ないかな"];
+LINES.angry = ["ぷんぷん！ おこってるんだから！","もう！ @は おこってるの！","ぷいっ、ぷんぷんだよ！","おこると エラが ぴんと たつよ","もう しらない！ ぷんぷん！","かまってくれないと おこっちゃうよ","ぷんすか @だよ、なだめてね","おこってるけど、ほんとは さみしいの","もう！ さみしかったんだから！","ぷんぷん… でも そばに いてね","おこりんぼ @、ぎゅって してね","ぷいっ！ …なかなおり したいな"];
+LINES.letter = ["おてがみ、うれしい うれしい！","てがみが くると わくわくするね","おてがみ ありがとう、だいじに するね","てがみを よむと ほっとするよ","おてがみ、@の たからものだよ","てがみが とどくと げんきが でるよ","うれしい おてがみ、ありがとうね","おてがみを もらうと にこにこしちゃう","てがみの ことば、あたたかいね","おてがみ、また ほしいなあ","てがみが くると しっぽが ゆれるよ","おてがみ だいすき、ありがとう！"];
+LINES.pet.push("なでなで されると とろけちゃう","えへへ、そこ きもちいいよ","てが やさしくて うれしいな","なでられると エラが ひらくよ","もっと なでて、もっと もっと","なでなで、しあわせの じかんだね","うっとり、ねむくなっちゃう","やさしい て、だいすきだよ");
+LINES.feedFav.push("#を たべると しあわせ まんたん！","やっぱり #が いちばん すき！","もぐもぐ #、さいこうだよ！","#、ありがとう！ だいすき！","しあわせの あじが するよ、#！","#を たべる じかんが たからもの");
+LINES.feedNormal.push("もぐもぐ、ごちそうさま！","ぱくぱく、おいしいね！","いただきます、もぐもぐ","おいしくて しっぽが ゆれるよ","もぐもぐ、まんぞくだよ","ごはん ありがとう、うれしいな","ぱくっ、うん、いい あじだね","たべると げんきが でてくるよ");
+LINES.play.push("あそぶの たのしい、もっと もっと！","きゃっきゃ、およぐの さいこう！","やったー、あそぶ じかんだ！","いっしょに あそぶと たのしいね","もっと はやく、もっと たのしく！","わーい、あそびの じかんだよ！","たのしくて あわが たくさん でるよ","もういちど あそぼうよ！");
+LINES.playInvite.push("ねえねえ、あそびの じかんだよ","いっしょに およいで あそぼうよ","ひまだよお、あそんで ほしいな","あそぶ じゅんび、ばっちりだよ","ねえ、あそびっこ しようよ","こっち こっち、あそぼうよ","あそんでくれると うれしいな","およぎっこ、まってるよ");
+LINES.sleep.push("ねむねむ、おやすみの じかんだね","まぶたが おもくなってきたよ","すやすや、いい ゆめを みるね","ねむいよお、おやすみなさい","ゆめの くにへ いってくるね","おやすみ、また あした あおうね");
+LINES.sleepTalk.push("ん… あわ… ぽこぽこ…","すいすい… ゆめの なか…","んん… しあわせ…","もぐもぐ… ゆめごはん…","ん… だいすき… えへへ…","ほわほわ… くもの うえ…");
+LINES.wake.push("おはよう、よく ねむれたよ","あさだね、のびーっ！","おはよう、きょうも げんきだよ","いい ゆめを みて おきたよ","あさの ひかり、まぶしいね","おはよう、エラも げんきだよ");
+LINES.morning.push("あさの みずは すっきり きもちいい","おはよう、きょうは どんな ひかな","あさごはんが たのしみだなあ","あさの ひかりが キラキラしてる","おはよう、げんきに いこうね","あさは あわも きれいに みえるね");
+LINES.day.push("ひるまの みずは ぽかぽかだね","おひさまが まぶしい ひるだね","ひるごはんの あとは のんびりだね","まっひるま、およぐの たのしいね","ひかりが ゆれて きれいだね","きょうの ひるは ごきげんだよ");
+LINES.evening.push("ゆうがたの ひかりは やさしいね","そらが あかく そまってきたね","きょうも いちにち ありがとう","ゆうごはんが たのしみだなあ","ゆうやけが みずに うつってるね","そろそろ のんびりする じかんだね");
+LINES.night.push("よるの みずは しずかで おちつくね","おほしさまが みえるかなあ","よるは ゆめの じゅんびの じかんだね","まっくらでも そばに いると あんしん","ねむくなってきたよ、おやすみなさい","よるの しずけさが すきだなあ");
+LINES.lonely.push("さみしいよお、そばに いてほしいな","ひとりだと こころが しょんぼりする","こえが ききたいな、さみしいよ","まってたよ、さみしかったんだ","さみしいと あわも でなくなっちゃう","いっしょに いてくれると あんしんだよ");
+LINES.sulk.push("ぷいっ、すねてるんだからね","…ほんとは かまってほしいの","ふん、しらないもん… さみしいけど","すねすね @だよ、なだめてね","ぷいっ、でも こっちを みてるよ","もう、さみしかったんだからね");
+LINES.sick.push("ぐあいが わるくて ふらふらだよ","からだが おもくて うごけないよ","はやく よくなりたいなあ","エラが いたくて つらいよ","ぼーっとしちゃう、ぐあい わるいよ","そばに いると すこし らくになるよ","げんきが でなくて しょんぼりだよ","なおるまで のんびり するね");
+LINES.dirty.push("みずが にごって きもちわるいよ","すいそうを きれいに してほしいな","よごれた みずは およぎにくいよ","みずを かえてくれると うれしいな","にごった みずで エラが つらいよ","きれいな みずで およぎたいなあ");
+LINES.cleaned.push("きれいな みず、きもちいいね！","ぴかぴかの すいそう、ありがとう！","みずが すんで およぎやすいよ！","そうじしてくれて うれしいな！","きれいになると げんきが でるよ！","すっきりした みず、さいこうだね！");
+LINES.boot.push("きたきた！ まってたよ！","おかえりなさい、うれしいな！","あえて うれしい、きょうも よろしくね","まってたんだよ、ほんとに まってたの","きてくれて ありがとう、わーい！","おはよう、まってたよ！");
+LINES.approach.push("あ、ちかくに きた！ うれしい！","こっち こっち、まってたよ！","きづいたよ、おかえりなさい！","わーい、ちかづいてくれた！","そばに きてくれて ありがとう！","あ、きたきた！ こんにちは！");
+LINES.camMotion.push("あ、うごいた！ だれか いるの？","なになに、きになるなあ","うごきを かんじたよ、こんにちは！","びっくりしたけど、うれしいな","だれか きたのかな、わくわく","こっちで うごいたね、みえたよ！");
+LINES.event = {
+christmas:["メリークリスマス！ きょうは とくべつな ひだね","クリスマスだね、キラキラして うれしいな","サンタさん、くるかなあ、わくわく","クリスマスの ひかり、きれいだね","きょうは クリスマス、しあわせな ひだね","プレゼント、なにが いいかなあ","クリスマス、おめでとう！ うれしいね","ゆきみたいに きれいな ひだね、クリスマス"],
+newYear:["あけまして おめでとう！ ことしも よろしくね","おしょうがつだね、おめでたい ひだね","ことしも いっしょに すごそうね","あたらしい としが はじまったね","おねがいごと、なにに しようかな","おしょうがつ、のんびり すごそうね","ことしも げんきに およぐよ！","あけおめ！ しあわせな いちねんに しようね"],
+wedding:["きょうは けっこんきねんび、おめでとう！","さくらみたいに きれいな きねんびだね","なかよしの ひ、おめでとう！","しあわせな きねんびに なりますように","きねんびの ケーキ、たべたいなあ","ずっと なかよしで いてね、おめでとう！"],
+dating:["きょうは おつきあいきねんび、おめでとう！","たいせつな きねんびだね、おめでとう！","ほしぞらみたいに キラキラな ひだね","なかよしの きねんび、うれしいね","これからも なかよく すごしてね","きねんび、おめでとう！ わーい！"],
+birthday:["きょうは @の たんじょうびだよ！","たんじょうび、おめでとう @！","うまれてきて よかったなあ","ケーキの ろうそく、ふーって したいな","たんじょうびは とくべつな ひだね","おいわいしてくれると うれしいな","ことしも げんきに およぐよ、たんじょうび！","しあわせな たんじょうびに なりそうだね"]
+};
+LINES.season = {
+spring:["はるの ひかりは やさしいね","さくらが さいたら みてみたいな","はるかぜみたいに ほわほわするね","あたらしい はじまりの きせつだね"],
+summer:["なつの ひかりは まぶしいね","あつい ひは みずが きもちいいね","なつの そらは あおくて きれいだね","せみの こえが きこえるかなあ"],
+autumn:["あきの ひかりは おだやかだね","あかいはっぱ、みてみたいなあ","あきかぜが きもちいい きせつだね","みのりの あき、ごはんが おいしいね"],
+winter:["ふゆの みずは ひんやりするね","ゆきが ふったら みてみたいなあ","さむい ひは のんびり すごそうね","ふゆの ほしぞらは きれいだね"]
+};
 /* ---------- セリフの組み合わせ生成（手書き×部品で1万通り以上） ----------
-   手書きセリフ（上の LINES、462種超）を「本文」として取り込み、状況カテゴリ
+   手書きセリフ（上の LINES、861種）を「本文」として取り込み、状況カテゴリ
    ごとに「文頭（呼びかけ・感嘆）」と「語尾（締めの飾り）」の部品を組み合わせて
    バリエーションを生成する。組み合わせはカテゴリ内だけに限定し（カテゴリを
    またいだ部品の流用はしない）、不自然な文にならないよう、文頭は前に置いて
@@ -1589,19 +1649,20 @@ const LINE_FRAMES = {
   sad:    { pre:["","","ねえ、","あのね、","…ねえ、","あの、","しょんぼり、","ぐすん、"], post:["","","…","♡","〜","♪","…"] }
 };
 const LINE_FRAME_GROUP = {
-  personality:"gen", generic:"gen", day:"gen", evening:"gen", night:"gen", camMotion:"gen",
+  personality:"gen", generic:"gen", day:"gen", evening:"gen", night:"gen", camMotion:"gen", curious:"gen", season:"gen",
   callName:"gen", bootName:"gen", approachName:"gen", careName:"gen",
   pet:"happy", feedFav:"happy", feedNormal:"happy", cleaned:"happy", recover:"happy", grow:"happy",
   play:"happy", approach:"happy", boot:"happy", morning:"happy", cupWin:"happy", mimicWin:"happy",
+  happy:"happy", dance:"happy", letter:"happy", event:"happy",
   playInvite:"invite",
   sleep:"sleepy", sleepTalk:"sleepy", wake:"sleepy", wakeNight:"sleepy", playTired:"sleepy",
-  lonely:"sad", sulk:"sad", reconcile:"sad", dirty:"sad", sick:"sad", danger:"sad", feedFull:"sad", cupFail:"sad", mimicFail:"sad"
+  lonely:"sad", sulk:"sad", angry:"sad", hungry:"sad", reconcile:"sad", dirty:"sad", sick:"sad", danger:"sad", feedFull:"sad", cupFail:"sad", mimicFail:"sad"
 };
 const LINE_CAT_OF = new Map(); // プール配列 → カテゴリ名（pickFresh がセリフプールを見分ける）
 for(const k in LINES){
   const v = LINES[k];
   if(Array.isArray(v)) LINE_CAT_OF.set(v, k);
-  else if(v && typeof v === "object") for(const k2 in v) LINE_CAT_OF.set(v[k2], "personality");
+  else if(v && typeof v === "object") for(const k2 in v) LINE_CAT_OF.set(v[k2], k === "personality" ? "personality" : k);
 }
 function composeLine(cat, body){
   const grp = LINE_FRAMES[LINE_FRAME_GROUP[cat] || "gen"] || LINE_FRAMES.gen;
@@ -4650,17 +4711,62 @@ function tryGoodsRemainSay(){
   say(text);
   return true;
 }
+/* 季節・イベントのセリフ: イベントは該当する日だけ、季節は月で選ぶ。
+   誕生日はこの子の誕生した月日（S.bornAt）。記念日が重なったら候補から抽選する */
+/* 結婚記念日（3/3）・お付き合い記念日（12/10）・この子の誕生日の
+   その日だけのセリフは保留中（2026-12-25 本人指示）。セリフ自体
+   （LINES.event.wedding / dating / birthday）は消さずに残してあり、
+   このフラグを true に戻せば再び出る。クリスマス・お正月・季節の
+   セリフは対象外で今まで通り出す */
+const ANNIVERSARY_LINES_ENABLED = false;
+function eventLinePool(now){
+  const d = now || new Date(), m = d.getMonth() + 1, day = d.getDate(), pools = [];
+  if(m === 12 && day === 25) pools.push(LINES.event.christmas);
+  if(m === 1 && day === 1) pools.push(LINES.event.newYear);
+  if(ANNIVERSARY_LINES_ENABLED){
+    if(m === 3 && day === 3) pools.push(LINES.event.wedding);
+    if(m === 12 && day === 10) pools.push(LINES.event.dating);
+    if(S && S.bornAt && isFinite(S.bornAt)){
+      const b = new Date(S.bornAt);
+      if(b.getMonth() + 1 === m && b.getDate() === day) pools.push(LINES.event.birthday);
+    }
+  }
+  return pools.length ? pools[Math.floor(Math.random() * pools.length)] : null;
+}
+function seasonLinePool(now){
+  const m = (now || new Date()).getMonth() + 1;
+  if(m >= 3 && m <= 5) return LINES.season.spring;
+  if(m >= 6 && m <= 8) return LINES.season.summer;
+  if(m >= 9 && m <= 11) return LINES.season.autumn;
+  return LINES.season.winter;
+}
 function talkNormal(){
-  const r = Math.random(), per = period();
+  const r = Math.random(), per = period(), now = Date.now();
   if(S.sick) return say(pick(LINES.sick));
   if(S.stats.health < CONFIG.HEALTH.dangerUnder) return say(pick(LINES.danger));
   if(S.stats.water < 35) return say(pick(LINES.dirty));
-  if(S.stats.belly < 25) return say(pick(LINES.personality[S.personality.name].concat(["はらぺこ…"])));
-  if(tryGoodsRemainSay()) return; // グッズ効果中は たまに残り時間をお知らせする  if(userName && r < 0.16) return say(pick(LINES.callName)); // ときどき名前で呼びかける
+  if(S.stats.belly < 25) return say(pick(Math.random() < 0.65 ? LINES.hungry : LINES.personality[S.personality.name]));
+  if(S.sulking){
+    const deep = sulkHours >= CONFIG.SULK_DEEP_HOURS || S.stats.mood < CONFIG.SULK_DEEP_MOOD;
+    return say(pick(deep ? LINES.angry : LINES.sulk));
+  }
+  const evPool = eventLinePool();
+  if(evPool && Math.random() < 0.40) return say(pick(evPool)); // その日だけのイベントセリフ
+  if(tryGoodsRemainSay()) return; // グッズ効果中は たまに残り時間をお知らせする
+  if(userName && r < 0.16) return say(pick(LINES.callName)); // ときどき名前で呼びかける
+  if(now < danceUntil) return say(pick(LINES.dance)); // 踊っている最中
+  if(now < happyUntil) return say(pick(LINES.happy)); // 喜んでいる最中
+  if(now < curiousUntil) return say(pick(LINES.curious)); // 興味津々の最中
+  if(now < wantplayUntil || now < inviteUntil) return say(pick(LINES.playInvite)); // 遊んでほしい最中
+  if(S.stats.energy < 25 && Math.random() < 0.45) return say(pick(per === "night" ? LINES.wakeNight : LINES.sleep)); // 眠い時
+  if(S.stats.mood < 35 && Math.random() < 0.40) return say(pick(LINES.lonely)); // さみしい時
+  if(Math.random() < 0.08) return say(pick(seasonLinePool())); // 季節のセリフを少し混ぜる
   if(per==="morning" && r < 0.30) return say(pick(LINES.morning));
   if(per==="day" && r < 0.22) return say(pick(LINES.day));
   if(per==="evening" && r < 0.30) return say(pick(LINES.evening));
   if(per==="night" && r < 0.38) return say(pick(LINES.night));
+  if(S.stats.mood >= 75 && Math.random() < 0.35) return say(pick(Math.random() < 0.5 ? LINES.happy : LINES.dance));
+  if((per === "morning" || per === "day") && Math.random() < 0.12) return say(pick(LINES.curious));
   if(r < 0.24) return say(pick(LINES.personality[S.personality.name]));
   return say(pick(LINES.generic));
 }
@@ -7936,6 +8042,28 @@ const letterItemGrantedIds = new Set(); // このセッションで受け取り�
 let selectedLetterId = null, confirmDeleteId = null; // お手紙画面で選択中／削除確認中の手紙
 let trayInOpen = false, trayOutOpen = false; // お手紙画面のトレイ開閉状態: 見出しタップでトレイ全体を折りたたみ／展開する。開いた時は受信・送信とも折りたたんだ状態から始める。作成フォームは常時使える
 let sentLetters = []; // 送信トレイ用: 自分の部屋から送ったお手紙（既読通知の購読 subscribeSentReceipts が同じスナップショットから構築する）
+let expandedLetterId = null, expandedSentId = null; // リストで展開中の手紙（受信・送信それぞれ1件まで。行タップで開閉する）
+/* 未読の●マーカー表示用。既読処理そのものは従来通り画面を開いた時に
+   まとめて行う（おまけ付与・既読通知のタイミングは変えない）ので、
+   ●は「開いた時点で未読だった／開いている間に届いた」手紙を覚えておき、
+   行を展開して見た時点で消す見た目だけの印 */
+const unreadDotIds = new Set(); // ●を出す手紙のID
+const viewedLetterIds = new Set(); // この画面表示中に展開して見た手紙のID（●の再表示防止）
+/* 行に出す短い日時（例: 12/25 12:49）。詳しい日時は展開した中に出す */
+function letterTimeShort(at){
+  if(!at) return "";
+  const d = new Date(at), p = n=>String(n).padStart(2, "0");
+  return (d.getMonth() + 1) + "/" + d.getDate() + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+}
+/* 展開した手紙がリストの表示範囲からはみ出す時は、リスト内スクロールで
+   その行が上端に来るよう寄せる（画面全体はスクロールさせない） */
+function revealLetterInList(boxId, id){
+  const box = document.getElementById(boxId); if(!box) return;
+  const el = box.querySelector('.letterItem[data-lid="' + id + '"]'); if(!el) return;
+  const br = box.getBoundingClientRect(), er = el.getBoundingClientRect();
+  const deltaTop = er.top - br.top;
+  if(er.bottom > br.bottom + 1 && deltaTop > 2) box.scrollTop += deltaTop - 2;
+}
 function unreadCount(){ return letters.filter(m=>!m.read).length; }
 function updateLetterBtn(){
   const b = document.getElementById("btnLetter"); if(!b) return;
@@ -8237,13 +8365,14 @@ function subscribeMessages(){
             // 開いた時に 未読が残っていたら、いちばん新しい未読を キャラが改めて伝える
             const m = unread[0];
             if(grantedNow.indexOf(m) >= 0) spokeGift = true; else giftDelay = 9500;
-            setTimeout(()=>{ try{ if(screen==="main" && S && !S.sleeping) say(m.from + "が『" + m.body + "』って言ってたよ" + giftSuffix(m)); }catch(e){} }, 2600);
+            setTimeout(()=>{ try{ if(screen==="main" && S && !S.sleeping){ const gs = giftSuffix(m); say(m.from + "が『" + m.body + "』って言ってたよ" + (gs || (" " + pick(LINES.letter)))); } }catch(e){} }, 2600);
           } else {
             // 開いている間に 新しい未読が届いたら、その場で伝える
             const fresh = unread.filter(m=>!msgSeenIds.has(m.id));
             if(fresh.length && screen==="main" && S && !S.sleeping){
               if(grantedNow.indexOf(fresh[0]) >= 0) spokeGift = true;
-              say(fresh[0].from + "が『" + fresh[0].body + "』って言ってたよ" + giftSuffix(fresh[0]));
+              const gs = giftSuffix(fresh[0]);
+              say(fresh[0].from + "が『" + fresh[0].body + "』って言ってたよ" + (gs || (" " + pick(LINES.letter))));
             }
           }
         }
@@ -8253,6 +8382,8 @@ function subscribeMessages(){
         }
         list.forEach(m=>msgSeenIds.add(m.id));
         msgFirstSnap = false;
+        // お手紙画面を開いている間に届いた未読にも●を付ける（展開して見た分は除く）
+        if(screen==="letters") list.forEach(m=>{ if(!m.read && !viewedLetterIds.has(m.id)) unreadDotIds.add(m.id); });
         if(screen==="letters") renderLetters();
         /* お正月のお手紙は お手紙画面を開いた時に作成されるため、開封時の
            markLettersRead より後に届くことがある。画面を開いている間に
@@ -8417,84 +8548,106 @@ async function recordMyRoomHash(){
 function renderLetters(){
   const box = document.getElementById("letterList"); if(!box) return;
   syncTrays(); // 見出しの件数・NEWバッジを最新の一覧に合わせる
+  const keepScroll = box.scrollTop; // 再描画でリストのスクロール位置を失わない
   box.innerHTML = "";
   if(!letters.length){
     const d = document.createElement("div"); d.className = "setNote"; d.textContent = "まだ お手紙は 届いていません。";
     box.appendChild(d); return;
   }
   for(const m of letters){
+    const open = expandedLetterId === m.id;
     const d = document.createElement("div");
-    d.className = "letterItem" + (m.read ? "" : " unreadItem");
-    // 見出し: 送信者名・日付（お手紙は折りたたまず、最初から全文表示する）
-    const head = document.createElement("div"); head.className = "lHead";
-    const f = document.createElement("div"); f.className = "lFrom";
-    f.textContent = m.from;
-    if(!m.read){ const s = document.createElement("span"); s.className = "lNew"; s.textContent = "NEW"; f.appendChild(s); }
-    const dt = document.createElement("div"); dt.className = "lDate"; dt.textContent = m.at ? new Date(m.at).toLocaleString("ja-JP") : "";
-    head.appendChild(f); head.appendChild(dt);
-    d.appendChild(head);
-    // 写真・本文・プレゼント・操作ボタン（常時表示）
-    const detail = document.createElement("div"); detail.className = "lDetail";
-    if(m.campaign === XMAS_CAMPAIGN || m.campaign === NEWYEAR_CAMPAIGN){
-      // クリスマス／お正月のお手紙は、本文の上にカード画像を大きく表示する
-      detail.classList.add("cardDetail");
-      const isNewYear = m.campaign === NEWYEAR_CAMPAIGN;
-      const card = assetImg(isNewYear ? NEWYEAR_CARD_PATH : XMAS_CARD_PATH); card.className = "lCard";
-      card.alt = isNewYear
-        ? "Happy New Yearカード（鏡餅をのせたウーパールーパーと Happy New Year の文字）"
-        : "クリスマスカード（サンタ帽のウーパールーパーと Merry Christmas の文字）";
-      card.draggable = false;
-      detail.appendChild(card);
-    }
-    if(m.photo){
-      const im = document.createElement("img"); im.className = "lPhoto"; im.src = m.photo;
-      im.alt = m.fromPet ? m.fromPet + "の写真" : "送ってくれた子の写真";
-      detail.appendChild(im);
-    }
-    const b = document.createElement("div"); b.className = "lBody";
-    const t = document.createElement("div"); t.className = "lText"; t.textContent = m.body;
-    b.appendChild(t);
-    if(m.gift){ const g = document.createElement("div"); g.className = "lGift"; g.textContent = "🎁 プレゼント：" + m.gift; b.appendChild(g); }
-    if(m.kind === "devnews"){ if(m.campaign !== XMAS_CAMPAIGN && m.campaign !== NEWYEAR_CAMPAIGN){ const g = document.createElement("div"); g.className = "lGift"; g.textContent = "🎁 おまけ：ケーキ ×1"; b.appendChild(g); } const p = document.createElement("div"); p.className = "lGift"; p.textContent = "🎁 おまけ：" + (m.campaign === NEWYEAR_CAMPAIGN ? "3000P" : "2000P") + (m.bonusTaken ? "（受け取り済み）" : ""); b.appendChild(p); }
-    if(m.item && m.item.type){ const g = document.createElement("div"); g.className = "lGift"; g.textContent = "🎁 プレゼント：" + giftItemName(m.item.type, m.item.id); b.appendChild(g); }
-    {
-      // 各手紙の下に操作ボタンを出す（「消す」は1回目で確認に変わる）
-      const row = document.createElement("div"); row.className = "letterDelRow";
-      if(confirmDeleteId === m.id){
-        const yes = document.createElement("button"); yes.className = "lDel"; yes.textContent = "ほんとうに 消す";
-        yes.addEventListener("click", (e)=>{ e.stopPropagation(); deleteLetter(m); });
-        const no = document.createElement("button"); no.textContent = "やめる";
-        no.addEventListener("click", (e)=>{ e.stopPropagation(); confirmDeleteId = null; renderLetters(); });
-        row.appendChild(yes); row.appendChild(no);
-      } else {
-        // 返信ボタン: 手紙に差出人の水槽ハッシュ（fromHash）が付いている時だけ出す。
-        // 宛先は fromHash に固定されるので、相手の合言葉を知らなくても返信できる
-        if(m.fromHash && m.fromHash !== sharePassHash){
-          const rep = document.createElement("button"); rep.className = "lReply"; rep.textContent = "返信する";
-          rep.addEventListener("click", (e)=>{ e.stopPropagation(); setReplyTo(m); });
-          row.appendChild(rep);
+    d.className = "letterItem" + (open ? " openItem" : "");
+    d.dataset.lid = m.id;
+    // 折りたたみ行: 未読の●・差出人名・時間だけ。タップで展開／折りたたみ（1件ずつ）
+    const row = document.createElement("button");
+    row.type = "button"; row.className = "lRow";
+    row.setAttribute("aria-expanded", open ? "true" : "false");
+    const dot = document.createElement("span"); dot.className = "lDot";
+    dot.textContent = unreadDotIds.has(m.id) ? "●" : "";
+    if(unreadDotIds.has(m.id)) dot.setAttribute("aria-label", "未読");
+    const nm = document.createElement("span"); nm.className = "lRowName"; nm.textContent = m.from;
+    const tm = document.createElement("span"); tm.className = "lRowTime"; tm.textContent = letterTimeShort(m.at);
+    const mk = document.createElement("span"); mk.className = "lRowMark"; mk.textContent = open ? "▲" : "▼";
+    row.appendChild(dot); row.appendChild(nm); row.appendChild(tm); row.appendChild(mk);
+    row.addEventListener("click", ()=>{
+      ensureAudio();
+      const opening = expandedLetterId !== m.id;
+      expandedLetterId = opening ? m.id : null;
+      confirmDeleteId = null; // 開閉したら削除確認は解除する
+      if(opening){ unreadDotIds.delete(m.id); viewedLetterIds.add(m.id); } // 開いて見たら●を消す
+      renderLetters();
+      if(opening) revealLetterInList("letterList", m.id);
+      blip(opening ? 820 : 640, .05, "sine", .08, 0);
+    });
+    d.appendChild(row);
+    if(open){
+      // 展開時: カード画像・写真・本文・プレゼント・おまけ・操作ボタン（従来の全文表示と同じ内容）
+      const detail = document.createElement("div"); detail.className = "lDetail";
+      if(m.campaign === XMAS_CAMPAIGN || m.campaign === NEWYEAR_CAMPAIGN){
+        // クリスマス／お正月のお手紙は、本文の上にカード画像を大きく表示する
+        detail.classList.add("cardDetail");
+        const isNewYear = m.campaign === NEWYEAR_CAMPAIGN;
+        const card = assetImg(isNewYear ? NEWYEAR_CARD_PATH : XMAS_CARD_PATH); card.className = "lCard";
+        card.alt = isNewYear
+          ? "Happy New Yearカード（鏡餅をのせたウーパールーパーと Happy New Year の文字）"
+          : "クリスマスカード（サンタ帽のウーパールーパーと Merry Christmas の文字）";
+        card.draggable = false;
+        detail.appendChild(card);
+      }
+      if(m.photo){
+        const im = document.createElement("img"); im.className = "lPhoto"; im.src = m.photo;
+        im.alt = m.fromPet ? m.fromPet + "の写真" : "送ってくれた子の写真";
+        detail.appendChild(im);
+      }
+      const b = document.createElement("div"); b.className = "lBody";
+      const dt = document.createElement("div"); dt.className = "lDate"; dt.textContent = m.at ? new Date(m.at).toLocaleString("ja-JP") : "";
+      b.appendChild(dt);
+      const t = document.createElement("div"); t.className = "lText"; t.textContent = m.body;
+      b.appendChild(t);
+      if(m.gift){ const g = document.createElement("div"); g.className = "lGift"; g.textContent = "🎁 プレゼント：" + m.gift; b.appendChild(g); }
+      if(m.kind === "devnews"){ if(m.campaign !== XMAS_CAMPAIGN && m.campaign !== NEWYEAR_CAMPAIGN){ const g = document.createElement("div"); g.className = "lGift"; g.textContent = "🎁 おまけ：ケーキ ×1"; b.appendChild(g); } const p = document.createElement("div"); p.className = "lGift"; p.textContent = "🎁 おまけ：" + (m.campaign === NEWYEAR_CAMPAIGN ? "3000P" : "2000P") + (m.bonusTaken ? "（受け取り済み）" : ""); b.appendChild(p); }
+      if(m.item && m.item.type){ const g = document.createElement("div"); g.className = "lGift"; g.textContent = "🎁 プレゼント：" + giftItemName(m.item.type, m.item.id); b.appendChild(g); }
+      {
+        // 各手紙の下に操作ボタンを出す（「消す」は1回目で確認に変わる）
+        const brow = document.createElement("div"); brow.className = "letterDelRow";
+        if(confirmDeleteId === m.id){
+          const yes = document.createElement("button"); yes.className = "lDel"; yes.textContent = "ほんとうに 消す";
+          yes.addEventListener("click", (e)=>{ e.stopPropagation(); deleteLetter(m); });
+          const no = document.createElement("button"); no.textContent = "やめる";
+          no.addEventListener("click", (e)=>{ e.stopPropagation(); confirmDeleteId = null; renderLetters(); });
+          brow.appendChild(yes); brow.appendChild(no);
+        } else {
+          // 返信ボタン: 手紙に差出人の水槽ハッシュ（fromHash）が付いている時だけ出す。
+          // 宛先は fromHash に固定されるので、相手の合言葉を知らなくても返信できる
+          if(m.fromHash && m.fromHash !== sharePassHash){
+            const rep = document.createElement("button"); rep.className = "lReply"; rep.textContent = "返信する";
+            rep.addEventListener("click", (e)=>{ e.stopPropagation(); setReplyTo(m); });
+            brow.appendChild(rep);
+          }
+          const del = document.createElement("button"); del.className = "lDel"; del.textContent = "この お手紙を 消す";
+          del.addEventListener("click", (e)=>{ e.stopPropagation(); confirmDeleteId = m.id; renderLetters(); });
+          brow.appendChild(del);
         }
-        const del = document.createElement("button"); del.className = "lDel"; del.textContent = "この お手紙を 消す";
-        del.addEventListener("click", (e)=>{ e.stopPropagation(); confirmDeleteId = m.id; renderLetters(); });
-        row.appendChild(del);
+        b.appendChild(brow);
+        if(!m.fromHash && m.kind !== "devnews"){
+          // 返信の仕組みが入る前に届いた手紙には差出人の水槽情報が無いので返信できない。その旨を伝える
+          const rn = document.createElement("div"); rn.className = "lReplyNote";
+          rn.textContent = "この手紙は 返信の仕組みが 入る前に 届いたので、返信ボタンは ありません。相手のユーザー名が 分かれば、下のフォームから 送ってね。";
+          b.appendChild(rn);
+        }
       }
-      b.appendChild(row);
-      if(!m.fromHash && m.kind !== "devnews"){
-        // 返信の仕組みが入る前に届いた手紙には差出人の水槽情報が無いので返信できない。その旨を伝える
-        const rn = document.createElement("div"); rn.className = "lReplyNote";
-        rn.textContent = "この手紙は 返信の仕組みが 入る前に 届いたので、返信ボタンは ありません。相手のユーザー名が 分かれば、下のフォームから 送ってね。";
-        b.appendChild(rn);
-      }
+      detail.appendChild(b);
+      d.appendChild(detail);
     }
-    detail.appendChild(b);
-    d.appendChild(detail);
     box.appendChild(d);
   }
+  box.scrollTop = keepScroll;
 }
-/* 送信トレイ: 自分の部屋から送ったお手紙を新しい順に全文表示する。
-   見出しには日付と既読状態（既読は読んだ相手の子の名前 readByPet、無ければ
-   読んだ人の名前 readBy を併記。まだなら未読）を出す。削除・返信ボタンは
-   付けない（同じドキュメントが相手の受信トレイでもあるため） */
+/* 送信トレイ: 自分の部屋から送ったお手紙を新しい順に、宛名と時間と
+   既読状態（既読は読んだ相手の子の名前 readByPet、無ければ読んだ人の
+   名前 readBy を併記。まだなら未読）の行で並べ、タップで本文を展開する。
+   削除・返信ボタンは付けない（同じドキュメントが相手の受信トレイでもあるため） */
 /* 送信トレイの宛先名: 手紙の to（宛先の部屋ハッシュ）から、相手の水槽
    ドキュメントを読んで その部屋の子の名前を引く（下書きプレビューの
    宛先名取得 lookupDestPetName を流用）。取れた名前はハッシュごとに
@@ -8519,6 +8672,7 @@ function sentDestLabel(m){
 function renderSentLetters(){
   const box = document.getElementById("sentLetterList"); if(!box) return;
   syncTrays(); // 見出しの件数を最新の一覧に合わせる
+  const keepScroll = box.scrollTop; // 再描画でリストのスクロール位置を失わない
   box.innerHTML = "";
   if(!sentLetters.length){
     const d = document.createElement("div"); d.className = "setNote"; d.textContent = "まだ お手紙は 送っていません。";
@@ -8526,35 +8680,55 @@ function renderSentLetters(){
   }
   for(const m of sentLetters){
     if(m.to) resolveSentDest(m.to); // 宛先の子の名前を（未取得なら）裏で取りに行く
+    const open = expandedSentId === m.id;
     const d = document.createElement("div");
-    d.className = "letterItem";
-    const head = document.createElement("div"); head.className = "lHead";
-    const dt = document.createElement("div"); dt.className = "lDate"; dt.textContent = m.at ? new Date(m.at).toLocaleString("ja-JP") : "";
-    const dest = document.createElement("div"); dest.className = "lDest"; dest.textContent = sentDestLabel(m);
-    const st = document.createElement("div"); st.className = "lReadState " + (m.read ? "done" : "wait");
+    d.className = "letterItem" + (open ? " openItem" : "");
+    d.dataset.lid = m.id;
+    // 折りたたみ行: 宛名・時間・既読状態だけ。タップで展開／折りたたみ（1件ずつ）
+    const row = document.createElement("button");
+    row.type = "button"; row.className = "lRow";
+    row.setAttribute("aria-expanded", open ? "true" : "false");
+    const nm = document.createElement("span"); nm.className = "lRowName lDest"; nm.textContent = sentDestLabel(m);
+    const tm = document.createElement("span"); tm.className = "lRowTime"; tm.textContent = letterTimeShort(m.at);
+    const st = document.createElement("span"); st.className = "lReadState " + (m.read ? "done" : "wait");
     if(m.read){
       const who = m.readByPet || m.readBy || "";
       st.textContent = who ? "既読（" + who + "）" : "既読";
     } else {
       st.textContent = "未読";
     }
-    head.appendChild(dt); head.appendChild(dest); head.appendChild(st);
-    d.appendChild(head);
-    const detail = document.createElement("div"); detail.className = "lDetail";
-    if(m.photo){
-      const im = document.createElement("img"); im.className = "lPhoto"; im.src = m.photo;
-      im.alt = "送った写真";
-      detail.appendChild(im);
+    const mk = document.createElement("span"); mk.className = "lRowMark"; mk.textContent = open ? "▲" : "▼";
+    row.appendChild(nm); row.appendChild(tm); row.appendChild(st); row.appendChild(mk);
+    row.addEventListener("click", ()=>{
+      ensureAudio();
+      const opening = expandedSentId !== m.id;
+      expandedSentId = opening ? m.id : null;
+      renderSentLetters();
+      if(opening) revealLetterInList("sentLetterList", m.id);
+      blip(opening ? 820 : 640, .05, "sine", .08, 0);
+    });
+    d.appendChild(row);
+    if(open){
+      // 展開時: 写真・本文・プレゼント（従来の全文表示と同じ内容。削除・返信ボタンは付けない）
+      const detail = document.createElement("div"); detail.className = "lDetail";
+      if(m.photo){
+        const im = document.createElement("img"); im.className = "lPhoto"; im.src = m.photo;
+        im.alt = "送った写真";
+        detail.appendChild(im);
+      }
+      const b = document.createElement("div"); b.className = "lBody";
+      const dt = document.createElement("div"); dt.className = "lDate"; dt.textContent = m.at ? new Date(m.at).toLocaleString("ja-JP") : "";
+      b.appendChild(dt);
+      const t = document.createElement("div"); t.className = "lText"; t.textContent = m.body;
+      b.appendChild(t);
+      if(m.gift){ const g = document.createElement("div"); g.className = "lGift"; g.textContent = "🎁 プレゼント：" + m.gift; b.appendChild(g); }
+      if(m.item && m.item.type){ const g = document.createElement("div"); g.className = "lGift"; g.textContent = "🎁 プレゼント：" + giftItemName(m.item.type, m.item.id); b.appendChild(g); }
+      detail.appendChild(b);
+      d.appendChild(detail);
     }
-    const b = document.createElement("div"); b.className = "lBody";
-    const t = document.createElement("div"); t.className = "lText"; t.textContent = m.body;
-    b.appendChild(t);
-    if(m.gift){ const g = document.createElement("div"); g.className = "lGift"; g.textContent = "🎁 プレゼント：" + m.gift; b.appendChild(g); }
-    if(m.item && m.item.type){ const g = document.createElement("div"); g.className = "lGift"; g.textContent = "🎁 プレゼント：" + giftItemName(m.item.type, m.item.id); b.appendChild(g); }
-    detail.appendChild(b);
-    d.appendChild(detail);
     box.appendChild(d);
   }
+  box.scrollTop = keepScroll;
 }
 /* 受信／送信トレイの開閉状態・件数・NEWバッジを見出しとペインに合わせる
    （作成フォームは対象外で常時表示）。一覧の再描画のたびにも呼ばれて件数が追従する */
@@ -8579,6 +8753,8 @@ async function deleteLetter(m){
   if(fbDb){ try{ await fbDb.collection(MSG_COLLECTION).doc(m.id).delete(); }catch(e){} }
   letters = letters.filter(x=>x.id !== m.id);
   selectedLetterId = null; confirmDeleteId = null;
+  if(expandedLetterId === m.id) expandedLetterId = null;
+  unreadDotIds.delete(m.id); viewedLetterIds.delete(m.id);
   renderLetters(); updateLetterBtn();
   log("✉️ お手紙を 消した");
 }
@@ -8629,6 +8805,11 @@ function openLetters(){
   ensureNewYearLetter(); // お正月のお手紙（2027/1/1以降に初めてこの画面を開いた時に届く。それより前は作成しない）
   try{ showGiftNoticesIfAny(); }catch(e){} // まだ見ていないプレゼントの受け取りがあれば、ウインドウでまとめて知らせる
   selectedLetterId = null; confirmDeleteId = null;
+  expandedLetterId = null; expandedSentId = null; // 開いた時はどの手紙も折りたたんだ状態から始める
+  // 未読の●は、既読化（markLettersRead）の前に「今未読の手紙」を覚えておく。
+  // 既読処理・おまけ付与のタイミング自体は従来通りで、●は展開して見たら消える
+  unreadDotIds.clear(); viewedLetterIds.clear();
+  letters.forEach(m=>{ if(!m.read) unreadDotIds.add(m.id); });
   trayInOpen = false; trayOutOpen = false; syncTrays(); // 開いた時は受信トレイ・送信トレイとも折りたたんだ状態から始める
   clearReplyTo(); // 開き直した時は返信モードを解除して通常の送信フォームにする
   document.getElementById("msgErr").textContent = "";
@@ -10158,7 +10339,7 @@ function finishBoot(){
     if(roomConnTimer) clearTimeout(roomConnTimer);
     roomConnTimer = setTimeout(hideRoomConn, 3000);
   }
-  if(screen==="main" && S) setTimeout(()=>{ try{ say(pickWithName(LINES.boot, LINES.bootName, 0.85)); }catch(e){} }, 600);
+  if(screen==="main" && S) setTimeout(()=>{ try{ const evPool = eventLinePool(); say(evPool && Math.random() < 0.60 ? pick(evPool) : pickWithName(LINES.boot, LINES.bootName, 0.85)); }catch(e){} }, 600); // イベントの日は起動時もその日のセリフを優先する
   if(screen==="main" && S && (!accountLoggedIn() || acctGateDone)){ try{ tryLoginBonus(); }catch(e){} } // ログインボーナス: ログイン中でない時／アカウント確認が済んでいる時（別の部屋への引っ越し等）は このタイミングで付与する。初回起動でログイン中の場合は、アカウント確認で残高をそろえた後に付与する（runAccountGate 側）。ログイン画面を経てログインした場合は closeAccountScreen で付け替える
   if(!acctGateDone && screen!=="dead"){ try{ runAccountGate(); }catch(e){} } // ユーザーアカウントの確認（未登録→登録／登録済みで未ログイン→ログイン。届かなくても起動は止めない）
 }
