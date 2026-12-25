@@ -1269,7 +1269,8 @@ const ASSET_GROUP_FILES = {
   slotp1: "assets/bundle-slotp1.json",
   slotp2: "assets/bundle-slotp2.json",
   slotp3: "assets/bundle-slotp3.json",
-  xmas: "assets/bundle-xmas.json"
+  xmas: "assets/bundle-xmas.json",
+  newyear: "assets/bundle-newyear.json"
 };
 const ASSET_URLS = {};
 const ASSET_PENDING = [];
@@ -1290,6 +1291,7 @@ function assetGroupOf(path){
   if(path.indexOf("assets/slot-plate-b2") === 0) return "slotp2";
   if(path.indexOf("assets/slot-plate-b3") === 0) return "slotp3";
   if(path === "assets/xmas-card-2026.webp") return "xmas";
+  if(path === "assets/newyear-card-2027.webp") return "newyear";
   if(path.indexOf("assets/block-") === 0 || path.indexOf("assets/flappy-") === 0
     || path.indexOf("assets/slot-") === 0
     || path.indexOf("assets/goods-") === 0
@@ -1355,14 +1357,14 @@ function loadAssetGroup(name){
   }).catch(()=>{ ASSET_GROUP_STATE[name] = "done"; flushAssets(); });
 }
 loadAssetGroup("core");
-loadAssetGroup("fn"); loadAssetGroup("wp-a"); loadAssetGroup("wp-b"); loadAssetGroup("wp-c"); loadAssetGroup("wp-d"); loadAssetGroup("wp-e"); loadAssetGroup("pets"); loadAssetGroup("game"); loadAssetGroup("slotp1"); loadAssetGroup("slotp2"); loadAssetGroup("slotp3"); loadAssetGroup("xmas"); // 起動時は必須UI素材（卵・餌・うんち・死神・手紙アイコン）だけを先に読む
+loadAssetGroup("fn"); loadAssetGroup("wp-a"); loadAssetGroup("wp-b"); loadAssetGroup("wp-c"); loadAssetGroup("wp-d"); loadAssetGroup("wp-e"); loadAssetGroup("pets"); loadAssetGroup("game"); loadAssetGroup("slotp1"); loadAssetGroup("slotp2"); loadAssetGroup("slotp3"); loadAssetGroup("xmas"); loadAssetGroup("newyear"); // 起動時は必須UI素材（卵・餌・うんち・死神・手紙アイコン）だけを先に読む
 
 /* ============================================================
 CONFIG — 調整値はここに集約。表示は iPhone フルスクリーン（100dvh）前提で、
 水槽ロジカル座標は 320×156 を画面いっぱいに引き伸ばして使う。
 ============================================================ */
 /* アプリのバージョン（画面右下に小さく表示する。上げる時はここだけ変える） */
-const APP_VERSION = "v2.19";
+const APP_VERSION = "v2.20";
 try{ document.getElementById("versionTag").textContent = APP_VERSION; }catch(e){}
 /* ---------- 起動時の自動アップデート確認 ----------
    ページを開いた時に、キャッシュを使わず自分のHTMLを取り直して
@@ -1740,7 +1742,7 @@ function pointsText(){ return pointsInfinite() ? "∞" : (S ? S.points : 0) + "P
 
 /* ---------- ログインボーナス（毎日固定＋週末ボーナス） ----------
    1日1回、その日初めてアプリを開いた（または初めて操作した）タイミングで
-   自動付与する。金額は端末のローカル曜日で判定し、平日100P・土日200P。
+   自動付与する。金額は端末のローカル曜日で判定し、平日300P・土日500P。
    受け取り済みかどうかは セーブ側（S.lastLoginBonusDate＝最後に受け取った
    ローカル日付 "YYYY-MM-DD"）に記録して二重付与を防ぐ。S は家族共有の
    部屋セーブにも載るので、共有の部屋では部屋で1日1回になる。
@@ -1748,7 +1750,7 @@ function pointsText(){ return pointsInfinite() ? "∞" : (S ? S.points : 0) + "P
    ログイン中は save() 経由のミラー保存でアカウント残高へ反映される）。
    ポイント無限（たろたろたろたろ）の間も実残高へ加算するだけで、
    無限の扱い（表示∞・減らない）には一切干渉しない。
-   付与したら「🎁 ログインボーナス +100P」の短い通知を少しだけ出す */
+   付与したら「🎁 ログインボーナス +300P」の短い通知を少しだけ出す */
 let loginBonusToastTimer = null;
 let loginBonusGrantedThisSession = false; // このセッションで（ログイン前に）部屋残高へ付与済みか。ログイン時の付け替え判定に使う
 let loginBonusCreditedAccount = false; // ログイン時の付け替えは1セッションに1回だけ
@@ -1756,7 +1758,7 @@ function localDateStr(d){
   d = d || new Date();
   return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 }
-function loginBonusAmount(){ const dow = new Date().getDay(); return (dow === 0 || dow === 6) ? 200 : 100; } // 土日は200P、それ以外は100P
+function loginBonusAmount(){ const dow = new Date().getDay(); return (dow === 0 || dow === 6) ? 500 : 300; } // 土日は500P、それ以外は300P
 function showLoginBonusToast(amount){
   const el = document.getElementById("loginBonusToast"); if(!el) return;
   el.textContent = "🎁 ログインボーナス +" + amount + "P";
@@ -7976,13 +7978,29 @@ const DEV_NEWS_TARO_USER = "たろ";
    新規コレクションは作らず、既存の upapet_messages の範囲で実装する */
 const XMAS_CAMPAIGN = "xmas-2026";
 const XMAS_CARD_PATH = "assets/xmas-card-2026.webp";
+/* ---------- お正月のお手紙（カード＋お年玉3000P・1回限り配布） ----------
+   クリスマスのお手紙と同じ仕組みで、全ての部屋に1回だけ届くお手紙。
+   upapet_messages 内に 部屋ごとの固定ドキュメントID（newyear-2027-<部屋ハッシュ>）で
+   作成するので、同じ部屋に二重に作られることはない。お手紙画面では本文の上に
+   Happy New Yearカード画像（assets/newyear-card-2027.webp）を表示する。
+   おまけはお年玉3000Pのみ（ケーキは無し）で、お手紙画面を開いた時に1回だけ付与し、
+   受け取り済みは 手紙ドキュメントの bonusTaken と セーブ側の S.newyear2027 の
+   両方に記録して二重付与を防ぐ（手紙を消しても セーブ側の記録で再配布しない）。
+   配信開始は2027年1月1日（端末ローカル日付）からで、それより前はお手紙を
+   作成・配布しない。1月1日以降に初めてお手紙画面を開いた時に届く。
+   配布期限は設けない（お正月を過ぎて開いても受け取れる）。
+   新規コレクションは作らず、既存の upapet_messages の範囲で実装する */
+const NEWYEAR_CAMPAIGN = "newyear-2027";
+const NEWYEAR_CARD_PATH = "assets/newyear-card-2027.webp";
 let devNewsEnsureTried = false; // このセッションで配布確認をしたか
 let devNewsTaroEnsureTried = false; // このセッションで「たろ」宛て再送の配布確認をしたか
 let xmasEnsureTried = false; // このセッションでクリスマスのお手紙の配布確認をしたか
+let newYearEnsureTried = false; // このセッションでお正月のお手紙の配布確認をしたか（2027/1/1より前は立てない）
 const devNewsGrantedCampaigns = new Set(); // このセッションでおまけを付与した配布ID（二重付与防止。配布ごとに判定するので、別のお知らせとクリスマス分は両方受け取れる）
 /* キャンペーンごとの「受け取り済み」セーブ側フラグ名 */
 function devNewsTakenFlag(campaign){
   if(campaign === XMAS_CAMPAIGN) return "xmas2026";
+  if(campaign === NEWYEAR_CAMPAIGN) return "newyear2027";
   return campaign === DEV_NEWS_TARO_CAMPAIGN ? "devNewsTaro202612" : "devNews202612";
 }
 async function ensureDevNewsLetter(){
@@ -8046,7 +8064,35 @@ async function ensureXmasLetter(){
     log("✉️ かいはつしゃから クリスマスの お手紙が 届いた");
   }catch(e){}
 }
-/* おまけの付与（お知らせ＝ケーキ×1＋2000P／クリスマス＝2000Pのみ）。
+/* お正月のお手紙の配信開始（2027年1月1日・端末ローカル日付）を過ぎているか */
+function newYearLetterAvailable(){
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate()) >= new Date(2027, 0, 1);
+}
+/* お正月のお手紙を未配布なら自分の部屋あてに作成する（クリスマスと同じ
+   固定ID方式）。2027年1月1日より前は何も作らず、配布確認済みにもしない
+   ので、年をまたいで開きっぱなしのセッションでも、元旦以降にお手紙画面を
+   開き直せば届く。配布期限は無いので、それ以降いつ開いても届く */
+async function ensureNewYearLetter(){
+  if(newYearEnsureTried || !fbDb || !sharePassHash) return;
+  if(!newYearLetterAvailable()) return; // 2027/1/1より前は作成・配布しない
+  newYearEnsureTried = true;
+  try{
+    if(S && S.newyear2027) return; // 受け取り済みの部屋には再配布しない
+    const ref = fbDb.collection(MSG_COLLECTION).doc(NEWYEAR_CAMPAIGN + "-" + sharePassHash);
+    const snap = await ref.get();
+    if(snap.exists) return; // 既に届いている
+    await ref.set({
+      to: sharePassHash, from: "かいはつしゃ", fromName: "かいはつしゃ", fromPet: "",
+      fromHash: null, body: "あけましておめでとう！お年玉3000Pだよ。",
+      photo: null, at: Date.now(), read: false,
+      gift: null, giftTaken: false, item: null, itemTaken: false,
+      kind: "devnews", campaign: NEWYEAR_CAMPAIGN, bonusTaken: false
+    });
+    log("✉️ かいはつしゃから お正月の お手紙が 届いた");
+  }catch(e){}
+}
+/* おまけの付与（お知らせ＝ケーキ×1＋2000P／クリスマス＝2000Pのみ／お正月＝お年玉3000Pのみ）。
    お手紙画面を開いた時に、未受け取りの手紙があれば配布ごとに1回だけ実行される */
 function grantDevNewsBonus(m){
   if(!S || !m || devNewsGrantedCampaigns.has(m.campaign)) return;
@@ -8055,15 +8101,17 @@ function grantDevNewsBonus(m){
   devNewsGrantedCampaigns.add(m.campaign);
   S[takenFlag] = true; // 受け取り済み記録（セーブ側）
   m.bonusTaken = true; // 受け取り済み記録（手紙ドキュメント側）
-  S.points += 2000;
-  if(m.campaign !== XMAS_CAMPAIGN){
+  S.points += (m.campaign === NEWYEAR_CAMPAIGN ? 3000 : 2000); // お正月はお年玉3000P、それ以外は2000P
+  if(m.campaign !== XMAS_CAMPAIGN && m.campaign !== NEWYEAR_CAMPAIGN){
     const gs = ensureGiftStock(); gs["ケーキ"] = (gs["ケーキ"] || 0) + 1;
     pushGiftNotice({ from: "かいはつしゃ", food: "ケーキ", at: Date.now() }); // お手紙画面で受け取り通知ウインドウにも出す
   }
   saveLocal(); scheduleShareSave();
   try{ refreshFoodChips(); }catch(e){}
   if(fbDb){ try{ fbDb.collection(MSG_COLLECTION).doc(m.id).update({ bonusTaken: true }).catch(()=>{}); }catch(e){} }
-  log(m.campaign === XMAS_CAMPAIGN
+  log(m.campaign === NEWYEAR_CAMPAIGN
+    ? "🎁 お年玉3000Pを受け取った"
+    : m.campaign === XMAS_CAMPAIGN
     ? "🎁 クリスマスボーナス2000Pを受け取った"
     : "🎁 かいはつしゃからの おまけ（ケーキ×1・2000P）を受け取った");
 }
@@ -8206,6 +8254,11 @@ function subscribeMessages(){
         list.forEach(m=>msgSeenIds.add(m.id));
         msgFirstSnap = false;
         if(screen==="letters") renderLetters();
+        /* お正月のお手紙は お手紙画面を開いた時に作成されるため、開封時の
+           markLettersRead より後に届くことがある。画面を開いている間に
+           未受け取りのお正月のお手紙が届いたら、その場で既読＋お年玉の
+           付与まで行う（他のお手紙の挙動は変えない） */
+        if(screen==="letters" && letters.some(m=>m.kind==="devnews" && m.campaign===NEWYEAR_CAMPAIGN && !m.bonusTaken)) markLettersRead();
         updateLetterBtn();
       }catch(e){}
     }, ()=>{});
@@ -8382,11 +8435,14 @@ function renderLetters(){
     d.appendChild(head);
     // 写真・本文・プレゼント・操作ボタン（常時表示）
     const detail = document.createElement("div"); detail.className = "lDetail";
-    if(m.campaign === XMAS_CAMPAIGN){
-      // クリスマスのお手紙は、本文の上にカード画像を大きく表示する
+    if(m.campaign === XMAS_CAMPAIGN || m.campaign === NEWYEAR_CAMPAIGN){
+      // クリスマス／お正月のお手紙は、本文の上にカード画像を大きく表示する
       detail.classList.add("cardDetail");
-      const card = assetImg(XMAS_CARD_PATH); card.className = "lCard";
-      card.alt = "クリスマスカード（サンタ帽のウーパールーパーと Merry Christmas の文字）";
+      const isNewYear = m.campaign === NEWYEAR_CAMPAIGN;
+      const card = assetImg(isNewYear ? NEWYEAR_CARD_PATH : XMAS_CARD_PATH); card.className = "lCard";
+      card.alt = isNewYear
+        ? "Happy New Yearカード（鏡餅をのせたウーパールーパーと Happy New Year の文字）"
+        : "クリスマスカード（サンタ帽のウーパールーパーと Merry Christmas の文字）";
       card.draggable = false;
       detail.appendChild(card);
     }
@@ -8399,7 +8455,7 @@ function renderLetters(){
     const t = document.createElement("div"); t.className = "lText"; t.textContent = m.body;
     b.appendChild(t);
     if(m.gift){ const g = document.createElement("div"); g.className = "lGift"; g.textContent = "🎁 プレゼント：" + m.gift; b.appendChild(g); }
-    if(m.kind === "devnews"){ if(m.campaign !== XMAS_CAMPAIGN){ const g = document.createElement("div"); g.className = "lGift"; g.textContent = "🎁 おまけ：ケーキ ×1"; b.appendChild(g); } const p = document.createElement("div"); p.className = "lGift"; p.textContent = "🎁 おまけ：2000P" + (m.bonusTaken ? "（受け取り済み）" : ""); b.appendChild(p); }
+    if(m.kind === "devnews"){ if(m.campaign !== XMAS_CAMPAIGN && m.campaign !== NEWYEAR_CAMPAIGN){ const g = document.createElement("div"); g.className = "lGift"; g.textContent = "🎁 おまけ：ケーキ ×1"; b.appendChild(g); } const p = document.createElement("div"); p.className = "lGift"; p.textContent = "🎁 おまけ：" + (m.campaign === NEWYEAR_CAMPAIGN ? "3000P" : "2000P") + (m.bonusTaken ? "（受け取り済み）" : ""); b.appendChild(p); }
     if(m.item && m.item.type){ const g = document.createElement("div"); g.className = "lGift"; g.textContent = "🎁 プレゼント：" + giftItemName(m.item.type, m.item.id); b.appendChild(g); }
     {
       // 各手紙の下に操作ボタンを出す（「消す」は1回目で確認に変わる）
@@ -8570,6 +8626,7 @@ function openLetters(){
   try{ hideDraftPreview(); }catch(e){} // 開き直した時は下書きプレビューが残らないようにする
   try{ closeGiftNotice(); }catch(e){} // 前回の受け取り通知ウインドウが残っていたら閉じてから判定し直す
   screen = "letters"; showScreen();
+  ensureNewYearLetter(); // お正月のお手紙（2027/1/1以降に初めてこの画面を開いた時に届く。それより前は作成しない）
   try{ showGiftNoticesIfAny(); }catch(e){} // まだ見ていないプレゼントの受け取りがあれば、ウインドウでまとめて知らせる
   selectedLetterId = null; confirmDeleteId = null;
   trayInOpen = false; trayOutOpen = false; syncTrays(); // 開いた時は受信トレイ・送信トレイとも折りたたんだ状態から始める
@@ -8583,9 +8640,9 @@ function openLetters(){
    readByPet＝この部屋の子の名前、readAt＝既読にした時刻。
    送った側は この記録を見て、キャラが既読を教えてくれる */
 function markLettersRead(){
-  // かいはつしゃからのお知らせ・クリスマスのお手紙は、開封（この画面を開くこと）で
-  // おまけ（お知らせ＝ケーキ×1＋2000P／クリスマス＝2000P）を配布ごとに1回だけ付与する
-  const devLetters = letters.filter(m=>m.kind==="devnews" && (m.campaign===DEV_NEWS_CAMPAIGN || m.campaign===DEV_NEWS_TARO_CAMPAIGN || m.campaign===XMAS_CAMPAIGN) && !m.bonusTaken);
+  // かいはつしゃからのお知らせ・クリスマス・お正月のお手紙は、開封（この画面を開くこと）で
+  // おまけ（お知らせ＝ケーキ×1＋2000P／クリスマス＝2000P／お正月＝お年玉3000P）を配布ごとに1回だけ付与する
+  const devLetters = letters.filter(m=>m.kind==="devnews" && (m.campaign===DEV_NEWS_CAMPAIGN || m.campaign===DEV_NEWS_TARO_CAMPAIGN || m.campaign===XMAS_CAMPAIGN || m.campaign===NEWYEAR_CAMPAIGN) && !m.bonusTaken);
   if(devLetters.length){ devLetters.forEach(m=>grantDevNewsBonus(m)); try{ showGiftNoticesIfAny(); }catch(e){} }
   const unread = letters.filter(m=>!m.read);
   if(!unread.length) return;
