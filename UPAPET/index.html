@@ -1372,7 +1372,7 @@ CONFIG — 調整値はここに集約。表示は iPhone フルスクリーン�
 水槽ロジカル座標は 320×156 を画面いっぱいに引き伸ばして使う。
 ============================================================ */
 /* アプリのバージョン（画面右下に小さく表示する。上げる時はここだけ変える） */
-const APP_VERSION = "v2.21";
+const APP_VERSION = "v2.22";
 try{ document.getElementById("versionTag").textContent = APP_VERSION; }catch(e){}
 /* ---------- 起動時の自動アップデート確認 ----------
    ページを開いた時に、キャッシュを使わず自分のHTMLを取り直して
@@ -8115,7 +8115,15 @@ const XMAS_CARD_PATH = "assets/xmas-card-2026.webp";
    受け取り済みは 手紙ドキュメントの bonusTaken と セーブ側の S.newyear2027 の
    両方に記録して二重付与を防ぐ（手紙を消しても セーブ側の記録で再配布しない）。
    配信開始は2027年1月1日（端末ローカル日付）からで、それより前はお手紙を
-   作成・配布しない。1月1日以降に初めてお手紙画面を開いた時に届く。
+   作成・配布しない。1月1日以降は、アプリを開いて部屋に入った時点
+   （subscribeMessages）で配布確認が走り、お手紙画面を開かなくても届いて
+   未読バッジが出る。おまけの付与は今まで通りお手紙画面を開いた時。
+   配布確認済みは部屋ごとに記録し（同じセッションで部屋を切り替えた先でも
+   確認が走る）、通信失敗時は確認済みにせず、30秒ごとの見張り＋
+   オンライン復帰＋画面復帰で再試行する（年をまたいで開きっぱなしの
+   セッションでも元旦になった時点で届く）。作成はトランザクションで
+   「無い時だけ作る」ので、複数端末が同時に初回作成しても既読・
+   受け取り済みを上書きしない。
    配布期限は設けない（お正月を過ぎて開いても受け取れる）。
    新規コレクションは作らず、既存の upapet_messages の範囲で実装する */
 const NEWYEAR_CAMPAIGN = "newyear-2027";
@@ -8123,7 +8131,9 @@ const NEWYEAR_CARD_PATH = "assets/newyear-card-2027.webp";
 let devNewsEnsureTried = false; // このセッションで配布確認をしたか
 let devNewsTaroEnsureTried = false; // このセッションで「たろ」宛て再送の配布確認をしたか
 let xmasEnsureTried = false; // このセッションでクリスマスのお手紙の配布確認をしたか
-let newYearEnsureTried = false; // このセッションでお正月のお手紙の配布確認をしたか（2027/1/1より前は立てない）
+const newYearEnsuredRooms = new Set(); // お正月のお手紙の配布確認済みの部屋（部屋ごとに記録。2027/1/1より前・通信失敗時は入れない）
+const newYearEnsuringRooms = new Set(); // お正月のお手紙の配布確認を実行中の部屋（同じ部屋で二重に走らせないガード）
+let newYearWatchStarted = false; // お正月のお手紙の見張り（30秒ごと＋online＋visibilitychange）を張ったか
 const devNewsGrantedCampaigns = new Set(); // このセッションでおまけを付与した配布ID（二重付与防止。配布ごとに判定するので、別のお知らせとクリスマス分は両方受け取れる）
 /* キャンペーンごとの「受け取り済み」セーブ側フラグ名 */
 function devNewsTakenFlag(campaign){
@@ -8198,27 +8208,58 @@ function newYearLetterAvailable(){
   return new Date(now.getFullYear(), now.getMonth(), now.getDate()) >= new Date(2027, 0, 1);
 }
 /* お正月のお手紙を未配布なら自分の部屋あてに作成する（クリスマスと同じ
-   固定ID方式）。2027年1月1日より前は何も作らず、配布確認済みにもしない
-   ので、年をまたいで開きっぱなしのセッションでも、元旦以降にお手紙画面を
-   開き直せば届く。配布期限は無いので、それ以降いつ開いても届く */
+   固定ID方式）。2027年1月1日より前は何も作らず、配布確認済みにもしない。
+   部屋に入った時点（subscribeMessages）・お手紙画面を開いた時・見張り
+   （30秒ごと／オンライン復帰／画面復帰）から呼ばれる。配布確認済みは
+   部屋ごとに記録するので、同じセッションで部屋を切り替えた先でも確認が
+   走る。宛先の部屋は開始時点で固定するので、確認の途中で部屋が
+   切り替わっても元の部屋あてに作る。通信失敗時は確認済みにせず、
+   見張りで再試行する。作成はトランザクションで「無い時だけ作る」ので、
+   複数端末が同時に初回作成しても既読・受け取り済みを上書きしない。
+   配布期限は無いので、2027/1/1以降いつ開いても届く */
 async function ensureNewYearLetter(){
-  if(newYearEnsureTried || !fbDb || !sharePassHash) return;
-  if(!newYearLetterAvailable()) return; // 2027/1/1より前は作成・配布しない
-  newYearEnsureTried = true;
+  if(!fbDb || !sharePassHash) return;
+  if(!newYearLetterAvailable()) return; // 2027/1/1より前は作成・配布しない（確認済みにもしない）
+  const roomHash = sharePassHash; // 宛先を固定（途中で部屋が切り替わってもこの部屋あて）
+  if(newYearEnsuredRooms.has(roomHash) || newYearEnsuringRooms.has(roomHash)) return; // 確認済み／実行中なら二重に走らせない
+  if(S && S.newyear2027){ newYearEnsuredRooms.add(roomHash); return; } // 受け取り済みの部屋には再配布しない
+  newYearEnsuringRooms.add(roomHash);
   try{
-    if(S && S.newyear2027) return; // 受け取り済みの部屋には再配布しない
-    const ref = fbDb.collection(MSG_COLLECTION).doc(NEWYEAR_CAMPAIGN + "-" + sharePassHash);
-    const snap = await ref.get();
-    if(snap.exists) return; // 既に届いている
-    await ref.set({
-      to: sharePassHash, from: "かいはつしゃ", fromName: "かいはつしゃ", fromPet: "",
-      fromHash: null, body: "あけましておめでとう！お年玉3000Pだよ。",
-      photo: null, at: Date.now(), read: false,
-      gift: null, giftTaken: false, item: null, itemTaken: false,
-      kind: "devnews", campaign: NEWYEAR_CAMPAIGN, bonusTaken: false
+    const ref = fbDb.collection(MSG_COLLECTION).doc(NEWYEAR_CAMPAIGN + "-" + roomHash);
+    let created = false;
+    await fbDb.runTransaction(async tx=>{
+      created = false;
+      const snap = await tx.get(ref);
+      if(snap.exists) return; // 既に届いている（既読・受け取り済みを上書きしない）
+      tx.set(ref, {
+        to: roomHash, from: "かいはつしゃ", fromName: "かいはつしゃ", fromPet: "",
+        fromHash: null, body: "あけましておめでとう！お年玉3000Pだよ。",
+        photo: null, at: Date.now(), read: false,
+        gift: null, giftTaken: false, item: null, itemTaken: false,
+        kind: "devnews", campaign: NEWYEAR_CAMPAIGN, bonusTaken: false
+      });
+      created = true;
     });
-    log("✉️ かいはつしゃから お正月の お手紙が 届いた");
-  }catch(e){}
+    newYearEnsuredRooms.add(roomHash); // 成功した時だけ確認済みにする
+    if(created) log("✉️ かいはつしゃから お正月の お手紙が 届いた");
+  }catch(e){
+    /* 通信失敗時は確認済みにしない。30秒ごとの見張り・オンライン復帰・
+       画面復帰で再試行する */
+  }finally{
+    newYearEnsuringRooms.delete(roomHash);
+  }
+}
+/* お正月のお手紙の見張り（1回だけ張る）: 30秒ごと＋オンライン復帰
+   （online）＋画面復帰（visibilitychange）で配布確認を再試行する。
+   通信失敗で確認できなかった時や、年をまたいで開きっぱなしのセッションで
+   元旦になった時に作成確認が走り、届いたお手紙は購読（onSnapshot）経由で
+   未読バッジに出る。2027/1/1より前・確認済みの部屋では何もしない */
+function startNewYearLetterWatch(){
+  if(newYearWatchStarted) return;
+  newYearWatchStarted = true;
+  setInterval(()=>{ ensureNewYearLetter(); }, 30000);
+  window.addEventListener("online", ()=>{ ensureNewYearLetter(); });
+  document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) ensureNewYearLetter(); });
 }
 /* おまけの付与（お知らせ＝ケーキ×1＋2000P／クリスマス＝2000Pのみ／お正月＝お年玉3000Pのみ）。
    お手紙画面を開いた時に、未受け取りの手紙があれば配布ごとに1回だけ実行される */
@@ -8249,6 +8290,8 @@ function subscribeMessages(){
   ensureDevNewsLetter(); // かいはつしゃからのお知らせ（未配布なら自分の部屋あてに作成する）
   ensureDevNewsTaroLetter(); // かいはつしゃからのお知らせ再送（未配布なら「たろ」の部屋あてに作成する）
   ensureXmasLetter(); // クリスマスのお手紙（未配布なら自分の部屋あてに作成する）
+  ensureNewYearLetter(); // お正月のお手紙（2027/1/1以降、部屋に入った時点で未配布なら作成する。それより前は作成しない）
+  startNewYearLetterWatch(); // お正月のお手紙の見張り（失敗時の再試行＋年またぎで元旦に届くように）
   try{
     msgUnsub = fbDb.collection(MSG_COLLECTION).where("to","==",sharePassHash).onSnapshot(snap=>{
       try{
@@ -8385,8 +8428,9 @@ function subscribeMessages(){
         // お手紙画面を開いている間に届いた未読にも●を付ける（展開して見た分は除く）
         if(screen==="letters") list.forEach(m=>{ if(!m.read && !viewedLetterIds.has(m.id)) unreadDotIds.add(m.id); });
         if(screen==="letters") renderLetters();
-        /* お正月のお手紙は お手紙画面を開いた時に作成されるため、開封時の
-           markLettersRead より後に届くことがある。画面を開いている間に
+        /* お正月のお手紙は 部屋に入った時点・見張り・お手紙画面を開いた時に
+           作成確認が走るため、開封時の markLettersRead より後に届くことが
+           ある（再試行の成功や年またぎ等）。画面を開いている間に
            未受け取りのお正月のお手紙が届いたら、その場で既読＋お年玉の
            付与まで行う（他のお手紙の挙動は変えない） */
         if(screen==="letters" && letters.some(m=>m.kind==="devnews" && m.campaign===NEWYEAR_CAMPAIGN && !m.bonusTaken)) markLettersRead();
@@ -8802,7 +8846,7 @@ function openLetters(){
   try{ hideDraftPreview(); }catch(e){} // 開き直した時は下書きプレビューが残らないようにする
   try{ closeGiftNotice(); }catch(e){} // 前回の受け取り通知ウインドウが残っていたら閉じてから判定し直す
   screen = "letters"; showScreen();
-  ensureNewYearLetter(); // お正月のお手紙（2027/1/1以降に初めてこの画面を開いた時に届く。それより前は作成しない）
+  ensureNewYearLetter(); // お正月のお手紙の配布確認（部屋に入った時点・見張りでも確認するが、この画面を開いた時にも確認する。2027/1/1より前は作成しない）
   try{ showGiftNoticesIfAny(); }catch(e){} // まだ見ていないプレゼントの受け取りがあれば、ウインドウでまとめて知らせる
   selectedLetterId = null; confirmDeleteId = null;
   expandedLetterId = null; expandedSentId = null; // 開いた時はどの手紙も折りたたんだ状態から始める
